@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es">
 <head>
-<title>VANITERA Dermocosmética</title>
+<title>VANITERA | Dermocosmética · Próxima apertura</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F8F1EC">
@@ -447,6 +447,160 @@ body{min-height:100vh}
   .btn--ghost:hover{background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(255,255,255,.2));color:var(--navy)}
 }
 .link{min-height:44px}
+
+/* =====================================================================
+   v5 · Órbita de marcas, marquesinas, destellos, pop-up y música
+   ===================================================================== */
+/* Órbita */
+.orbit{
+  --size:min(92vw,440px);
+  position:relative;width:var(--size);height:var(--size);margin:6px auto 4px;z-index:1;
+}
+.o-halo{position:absolute;inset:14%;border-radius:50%;
+  background:radial-gradient(circle,rgba(235,207,210,.95),rgba(214,185,155,.35) 55%,rgba(214,185,155,0) 72%);
+  animation:breathe 6s ease-in-out infinite;pointer-events:none}
+@keyframes breathe{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.08);opacity:1}}
+.o-track{position:absolute;border-radius:50%;border:1px dashed rgba(214,185,155,.95);pointer-events:none}
+.o-track--a{inset:0;animation:spin 90s linear infinite}
+.o-track--b{inset:23%;border-style:solid;border-color:rgba(214,185,155,.55);animation:spin 120s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.o-ring{position:absolute;inset:0;--dur:48s;animation:spin var(--dur) linear infinite}
+.o-ring--in{--dur:36s;animation-direction:reverse}
+.o-item{
+  --w:calc(var(--size) * .17);
+  position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w) / -2);
+  transform:rotate(calc(var(--k) * 36deg)) translateY(calc(var(--size) * -.5 + var(--w) / 2));
+}
+.o-item--s{
+  --w:calc(var(--size) * .115);
+  transform:rotate(calc(var(--k) * 60deg)) translateY(calc(var(--size) * -.285));
+}
+.o-in{
+  position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;border-radius:50%;
+  text-decoration:none;color:var(--navy);
+  animation:upright var(--dur) linear infinite;
+  -webkit-tap-highlight-color:transparent;
+}
+.o-ring--out .o-in{--a:calc(var(--k) * -36deg)}
+.o-ring--in .o-in{--a:calc(var(--k) * -60deg)}
+.o-ring--in{--dur:36s}
+@keyframes upright{
+  from{transform:rotate(var(--a))}
+  to{transform:rotate(calc(var(--a) - 360deg))}
+}
+.o-ring--in .o-in{animation-direction:reverse}
+.o-brand{
+  gap:1px;
+  background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(235,207,210,.5));
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.6),0 14px 24px -12px rgba(23,45,77,.55);
+  transition:box-shadow .4s var(--ease),border-color .3s;
+}
+.o-brand b{font:500 clamp(.44rem,1.9vw,.62rem)/1.1 var(--display);letter-spacing:.1em;text-transform:uppercase}
+.o-brand i{font:italic 400 clamp(.42rem,1.8vw,.58rem)/1.1 var(--display);color:var(--ink-soft)}
+.o-brand small{font:600 clamp(.34rem,1.4vw,.46rem)/1 var(--text);letter-spacing:.18em;color:var(--ink-soft);margin-top:2px}
+.o-brand:hover,.o-brand:focus-visible{border-color:var(--navy);box-shadow:inset 0 1px 0 #fff,0 0 0 4px rgba(214,185,155,.45),0 18px 30px -12px rgba(23,45,77,.7)}
+.o-cat{
+  background:linear-gradient(150deg,rgba(23,45,77,.92),rgba(23,45,77,.74));
+  border:1px solid rgba(255,255,255,.35);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 18px -10px rgba(23,45,77,.7);
+}
+.o-cat svg{width:calc(var(--size) * .068);height:calc(var(--size) * .068);stroke:var(--champagne);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.o-core{
+  position:absolute;left:50%;top:50%;width:calc(var(--size) * .27);height:calc(var(--size) * .27);margin:calc(var(--size) * -.135);
+  display:grid;place-items:center;border-radius:50%;
+  background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(248,241,236,.45));
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.55),0 24px 40px -22px rgba(23,45,77,.6);
+  animation:float 5.5s ease-in-out infinite;
+}
+.o-core svg{width:62%;height:auto;color:var(--navy)}
+@keyframes float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
+.orbit:hover .o-ring,.orbit:hover .o-in,.orbit:active .o-ring,.orbit:active .o-in,.orbit:focus-within .o-ring,.orbit:focus-within .o-in{animation-play-state:paused}
+
+/* Marquesinas */
+.marq{margin-top:clamp(26px,6vw,44px);display:grid;gap:10px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marq-row{display:flex;width:max-content;animation:marq 38s linear infinite}
+.marq-row--r{animation-direction:reverse;animation-duration:46s}
+.marq-in{display:flex;align-items:center;gap:22px;padding-right:22px;white-space:nowrap}
+.marq-in span{font:500 clamp(1rem,4.6vw,1.5rem)/1.3 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--navy)}
+.marq-row--r .marq-in span{font-style:italic;text-transform:none;letter-spacing:.06em;color:var(--ink-soft)}
+.marq-in i{font-style:normal;color:var(--champagne);font-size:.9rem}
+@keyframes marq{to{transform:translateX(-50%)}}
+
+/* Destellos champagne (lienzo) */
+#sparks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+
+/* Controles flotantes: música y WhatsApp */
+.fab{position:fixed;z-index:40;right:max(14px,env(safe-area-inset-right,0px));
+  display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer;color:var(--navy);padding:0;
+  background:linear-gradient(150deg,rgba(255,255,255,.8),rgba(248,241,236,.4));
+  border:1px solid rgba(255,255,255,.85);
+  -webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);
+  box-shadow:inset 0 1px 0 #fff,0 18px 30px -14px rgba(23,45,77,.6);
+  -webkit-tap-highlight-color:transparent;transition:transform .4s var(--ease)}
+.fab:active{transform:scale(.94)}
+.fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#music{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 54px)}
+#snow-btn{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 108px)}
+#music[aria-pressed="true"]{background:linear-gradient(165deg,#2c4a78,#172D4D);color:var(--ivory)}
+#music[aria-pressed="true"] svg{animation:pulse2 1.4s ease-in-out infinite}
+@keyframes pulse2{50%{transform:scale(1.18)}}
+.fab-wa{bottom:max(14px,env(safe-area-inset-bottom,0px));background:linear-gradient(165deg,#2c4a78,#172D4D);color:var(--ivory);border-color:rgba(255,255,255,.35)}
+.fab-wa::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--champagne);animation:ring 2.8s ease-out infinite;pointer-events:none}
+@keyframes ring{from{transform:scale(.9);opacity:.9}to{transform:scale(1.35);opacity:0}}
+
+/* Pop-up de lanzamiento */
+.pop{position:fixed;z-index:60;left:0;right:0;bottom:0;display:grid;place-items:end center;padding:12px 12px max(12px,env(safe-area-inset-bottom,0px));pointer-events:none}
+.pop[hidden]{display:none}
+.pop-card{
+  position:relative;pointer-events:auto;width:min(100%,420px);padding:26px 22px 20px;border-radius:28px;text-align:center;color:var(--navy);
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(235,207,210,.62));
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.55),0 30px 60px -24px rgba(23,45,77,.7);
+  animation:rise-pop .7s var(--ease) both;overflow:hidden;
+}
+.pop-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-120%);animation:shine 4.5s 1s ease-in-out infinite}
+@keyframes shine{to{transform:translateX(120%)}}
+@keyframes rise-pop{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.pop-card .tag{font:600 .6rem/1 var(--text);letter-spacing:.3em;text-transform:uppercase;color:var(--ink-soft)}
+.pop-card h3{font:400 1.55rem/1.15 var(--display);text-wrap:balance}
+.pop-card p{font-size:.9rem;color:var(--ink-soft);max-width:30ch}
+.pop-card .btn{width:100%}
+.pop-card .x{top:8px;right:8px}
+
+/* Brillo que recorre el título principal */
+.hero h1 em{background:linear-gradient(100deg,var(--navy) 35%,#b78f60 50%,var(--navy) 65%);background-size:250% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{0%{background-position:120% 0}60%,100%{background-position:-60% 0}}
+
+/* Giro lento del isotipo de la portada y parallax */
+.hero .iso{animation:enter 1s var(--ease) both,bob 7s ease-in-out 1.2s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hero-in::before,.hero-in::after{transform:translate3d(var(--px,0px),var(--py,0px),0)}
+
+/* Las categorías entran con un pequeño rebote */
+.js .cat.rise{transform:translateY(26px) scale(.96)}
+.js .cat.rise.in{transform:none}
+
+@media (min-width:760px){
+  .orbit{--size:min(70vh,520px)}
+  .fab{right:24px}
+}
+@media (max-width:759px){
+  .o-brand{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .hero-in::before,.hero-in::after{animation:drift 22s ease-in-out infinite alternate}
+}
+@media (prefers-reduced-motion:reduce){
+  .o-ring,.o-in,.o-track,.o-halo,.o-core,.marq-row,.hero .iso,.hero h1 em,.fab-wa::after,.pop-card::before{animation:none!important}
+  #sparks{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -508,75 +662,33 @@ body{min-height:100vh}
   </div>
 </section>
 
-<!-- ============ 3. ESPACIOS PARA NUEVAS MARCAS ============ -->
+<!-- ============ 3. ÓRBITA DE MARCAS ============ -->
 <section class="spaces" id="espacios" aria-labelledby="t-espacios">
   <div class="wrap">
     <div class="sec-head rise">
       <span class="eyebrow">Para marcas y laboratorios</span>
       <h2 class="title" id="t-espacios">Las mejores marcas tienen un espacio en <span class="vn">VANITERA</span></h2>
-      <p class="lead" style="margin-inline:auto">Estamos construyendo un universo de dermocosmética y skincare. ¿Representas una marca o laboratorio y quieres formar parte de nuestro catálogo? Nos interesa conocerte.</p>
-    </div>
-    <p class="hint rise">Desliza para ver más espacios</p>
-  </div>
-  <div class="rail-shell rise">
-    <div class="rail" id="rail" tabindex="0" role="region" aria-label="Espacios disponibles para marcas">
-      <a class="local" href="#contacto" aria-label="Espacio 01 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 01</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 02 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 02</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 03 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 03</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 04 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 04</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 05 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 05</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 06 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 06</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 07 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 07</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 08 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 08</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 09 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 09</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="local" href="#contacto" aria-label="Espacio 10 disponible para una marca. Ir al formulario de contacto">
-        <span class="local-no">Espacio 10</span>
-        <span class="local-win"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-        <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-    </div>
-    <div class="rail-ctl">
-      <button class="arrow" type="button" id="rail-prev" aria-label="Espacios anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-      <span class="bar" aria-hidden="true"><i id="rail-bar"></i></span>
-      <button class="arrow" type="button" id="rail-next" aria-label="Más espacios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <p class="lead" style="margin-inline:auto">Diez espacios giran alrededor de nuestro universo de dermocosmética y skincare. ¿Representas una marca o laboratorio? Toca un espacio y presenta tu propuesta.</p>
     </div>
   </div>
+
+  <div class="orbit rise" id="orbit" aria-label="Espacios disponibles para marcas">
+    <span class="o-halo" aria-hidden="true"></span>
+    <span class="o-track o-track--a" aria-hidden="true"></span>
+    <span class="o-track o-track--b" aria-hidden="true"></span>
+    <div class="o-ring o-ring--out"><div class="o-item" style="--k:0"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 01 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>01</small></a></div><div class="o-item" style="--k:1"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 02 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>02</small></a></div><div class="o-item" style="--k:2"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 03 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>03</small></a></div><div class="o-item" style="--k:3"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 04 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>04</small></a></div><div class="o-item" style="--k:4"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 05 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>05</small></a></div><div class="o-item" style="--k:5"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 06 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>06</small></a></div><div class="o-item" style="--k:6"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 07 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>07</small></a></div><div class="o-item" style="--k:7"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 08 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>08</small></a></div><div class="o-item" style="--k:8"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 09 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>09</small></a></div><div class="o-item" style="--k:9"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 10 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>10</small></a></div></div>
+    <div class="o-ring o-ring--in"><div class="o-item o-item--s" style="--k:0"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="29" r="9"/><circle cx="33" cy="19" r="5.5"/><circle cx="32" cy="35" r="3"/></svg></span></div><div class="o-item o-item--s" style="--k:1"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6C24 6 12 20 12 29a12 12 0 0 0 24 0C36 20 24 6 24 6Z"/></svg></span></div><div class="o-item o-item--s" style="--k:2"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 8a3 3 0 0 1 6 0v6h-6Z"/><path d="M18 14h12v4H18z"/><path d="M20 18v18a4 4 0 0 0 8 0V18"/></svg></span></div><div class="o-item o-item--s" style="--k:3"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7.5"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M36.7 11.3l-3.5 3.5M14.8 33.2l-3.5 3.5"/></svg></span></div><div class="o-item o-item--s" style="--k:4"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 9C23.3 19 28 23.7 38 25 28 26.3 23.3 31 22 41 20.7 31 16 26.3 6 25 16 23.7 20.7 19 22 9Z"/></svg></span></div><div class="o-item o-item--s" style="--k:5"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38C8 22 18 10 38 9c2 19-8 29-28 29Z"/><path d="M10 38C18 30 26 22 35 12"/></svg></span></div></div>
+    <div class="o-core" aria-hidden="true">
+      <svg viewBox="0 0 100 82.1"><use href="#iso" width="100" height="82.1"/></svg>
+    </div>
+  </div>
+  <p class="hint rise" style="text-align:center">Mantén presionado para pausar</p>
+
+  <div class="marq rise" aria-hidden="true">
+    <div class="marq-row"><div class="marq-in"><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i></div></div>
+    <div class="marq-row marq-row--r"><div class="marq-in"><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i></div></div>
+  </div>
+
   <div class="wrap">
     <div class="spaces-cta rise">
       <a class="btn" href="#contacto">Quiero sumar mi marca
@@ -665,6 +777,33 @@ body{min-height:100vh}
   </div>
 </footer>
 
+
+<!-- Destellos y controles flotantes -->
+<canvas id="sparks" aria-hidden="true"></canvas>
+<button class="fab" id="snow-btn" type="button" aria-pressed="true" aria-label="Destellos de temporada: activados">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9 5l3 2 3-2M9 19l3-2 3 2"/></svg>
+</button>
+<button class="fab" id="music" type="button" aria-pressed="false" aria-label="Activar música de temporada">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+</button>
+<button class="fab fab-wa" type="button" data-open-wa aria-haspopup="dialog" aria-label="Escribir por WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg>
+</button>
+
+<!-- Pop-up de lanzamiento -->
+<div class="pop" id="pop" hidden role="dialog" aria-labelledby="pop-t">
+  <div class="pop-card">
+    <button class="x" type="button" data-pop-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <span class="tag">Próxima apertura</span>
+    <h3 id="pop-t">Sé de los primeros en conocer <span class="vn">VANITERA</span></h3>
+    <p>Escríbenos y te avisamos apenas abramos. Dermocosmética y skincare con envíos a todo Ecuador.</p>
+    <a class="btn" id="pop-go" href="#" target="_blank" rel="noopener noreferrer">Avísenme cuando abran
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+    <a class="link" href="#contacto" data-pop-close>Soy una marca o laboratorio</a>
+  </div>
+</div>
+
 <!-- Ventana de contacto por WhatsApp -->
 <div class="modal" id="wa-modal" hidden role="dialog" aria-modal="true" aria-labelledby="wa-title">
   <div class="modal-back" data-close></div>
@@ -720,23 +859,6 @@ body{min-height:100vh}
   } else {
     [].forEach.call(items, function (el) { el.classList.add('in'); });
   }
-
-  /* ---------------- Carrusel de espacios ---------------- */
-  var rail = document.getElementById('rail');
-  var bar = document.getElementById('rail-bar');
-  function step() { var c = rail.querySelector('.local'); return c ? c.getBoundingClientRect().width + 14 : 260; }
-  function progress() {
-    var max = rail.scrollWidth - rail.clientWidth;
-    var p = max > 0 ? rail.scrollLeft / max : 0;
-    var w = Math.max(rail.clientWidth / rail.scrollWidth, .12);
-    bar.style.width = (w * 100) + '%';
-    bar.style.transform = 'translateX(' + (p * (1 / w - 1) * 100) + '%)';
-  }
-  document.getElementById('rail-prev').addEventListener('click', function () { rail.scrollBy({ left: -step() * 2, behavior: 'smooth' }); });
-  document.getElementById('rail-next').addEventListener('click', function () { rail.scrollBy({ left: step() * 2, behavior: 'smooth' }); });
-  rail.addEventListener('scroll', progress, { passive: true });
-  window.addEventListener('resize', progress);
-  progress();
 
   /* ---------------- Ventana de WhatsApp (número visible solo aquí) ---------------- */
   var modal = document.getElementById('wa-modal');
@@ -846,6 +968,133 @@ body{min-height:100vh}
     ready.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     try { go.click(); } catch (e) { /* si el navegador lo bloquea, queda el botón visible */ }
   });
+
+  /* ============================ v5: movimiento ============================ */
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Parallax suave de los orbes con el dedo o el cursor */
+  var hero = document.querySelector('.hero-in');
+  var ptick = false;
+  function parallax(x, y) {
+    if (ptick || reduce) return; ptick = true;
+    requestAnimationFrame(function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      hero.style.setProperty('--px', ((x / w - .5) * 36).toFixed(1) + 'px');
+      hero.style.setProperty('--py', ((y / h - .5) * 36).toFixed(1) + 'px');
+      ptick = false;
+    });
+  }
+  window.addEventListener('pointermove', function (e) { parallax(e.clientX, e.clientY); }, { passive: true });
+
+  /* Destellos champagne que caen (se pueden apagar con el botón) */
+  var cv = document.getElementById('sparks');
+  var ctx = cv.getContext ? cv.getContext('2d') : null;
+  var snowBtn = document.getElementById('snow-btn');
+  var snowOn = !reduce;
+  var parts = [], W = 0, H = 0, raf = 0, running = false, dpr = 1;
+  function sizeCanvas() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function spawn(first) {
+    return {
+      x: Math.random() * W, y: first ? Math.random() * H : -10,
+      r: Math.random() * 2.2 + .8, vy: Math.random() * .6 + .35, vx: (Math.random() - .5) * .3,
+      ph: Math.random() * 6.28, tw: Math.random() * .03 + .01, star: Math.random() < .35
+    };
+  }
+  function drawStar(x, y, r, a) {
+    ctx.globalAlpha = a; ctx.beginPath();
+    ctx.moveTo(x, y - r * 2.6); ctx.quadraticCurveTo(x, y, x + r * 2.6, y);
+    ctx.quadraticCurveTo(x, y, x, y + r * 2.6); ctx.quadraticCurveTo(x, y, x - r * 2.6, y);
+    ctx.quadraticCurveTo(x, y, x, y - r * 2.6); ctx.fill();
+  }
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      p.y += p.vy; p.ph += p.tw; p.x += p.vx + Math.sin(p.ph) * .25;
+      var a = .35 + Math.abs(Math.sin(p.ph * 3)) * .55;
+      ctx.fillStyle = p.star ? '#D6B99B' : 'rgba(255,255,255,.95)';
+      if (p.star) { drawStar(p.x, p.y, p.r, a); }
+      else { ctx.globalAlpha = a * .8; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
+      if (p.y > H + 12) parts[i] = spawn(false);
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(frame);
+  }
+  function startSparks() {
+    if (!ctx || running) return; running = true; sizeCanvas();
+    var n = W < 760 ? 26 : 50; parts = []; for (var i = 0; i < n; i++) parts.push(spawn(true));
+    raf = requestAnimationFrame(frame);
+  }
+  function stopSparks() { running = false; cancelAnimationFrame(raf); if (ctx) ctx.clearRect(0, 0, W, H); }
+  snowBtn.addEventListener('click', function () {
+    snowOn = !snowOn; snowBtn.setAttribute('aria-pressed', snowOn);
+    snowBtn.setAttribute('aria-label', 'Destellos de temporada: ' + (snowOn ? 'activados' : 'desactivados'));
+    snowOn ? startSparks() : stopSparks();
+  });
+  window.addEventListener('resize', function () { if (running) sizeCanvas(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { cancelAnimationFrame(raf); } else if (running) { raf = requestAnimationFrame(frame); }
+  });
+  if (snowOn) startSparks(); else { snowBtn.setAttribute('aria-pressed', 'false'); }
+
+  /* Música de temporada: cajita musical con Web Audio, sin archivos externos.
+     Melodía de dominio público ("Jingle Bells", 1857). Empieza apagada: el navegador exige un toque. */
+  var musicBtn = document.getElementById('music');
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var actx = null, master = null, timer = 0, playing = false, noteIdx = 0;
+  var N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5 };
+  /* [nota, duración en pulsos] */
+  var song = [
+    ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
+    ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4]
+  ];
+  var beat = .34;
+  function bell(freq, when, dur) {
+    var o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sine'; o.frequency.value = freq; o2.type = 'sine'; o2.frequency.value = freq * 2.005;
+    var g2 = actx.createGain(); g2.gain.value = .25;
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(.5, when + .01);
+    g.gain.exponentialRampToValueAtTime(.0008, when + Math.max(dur, .5) + .9);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    o.start(when); o2.start(when); o.stop(when + dur + 1.2); o2.stop(when + dur + 1.2);
+  }
+  function playSong() {
+    var t = actx.currentTime + .08, total = 0;
+    song.forEach(function (n) { bell(N[n[0]], t + total * beat, n[1] * beat); total += n[1]; });
+    timer = setTimeout(function () { if (playing) playSong(); }, (total * beat + 1.6) * 1000);
+  }
+  musicBtn.addEventListener('click', function () {
+    if (!AC) return;
+    if (!playing) {
+      if (!actx) { actx = new AC(); master = actx.createGain(); master.gain.value = .22; master.connect(actx.destination); }
+      if (actx.resume) actx.resume();
+      playing = true; playSong();
+    } else {
+      playing = false; clearTimeout(timer);
+      if (master) { master.gain.cancelScheduledValues(actx.currentTime); master.gain.setValueAtTime(0, actx.currentTime); setTimeout(function () { master.gain.value = .22; actx.suspend && actx.suspend(); }, 50); }
+    }
+    musicBtn.setAttribute('aria-pressed', playing);
+    musicBtn.setAttribute('aria-label', playing ? 'Apagar música de temporada' : 'Activar música de temporada');
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && playing) musicBtn.click();
+  });
+
+  /* Pop-up de lanzamiento: una vez por visita, a los 9 segundos */
+  var pop = document.getElementById('pop');
+  var popGo = document.getElementById('pop-go');
+  popGo.href = waBase + '?text=' + encodeURIComponent('Hola, equipo VANITERA. Quiero que me avisen cuando abran la tienda.');
+  function closePop() { pop.hidden = true; try { sessionStorage.setItem('vn_pop', '1'); } catch (e) {} }
+  [].forEach.call(pop.querySelectorAll('[data-pop-close]'), function (b) { b.addEventListener('click', closePop); });
+  popGo.addEventListener('click', function () { setTimeout(closePop, 300); });
+  var seen = false; try { seen = sessionStorage.getItem('vn_pop') === '1'; } catch (e) {}
+  if (!seen) setTimeout(function () { if (modal.hidden) pop.hidden = false; }, 9000);
 })();
 </script>
 
