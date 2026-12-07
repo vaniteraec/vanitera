@@ -54,6 +54,11 @@ tienen su propio **DSP** con prioridad; si no notas el cambio, usa el botón *DS
 ### Comandos de voz (necesita la app Google + internet)
 "abre bluetooth", "navega a [lugar]", "pon spotify", "siguiente", "pausa", "ecualizador", "libera memoria".
 
+## Abrir CarPlay (u otra app) al encender el carro
+Mantén presionado el reloj → **"Auto-abrir al iniciar"** → elige la app (T-Link, DiPlay, ZLink,
+música, lo que sea) o **Desactivado**. Esa app se abrirá sola ~2,5 s después de encender.
+Para volver al launcher, toca Inicio (casita).
+
 ## Sobre CarPlay lento (T-Link)
 El launcher **no puede acelerar T-Link ni reemplazar CarPlay**: el CarPlay inalámbrico usa un chip
 de Apple y un módulo (Dingwei) dentro de la pantalla; T-Link es solo su interfaz. El acceso

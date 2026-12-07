@@ -61,6 +61,8 @@ public class MainActivity extends Activity {
     static final int EQ = 6, VEHICLE = 7, APPS = 8;
     static final String PS1 = "twcore@car:~$ ";
 
+    private static boolean sAutoLaunched = false; // una vez por arranque del launcher
+
     private final Handler h = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private Voice voice;
@@ -118,6 +120,21 @@ public class MainActivity extends Activity {
         refreshTiles();
         h.removeCallbacks(ticker);
         h.post(ticker);
+        maybeAutoLaunch();
+    }
+
+    /** Abre la app elegida (p. ej. CarPlay) una sola vez al arrancar el carro. */
+    private void maybeAutoLaunch() {
+        if (sAutoLaunched) return;
+        final String flat = prefs.getString("boot_flat", null);
+        if (flat == null) return;
+        sAutoLaunched = true;
+        h.postDelayed(new Runnable() {
+            @Override public void run() {
+                Apps.App a = Apps.byFlat(MainActivity.this, flat);
+                if (a != null) { say("auto: " + a.label); Apps.launch(MainActivity.this, a); }
+            }
+        }, 2500); // espera a que el sistema termine de arrancar
     }
 
     @Override protected void onPause() {
@@ -668,8 +685,61 @@ public class MainActivity extends Activity {
         d.show();
     }
 
+    /** Elegir qué app se abre sola al encender el carro (o desactivar). */
+    void bootPick() {
+        final List<Apps.App> list = Apps.load(this);
+        final ListView lv = new ListView(this);
+        lv.setDivider(null);
+        lv.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return list.size() + 1; }
+            @Override public Object getItem(int p) { return p == 0 ? null : list.get(p - 1); }
+            @Override public long getItemId(int p) { return p; }
+            @Override public View getView(int p, View v, ViewGroup parent) {
+                if (v == null) v = Ui.row(MainActivity.this);
+                ImageView iv = (ImageView) v.findViewById(android.R.id.icon);
+                TextView tv = (TextView) v.findViewById(android.R.id.text1);
+                if (p == 0) {
+                    iv.setImageResource(R.drawable.ic_car);
+                    iv.setColorFilter(Ui.WARN, PorterDuff.Mode.SRC_IN);
+                    tv.setText("✕ desactivado (no abrir nada)");
+                    tv.setTextColor(Ui.WARN);
+                } else {
+                    Apps.App a = list.get(p - 1);
+                    iv.setColorFilter(null);
+                    iv.setImageDrawable(Apps.icon(MainActivity.this, a));
+                    tv.setText(a.label);
+                    tv.setTextColor(Ui.FG);
+                }
+                return v;
+            }
+        });
+        final AlertDialog d = new AlertDialog.Builder(this, R.style.TWDialog)
+                .setTitle("Abrir al encender el carro")
+                .setView(lv)
+                .setNegativeButton("Cancelar", null)
+                .create();
+        lv.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override public void onItemClick(AdapterView<?> parent, View view, int p, long id) {
+                SharedPreferences.Editor e = prefs.edit();
+                if (p == 0) { e.remove("boot_flat"); say("auto-abrir desactivado"); }
+                else {
+                    Apps.App a = list.get(p - 1);
+                    e.putString("boot_flat", a.flat());
+                    say("al iniciar se abrirá: " + a.label);
+                }
+                e.apply();
+                d.dismiss();
+            }
+        });
+        d.show();
+    }
+
     void menu() {
+        String bootFlat = prefs.getString("boot_flat", null);
+        Apps.App bootApp = bootFlat == null ? null : Apps.byFlat(this, bootFlat);
+        String bootLabel = bootApp != null ? bootApp.label : (bootFlat != null ? "app no instalada" : "desactivado");
         String[] items = {
+                "Auto-abrir al iniciar: " + bootLabel,
                 "Elegir launcher predeterminado",
                 "Ajustes de Android",
                 "Comando de voz",
@@ -682,14 +752,15 @@ public class MainActivity extends Activity {
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         switch (w) {
-                            case 0:
+                            case 0: bootPick(); break;
+                            case 1:
                                 if (!startSafe(new Intent(Settings.ACTION_HOME_SETTINGS)))
                                     startSafe(new Intent(Settings.ACTION_SETTINGS));
                                 break;
-                            case 1: startSafe(new Intent(Settings.ACTION_SETTINGS)); break;
-                            case 2: voice.listen(); break;
-                            case 3: Apps.invalidate(); refreshTiles(); say("apps recargadas"); break;
-                            case 4:
+                            case 2: startSafe(new Intent(Settings.ACTION_SETTINGS)); break;
+                            case 3: voice.listen(); break;
+                            case 4: Apps.invalidate(); refreshTiles(); say("apps recargadas"); break;
+                            case 5:
                                 SharedPreferences.Editor e = prefs.edit();
                                 for (String id : IDS) e.remove("slot_" + id);
                                 e.apply();
@@ -697,7 +768,7 @@ public class MainActivity extends Activity {
                                 say("accesos restablecidos");
                                 break;
                             default:
-                                say("TW Core 2.0 · launcher ligero · ecualizador integrado");
+                                say("TW Core 2.1 · launcher ligero · ecualizador integrado");
                         }
                     }
                 })
