@@ -156,6 +156,16 @@ public final class Apps {
                 new String[]{},
                 new String[]{"camara", "camera", "reversa", "avin", "dvr", "rear", "aux"},
                 new String[]{"backcar", "rearview", "reverse", "avin", "camera", "dvr"});
+        if ("vehicle".equals(id)) return find(c,
+                new String[]{"ajustes del vehiculo", "ajustes del coche", "car settings", "vehiculo", "ajustes del carro"},
+                new String[]{"com.syu.carinfo", "com.syu.carsetting", "com.syu.ms"},
+                new String[]{"vehiculo", "coche", "del carro", "car setting", "car info"},
+                new String[]{"carinfo", "carset", "carsetting"});
+        if ("dsp".equals(id)) return find(c,
+                new String[]{"dsp", "ecualizador", "equalizer", "sonido"},
+                new String[]{"com.syu.dsp"},
+                new String[]{"dsp", "ecualizador"},
+                new String[]{"dsp"});
         if ("settings".equals(id)) return find(c,
                 new String[]{"ajustes", "settings", "configuracion"},
                 new String[]{"com.android.settings"},

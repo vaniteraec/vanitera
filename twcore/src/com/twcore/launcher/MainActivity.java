@@ -12,6 +12,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.graphics.PorterDuff;
 import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
@@ -48,11 +49,16 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    static final String[] IDS = {"nav", "music", "carplay", "phone", "radio", "camera", "voice", "settings", "apps"};
-    static final String[] NAMES = {"Navegación", "Música", "CarPlay / AA", "Teléfono", "Radio", "Cámara", "Voz", "Ajustes", "Apps"};
-    static final int[] ICONS = {R.drawable.ic_nav, R.drawable.ic_music, R.drawable.ic_link, R.drawable.ic_phone,
-            R.drawable.ic_radio, R.drawable.ic_cam, R.drawable.ic_mic, R.drawable.ic_tune, R.drawable.ic_apps};
-    static final int APPS = 8, VOICE = 6, SETTINGS = 7;
+    static final String[] IDS = {"nav", "music", "carplay", "phone", "radio", "camera", "eq", "vehicle", "apps"};
+    static final String[] NAMES = {"Navegación", "Música", "CarPlay", "Bluetooth", "Radio", "Cámara", "Ecualizador", "Vehículo", "Apps"};
+    static final int[] ICONS = {R.drawable.ic_nav2, R.drawable.ic_music2, R.drawable.ic_link2, R.drawable.ic_phone2,
+            R.drawable.ic_radio2, R.drawable.ic_cam2, R.drawable.ic_eq, R.drawable.ic_car, R.drawable.ic_apps2};
+    static final int[] COLORS = {0xFF3FB950, 0xFF1DB954, 0xFF1793D1, 0xFF58A6FF, 0xFFD29922, 0xFFF85149,
+            0xFFBC8CFF, 0xFF39C5CF, 0xFF8B949E};
+    // apps que se pueden instalar desde la tienda si faltan (slot -> paquete)
+    static final String[] STORE = {"com.waze", "com.spotify.music", null, null, null, null, null, null, null};
+
+    static final int EQ = 6, VEHICLE = 7, APPS = 8;
     static final String PS1 = "twcore@car:~$ ";
 
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -60,7 +66,6 @@ public class MainActivity extends Activity {
     private Voice voice;
     private TextView clock, date, info, prompt;
     private final TextView[] subs = new TextView[IDS.length];
-    private final View[] tiles = new View[IDS.length];
     private String chip;
     private boolean resumed;
     private final Locale es = new Locale("es");
@@ -77,10 +82,7 @@ public class MainActivity extends Activity {
     };
 
     private final BroadcastReceiver pkgRx = new BroadcastReceiver() {
-        @Override public void onReceive(Context c, Intent i) {
-            Apps.invalidate();
-            refreshTiles();
-        }
+        @Override public void onReceive(Context c, Intent i) { Apps.invalidate(); refreshTiles(); }
     };
 
     // ------------------------------------------------------------------ ciclo de vida
@@ -168,12 +170,22 @@ public class MainActivity extends Activity {
         info.setPadding(Ui.dp(this, 3), 0, 0, 0);
         left.addView(info, Ui.weight(1, false));
 
+        // fila multimedia: prev / play / next / voz
         LinearLayout media = new LinearLayout(this);
         media.setOrientation(LinearLayout.HORIZONTAL);
         left.addView(media, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 56)));
-        media.addView(mediaBtn(R.drawable.ic_prev, KeyEvent.KEYCODE_MEDIA_PREVIOUS), btnLp(0, 4));
-        media.addView(mediaBtn(R.drawable.ic_play, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE), btnLp(4, 4));
-        media.addView(mediaBtn(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT), btnLp(4, 0));
+        media.addView(mediaBtn(R.drawable.ic_prev, KeyEvent.KEYCODE_MEDIA_PREVIOUS, Ui.FG), btnLp(0, 4));
+        media.addView(mediaBtn(R.drawable.ic_play, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, Ui.FG), btnLp(4, 4));
+        media.addView(mediaBtn(R.drawable.ic_next, KeyEvent.KEYCODE_MEDIA_NEXT, Ui.FG), btnLp(4, 4));
+        ImageView mic = new ImageView(this);
+        mic.setImageResource(R.drawable.ic_mic2);
+        mic.setColorFilter(Ui.ACC, PorterDuff.Mode.SRC_IN);
+        mic.setScaleType(ImageView.ScaleType.CENTER);
+        mic.setBackgroundResource(R.drawable.tile_bg);
+        mic.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { voice.listen(); }
+        });
+        media.addView(mic, btnLp(4, 0));
 
         left.addView(Ui.spacer(this, 8));
         TextView ram = Ui.text(this, "[ liberar RAM ]", 14, Ui.ACC);
@@ -213,9 +225,10 @@ public class MainActivity extends Activity {
         return lp;
     }
 
-    private View mediaBtn(int icon, final int key) {
+    private View mediaBtn(int icon, final int key, int tint) {
         ImageView b = new ImageView(this);
         b.setImageResource(icon);
+        b.setColorFilter(tint, PorterDuff.Mode.SRC_IN);
         b.setScaleType(ImageView.ScaleType.CENTER);
         b.setBackgroundResource(R.drawable.tile_bg);
         b.setOnClickListener(new View.OnClickListener() {
@@ -234,6 +247,7 @@ public class MainActivity extends Activity {
 
         ImageView iv = new ImageView(this);
         iv.setImageResource(ICONS[i]);
+        iv.setColorFilter(COLORS[i], PorterDuff.Mode.SRC_IN);
         iv.setScaleType(ImageView.ScaleType.FIT_START);
         t.addView(iv, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
 
@@ -246,29 +260,24 @@ public class MainActivity extends Activity {
         sub.setPadding(0, Ui.dp(this, 5), 0, 0);
         t.addView(sub);
         subs[i] = sub;
-        tiles[i] = t;
 
         t.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { open(i); }
         });
         t.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
-                if (i == APPS) { menu(); } else { pick(i); }
+                if (i == APPS) menu();
+                else if (i == EQ) openDsp();
+                else pick(i);
                 return true;
             }
         });
         return t;
     }
 
-    void say(String s) {
-        if (prompt != null) prompt.setText(PS1 + s);
-    }
+    void say(String s) { if (prompt != null) prompt.setText(PS1 + s); }
 
-    void setListening(boolean on) {
-        if (prompt != null) prompt.setTextColor(on ? Ui.OK : Ui.ACC);
-        if (subs[VOICE] != null && on) subs[VOICE].setText("● escuchando...");
-        if (!on) refreshTiles();
-    }
+    void setListening(boolean on) { if (prompt != null) prompt.setTextColor(on ? Ui.OK : Ui.ACC); }
 
     private void updateClock() {
         Date now = new Date();
@@ -284,18 +293,20 @@ public class MainActivity extends Activity {
             String s;
             if (i == APPS) {
                 s = Apps.load(this).size() + " instaladas";
+            } else if (i == EQ) {
+                s = "ajusta el sonido";
             } else {
                 Apps.App a = resolve(i);
                 if (a != null) s = "→ " + a.label;
-                else if (i == VOICE) s = "→ comandos de voz";
-                else if (i == SETTINGS) s = "→ ajustes de Android";
+                else if (STORE[i] != null) s = "toca para instalar";
+                else if (i == VEHICLE) s = "cámara y ajustes";
                 else s = "mantén para asignar";
             }
             subs[i].setText(s);
         }
     }
 
-    // ------------------------------------------------------------------ información (estilo neofetch)
+    // ------------------------------------------------------------------ información (neofetch)
 
     private void refreshInfo() {
         SpannableStringBuilder sb = new SpannableStringBuilder();
@@ -331,20 +342,15 @@ public class MainActivity extends Activity {
             int s = sb.length();
             sb.append(key).append(' ');
             sb.setSpan(new ForegroundColorSpan(Ui.ACC), s, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.append(val).append('\n');
         } else if (sb.length() == 0) {
             sb.append(val).append('\n');
             sb.setSpan(new ForegroundColorSpan(Ui.ACC), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            return;
         } else {
-            int s = sb.length();
             sb.append(val).append('\n');
-            sb.setSpan(new ForegroundColorSpan(Ui.LINE + 0x00303030), s, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            return;
         }
-        sb.append(val).append('\n');
     }
 
-    /** La versión real según el SDK (algunas pantallas muestran un número falso). */
     static String realVersion() {
         String v;
         switch (Build.VERSION.SDK_INT) {
@@ -415,7 +421,7 @@ public class MainActivity extends Activity {
             Apps.App a = Apps.byFlat(this, flat);
             if (a != null) return a;
         }
-        if (i == VOICE || i == APPS) return null;
+        if (i == EQ || i == APPS) return null;
         return Apps.auto(this, IDS[i]);
     }
 
@@ -426,19 +432,59 @@ public class MainActivity extends Activity {
             overridePendingTransition(0, 0);
             return;
         }
+        if (i == EQ) {
+            say("ecualizador");
+            startActivity(new Intent(this, EqActivity.class));
+            overridePendingTransition(0, 0);
+            return;
+        }
+        if (i == VEHICLE) {
+            Apps.App a = resolve(VEHICLE);
+            if (a != null) { say("exec " + a.label); if (Apps.launch(this, a)) return; }
+            if (startSafe(new Intent(Settings.ACTION_SETTINGS))) { say("ajustes del sistema"); return; }
+            say("no encontré los ajustes del vehículo");
+            return;
+        }
         Apps.App a = resolve(i);
         if (a != null) {
             say("exec " + a.label);
             if (Apps.launch(this, a)) return;
         }
-        if (i == VOICE) { voice.listen(); return; }
-        if (i == SETTINGS) { if (startSafe(new Intent(Settings.ACTION_SETTINGS))) { say("exec ajustes"); return; } }
         if (i == 1) { // música: cualquier reproductor del sistema
             Intent m = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC);
             if (startSafe(m)) { say("exec música"); return; }
         }
+        if (STORE[i] != null) { installOrInfo(i); return; }
         say(NAMES[i] + ": sin app · mantén presionado para elegir una");
         pick(i);
+    }
+
+    /** Ofrece instalar la app recomendada (Waze/Spotify) desde la tienda. */
+    private void installOrInfo(final int i) {
+        final String pkg = STORE[i];
+        new AlertDialog.Builder(this, R.style.TWDialog)
+                .setTitle(NAMES[i])
+                .setMessage("No tienes una app para " + NAMES[i] + ".\n\n¿Instalar la recomendada desde la tienda?\n(necesitas internet; comparte datos desde tu teléfono)")
+                .setPositiveButton("Instalar", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) {
+                        if (!startSafe(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)))
+                                && !startSafe(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)))) {
+                            say("no hay tienda de apps · usa el Instalador APK");
+                        }
+                    }
+                })
+                .setNeutralButton("Elegir otra", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int w) { pick(i); }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    void openDsp() {
+        Apps.App a = Apps.auto(this, "dsp");
+        if (a != null) { say("exec " + a.label); Apps.launch(this, a); }
+        else { say("ecualizador"); startActivity(new Intent(this, EqActivity.class)); overridePendingTransition(0, 0); }
     }
 
     boolean startSafe(Intent i) {
@@ -457,10 +503,10 @@ public class MainActivity extends Activity {
         long t = SystemClock.uptimeMillis();
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
-        String n = code == KeyEvent.KEYCODE_MEDIA_NEXT ? "next"
-                : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? "prev"
-                : code == KeyEvent.KEYCODE_MEDIA_PAUSE ? "pause"
-                : code == KeyEvent.KEYCODE_MEDIA_PLAY ? "play" : "play-pause";
+        String n = code == KeyEvent.KEYCODE_MEDIA_NEXT ? "siguiente"
+                : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? "anterior"
+                : code == KeyEvent.KEYCODE_MEDIA_PAUSE ? "pausa"
+                : code == KeyEvent.KEYCODE_MEDIA_PLAY ? "play" : "play/pausa";
         say("media " + n);
     }
 
@@ -502,10 +548,10 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** Ejecuta un comando de voz ya reconocido. */
     void command(String raw) {
         String s = Apps.norm(raw);
-        s = after(s, "ok ", "oye ", "hey ") != null ? after(s, "ok ", "oye ", "hey ") : s;
+        String stripped = after(s, "ok ", "oye ", "hey ");
+        if (stripped != null) s = stripped;
         say("\"" + raw + "\"");
 
         String dest = after(s, "navega a ", "navegar a ", "llevame a ", "ir a ", "como llego a ", "ruta a ", "vamos a ", "navegacion a ");
@@ -516,10 +562,12 @@ public class MainActivity extends Activity {
         if (has(s, "pausa", "pausar", "deten", "para la musica", "detener")) { media(KeyEvent.KEYCODE_MEDIA_PAUSE); return; }
         if (s.equals("play") || has(s, "reproduc", "continua", "reanuda")) { media(KeyEvent.KEYCODE_MEDIA_PLAY); return; }
         if (has(s, "libera", "limpia")) { freeRam(); return; }
+        if (has(s, "ecualizador", "sonido", "graves")) { open(EQ); return; }
 
         String q = after(s, "abre ", "abrir ", "abra ", "inicia ", "iniciar ", "lanza ", "pon ", "ejecuta ", "muestra ");
         if (q == null) q = s;
-        q = after(q, "el ", "la ", "los ", "las ") != null ? after(q, "el ", "la ", "los ", "las ") : q;
+        String q2 = after(q, "el ", "la ", "los ", "las ");
+        if (q2 != null) q = q2;
 
         Apps.App a = Apps.match(this, q);
         if (a != null && (a.norm.equals(q) || a.norm.startsWith(q) || q.contains(a.norm))) {
@@ -538,12 +586,13 @@ public class MainActivity extends Activity {
 
     private static int slotFor(String q) {
         if (has(q, "mapa", "naveg", "waze", "gps")) return 0;
-        if (has(q, "musica", "cancion")) return 1;
+        if (has(q, "musica", "cancion", "spotify")) return 1;
         if (has(q, "carplay", "car play", "android auto", "tlink", "t link", "espejo")) return 2;
         if (has(q, "telefono", "bluetooth", "llamada", "llamar")) return 3;
         if (has(q, "radio", "emisora")) return 4;
         if (has(q, "camara", "reversa", "retro")) return 5;
-        if (has(q, "ajustes", "configuracion")) return 7;
+        if (has(q, "ecualizador", "graves")) return 6;
+        if (has(q, "vehiculo", "coche", "carro", "ajustes")) return 7;
         if (has(q, "aplicaciones", "apps")) return 8;
         return -1;
     }
@@ -582,10 +631,12 @@ public class MainActivity extends Activity {
                 TextView tv = (TextView) v.findViewById(android.R.id.text1);
                 if (p == 0) {
                     iv.setImageResource(ICONS[slot]);
+                    iv.setColorFilter(COLORS[slot], PorterDuff.Mode.SRC_IN);
                     tv.setText("↺ automático (por defecto)");
                     tv.setTextColor(Ui.ACC);
                 } else {
                     Apps.App a = list.get(p - 1);
+                    iv.setColorFilter(null);
                     iv.setImageDrawable(Apps.icon(MainActivity.this, a));
                     tv.setText(a.label);
                     tv.setTextColor(Ui.FG);
@@ -621,6 +672,7 @@ public class MainActivity extends Activity {
         String[] items = {
                 "Elegir launcher predeterminado",
                 "Ajustes de Android",
+                "Comando de voz",
                 "Recargar lista de apps",
                 "Restablecer todos los accesos",
                 "Acerca de TW Core",
@@ -635,8 +687,9 @@ public class MainActivity extends Activity {
                                     startSafe(new Intent(Settings.ACTION_SETTINGS));
                                 break;
                             case 1: startSafe(new Intent(Settings.ACTION_SETTINGS)); break;
-                            case 2: Apps.invalidate(); refreshTiles(); say("apps recargadas"); break;
-                            case 3:
+                            case 2: voice.listen(); break;
+                            case 3: Apps.invalidate(); refreshTiles(); say("apps recargadas"); break;
+                            case 4:
                                 SharedPreferences.Editor e = prefs.edit();
                                 for (String id : IDS) e.remove("slot_" + id);
                                 e.apply();
@@ -644,7 +697,7 @@ public class MainActivity extends Activity {
                                 say("accesos restablecidos");
                                 break;
                             default:
-                                say("TW Core 1.0 · launcher ligero · sin animaciones");
+                                say("TW Core 2.0 · launcher ligero · ecualizador integrado");
                         }
                     }
                 })

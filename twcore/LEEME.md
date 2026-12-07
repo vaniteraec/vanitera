@@ -1,49 +1,69 @@
-# TW Core: launcher ligero para pantallas Android de carro
+# TW Core 2.0: launcher ligero para pantallas Android 8.1 de carro
 
-Es un launcher (escritorio) minimalista con estilo terminal/Arch, pensado para estéreos chinos con
-**Android 8.1 y 4 núcleos** (plataforma TS7). Pesa **42 KB**, no tiene animaciones ni fondos de pantalla,
-no corre servicios en segundo plano y no trae publicidad.
+Launcher (pantalla de inicio) minimalista estilo terminal/Arch para estéreos chinos con
+**Android 8.1 y 4 núcleos** (plataforma TS7). Pesa **~55 KB**, sin animaciones, sin servicios
+en segundo plano, sin publicidad. Trae **ecualizador integrado**.
 
 ![inicio](capturas/inicio.png)
 
-## Descargar
-Abre Chrome en la pantalla y entra a:
+## Instalar (paso a paso)
+1. En la pantalla, abre **Google Chrome** y entra a este enlace:
+   ```
+   https://raw.githubusercontent.com/vaniteraec/vanitera/claude/beautiful-franklin-vdsba4/twcore/TWCore.apk
+   ```
+2. Chrome descarga `TWCore.apk`. Si avisa "este tipo de archivo puede dañar…", toca **Aceptar/Descargar igual**.
+3. Abre el archivo con la app **Instalador APK** (o desde la notificación de descarga).
+   Si pide permitir **orígenes desconocidos**, actívalo y vuelve a abrirlo.
+4. Toca **Instalar** y luego **Abrir**.
+5. Presiona el botón físico/táctil de **Inicio (la casita)**. Android pregunta qué launcher usar:
+   elige **TW Core** y toca **Siempre**.
 
-```
-https://raw.githubusercontent.com/vaniteraec/vanitera/claude/beautiful-franklin-vdsba4/twcore/TWCore.apk
-```
+> **Actualizar de una versión anterior:** solo repite los pasos 1–4. Se instala encima y
+> conserva tus accesos configurados.
 
-Después abre el archivo descargado con **Instalador APK** (si Android lo pide, permite "orígenes desconocidos").
-Luego presiona el botón **Inicio (casita)**, elige **TW Core** y luego **Siempre**.
+## ¿Se pierde la cámara de reversa u otras apps?
+**No.** Instalar un launcher **no borra** ninguna app ni toca la cámara. La cámara de reversa la
+activa el **sistema** por el cable de reversa cuando metes retro — funciona con cualquier launcher.
+Además, el botón **Vehículo** abre los *Ajustes del vehículo* (donde configuras la cámara, el brillo,
+los sensores, etc.).
 
-## Qué trae
+## Accesos (cuadrícula de 9)
 | Acceso | Qué hace |
 |---|---|
-| Navegación | Abre Mapas/Waze (lo detecta solo) |
-| Música | Abre tu reproductor |
-| CarPlay / AA | Abre T-Link 5 / Do Phone Play / ZLink |
-| Teléfono | Abre la app Bluetooth del estéreo |
+| Navegación | Abre Waze/Maps. Si no tienes ninguno, ofrece **instalarlo** de la tienda |
+| Música | Abre tu reproductor/Spotify. Si falta, ofrece **instalar Spotify** |
+| CarPlay | Abre T-Link 5 / Do Phone Play / ZLink (ver nota abajo) |
+| Bluetooth | Abre la app Bluetooth del estéreo |
 | Radio | Abre la radio |
-| Cámara | Abre la app de cámara/AVIN/AUX para verla a mano |
-| Voz | Comandos con el micrófono (ver abajo) |
-| Ajustes | Ajustes de Android |
+| Cámara | Abre la cámara/AVIN/AUX para verla a mano |
+| Ecualizador | **Ecualizador integrado** (5 bandas + graves + envolvente) |
+| Vehículo | Abre los *Ajustes del vehículo* (cámara, brillo, canbus…) |
 | Apps | Todas las apps, con buscador |
 
-- **Mantén presionado** cualquier acceso para asignarle otra app.
-- **Mantén presionado el reloj** para abrir el menú: cambiar de launcher, restablecer accesos, etc.
-- Panel izquierdo tipo *neofetch*: muestra la **versión real de Android, el chip, la RAM y el almacenamiento reales**.
-- Botones ⏮ ⏯ ⏭ que controlan la música que esté sonando.
-- **[ liberar RAM ]** cierra las apps que quedaron en segundo plano.
+- **Mantén presionado** un acceso para asignarle **otra app** (o volver a "automático").
+- **Mantén presionado el reloj** → menú: cambiar launcher, ajustes de Android, voz, reset…
+- Panel izquierdo (*neofetch*): **Android real, chip, RAM y almacenamiento reales**.
+- Botones ⏮ ⏯ ⏭ controlan la música que suene (por Bluetooth también) y 🎤 es voz.
+- **[ liberar RAM ]** cierra apps en segundo plano para que vaya más fluido.
 
-### Comandos de voz (necesita la app Google e internet)
-- "abre bluetooth", "abre radio", "abre carplay"
-- "navega a Centro Comercial Andino", "llévame a casa"
-- "siguiente", "anterior", "pausa", "reproduce"
-- "libera memoria"
+### Ecualizador
+Usa el ecualizador global de Android, así que afecta a Spotify, YouTube, radio, etc.
+Trae presets (Rock, Pop, Jazz…), graves y sonido envolvente. **Importante:** algunas pantallas
+tienen su propio **DSP** con prioridad; si no notas el cambio, usa el botón *DSP del sistema*.
 
-## Volver al launcher original
+### Comandos de voz (necesita la app Google + internet)
+"abre bluetooth", "navega a [lugar]", "pon spotify", "siguiente", "pausa", "ecualizador", "libera memoria".
+
+## Sobre CarPlay lento (T-Link)
+El launcher **no puede acelerar T-Link ni reemplazar CarPlay**: el CarPlay inalámbrico usa un chip
+de Apple y un módulo (Dingwei) dentro de la pantalla; T-Link es solo su interfaz. El acceso
+"CarPlay" se puede apuntar (manteniéndolo presionado) a **otra interfaz** si la instalas, p. ej.
+**ZLink** o **CarbitLink**, que a veces van más fluidas. Para mejorar el actual: usa **cable**,
+baja resolución/FPS en T-Link, y toca **[liberar RAM]** antes de abrirlo.
+
+## Volver a tu launcher original
 Mantén presionado el reloj → **Elegir launcher predeterminado** → elige el original.
-También sirve ir a Ajustes → Aplicaciones → TW Core → **Borrar valores predeterminados**.
+O en Ajustes → Aplicaciones → TW Core → **Borrar predeterminados**. (También puedes desinstalarlo).
 
 ## Compilar
 `./build.sh` (requiere `aapt dalvik-exchange apksigner zipalign android-sdk-platform-23` de Ubuntu).
