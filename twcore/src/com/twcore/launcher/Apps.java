@@ -126,11 +126,11 @@ public final class Apps {
 
     public static App auto(Context c, String id) {
         if ("nav".equals(id)) return find(c,
-                new String[]{"mapas", "maps", "waze"},
+                new String[]{"waze", "mapas", "maps"},
                 new String[]{"com.waze", "com.google.android.apps.maps", "com.google.android.apps.mapslite",
                         "net.osmand", "net.osmand.plus", "com.here.app.maps", "com.sygic.aura"},
-                new String[]{"navi", "gps", "mapa"},
-                new String[]{"navi", "maps"});
+                new String[]{"waze", "navi", "gps", "mapa"},
+                new String[]{"waze", "navi", "maps"});
         if ("music".equals(id)) return find(c,
                 new String[]{"musica", "music"},
                 new String[]{"com.google.android.apps.youtube.music", "com.spotify.music", "com.spotify.lite"},
