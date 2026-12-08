@@ -1,717 +1,720 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<title>VANITERA | Dermocosmética · Próxima apertura</title>
 <meta charset="utf-8">
+<title>VANITERA Dermocosmética · Muy pronto en Ecuador</title>
+<meta name="claude:search" content="Landing &quot;coming soon&quot; de una tienda de dermocosmética y skincare en Ecuador, pensada para celular. Tiene una intro con el logo, portada con un gotero animado, categorías en burbujas tipo historias de Instagram, vitrinas en arco para marcas y un formulario que abre WhatsApp. Estética de lujo en azul marino, rosa nude y marfil.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F8F1EC">
-<meta name="format-detection" content="telephone=no">
-<meta property="og:type" content="website">
-<meta property="og:locale" content="es_EC">
-<meta property="og:title" content="VANITERA | Dermocosmética y skincare en Ecuador">
-<meta property="og:description" content="Ciencia que cuida. Belleza que trasciende. Próxima apertura.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23172D4D'/%3E%3Ctext x='32' y='45' font-size='40' text-anchor='middle' fill='%23F8F1EC' font-family='Georgia,serif'%3EV%3C/text%3E%3C/svg%3E">
-<meta name="description" content="VANITERA, dermocosmética y skincare en Ecuador. Próxima apertura.">
+<meta name="description" content="VANITERA: una selección especializada de dermocosmética y skincare, muy pronto en Ecuador. Envíos a todo el país.">
+<meta name="theme-color" content="#F3E2DB">
+<meta property="og:title" content="VANITERA Dermocosmética · Muy pronto">
+<meta property="og:description" content="Una selección especializada de dermocosmética y skincare, muy pronto en Ecuador.">
+<meta property="og:image" content="vanitera-v2/serum.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23172D4D'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23F8F1EC' font-family='Georgia,serif'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="preload" as="image" href="vanitera-v2/serum.jpg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Montserrat:wght@400;500;600&display=swap">
+<script>
+/* Antes de pintar: activa animaciones solo con JS y muestra la intro una vez por sesión */
+(function(d){d.classList.add('js');try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('vt-intro'))d.classList.add('intro');}catch(e){}
+setTimeout(function(){d.classList.remove('intro');d.classList.add('go');},5000);/* red de seguridad: nunca deja la portada oculta */})(document.documentElement);
+</script>
 <style>
 /* ============================================================
-   VANITERA · Landing "Coming Soon"
-   Concepto: quiet luxury editorial. Arcos de vitrina de centro comercial,
-   líneas champagne finas, mucho aire y un solo acento (azul marino).
-   Paleta y tipografías fijas por la marca (look único, no cambia con el tema).
+   VANITERA · Coming soon v2 (mobile first)
+   Paleta y tipografías de marca: azul marino, rosa nude, marfil, champagne.
+   Bodoni Moda (titulares) + Montserrat (texto) + Vanitera Mini (marca).
    ============================================================ */
 :root{
-  --navy:#172D4D;          /* azul marino: textos y botones */
-  --nude:#EBCFD2;          /* rosa nude: fondos alternos */
-  --ivory:#F8F1EC;         /* marfil cálido: fondo base */
-  --champagne:#D6B99B;     /* champagne: líneas y detalles */
-  --ink:var(--navy);
+  --navy:#172D4D; --navy-2:#12243f;
+  --nude:#EBCFD2; --rose:#E8A4AB; --blush:#F3E2DB;
+  --ivory:#F8F1EC; --champagne:#D6B99B; --champ-ink:#9a7b5c;
   --ink-soft:rgba(23,45,77,.74);
-  --line:rgba(214,185,155,.75);
   --display:"Bodoni Moda","Bodoni 72","Didot",Georgia,serif;
   --text:"Montserrat","Helvetica Neue",Arial,sans-serif;
-  --ease:cubic-bezier(.2,.7,.2,1);
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --pad:22px;
   color-scheme:light;
 }
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  background:var(--ivory);color:var(--ink);
-  font-family:var(--text);font-size:16px;line-height:1.65;font-weight:400;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
-  overflow-x:hidden;
-}
-h1,h2,h3,p,ul{margin:0}
-ul{padding:0;list-style:none}
-a{color:inherit}
-svg{display:block}
-:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:6px}
-.on-dark :focus-visible{outline-color:var(--ivory)}
-.wrap{
-  width:100%;max-width:1120px;margin-inline:auto;
-  padding-left:max(20px,env(safe-area-inset-left,0px));
-  padding-right:max(20px,env(safe-area-inset-right,0px));
-}
-section,header,footer{scroll-margin-top:8px}
-
-/* ---------- Elementos de sistema ---------- */
-.eyebrow{
-  display:inline-flex;align-items:center;gap:14px;
-  font:600 .68rem/1 var(--text);letter-spacing:.28em;text-transform:uppercase;color:var(--ink-soft);
-}
-.eyebrow::before,.eyebrow::after{content:"";width:28px;height:1px;background:var(--champagne)}
-h2.title{
-  font:400 clamp(1.9rem,6.4vw,3.1rem)/1.12 var(--display);letter-spacing:-.01em;text-wrap:balance;
-}
-.lead{font-size:1rem;color:var(--ink-soft);max-width:34rem;text-wrap:pretty}
-.pill{
-  display:inline-flex;align-items:center;gap:.8em;padding:.75em 1.5em;
-  border:1px solid var(--champagne);border-radius:999px;
-  font:600 .66rem/1 var(--text);letter-spacing:.32em;text-transform:uppercase;
-}
-.pill i{width:6px;height:6px;border-radius:50%;background:var(--champagne);animation:pulse 2.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(214,185,155,.7)}50%{box-shadow:0 0 0 7px rgba(214,185,155,0)}}
-
-.btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:.9em;
-  min-height:54px;padding:1.05em 2em;border:1px solid var(--navy);border-radius:999px;
-  background:var(--navy);color:var(--ivory);text-decoration:none;cursor:pointer;
-  font:600 .72rem/1 var(--text);letter-spacing:.22em;text-transform:uppercase;
-  transition:transform .45s var(--ease),box-shadow .45s var(--ease),background-color .3s;
-  -webkit-tap-highlight-color:transparent;
-}
-.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s var(--ease)}
-.btn:hover{transform:translateY(-2px);box-shadow:0 16px 30px -18px rgba(23,45,77,.75)}
-.btn:hover svg{transform:translateX(4px)}
-.btn:active{transform:translateY(0) scale(.99)}
-.btn--ghost{background:transparent;color:var(--navy)}
-.btn--ghost:hover{background:var(--navy);color:var(--ivory)}
-.btn--light{background:var(--ivory);color:var(--navy);border-color:var(--ivory)}
-
-/* revelado suave: solo se mueve, nunca queda oculto */
-.js .rise{transform:translateY(18px);transition:transform .9s var(--ease);transition-delay:var(--d,0s)}
-.js .rise.in{transform:none}
-
-/* ---------- 1. Portada ---------- */
-.hero{
-  position:relative;overflow:hidden;text-align:center;
-  margin-top:calc(-1 * env(safe-area-inset-top,0px));
-  padding-top:calc(env(safe-area-inset-top,0px) + clamp(44px,9vw,84px));
-  padding-bottom:clamp(56px,10vw,104px);
-  background:
-    radial-gradient(70% 38% at 85% 6%,rgba(235,207,210,.9),transparent 70%),
-    radial-gradient(60% 34% at 6% 96%,rgba(214,185,155,.28),transparent 70%),
-    var(--ivory);
-}
-/* arco de vitrina detrás del logo */
-.hero::before{
-  content:"";position:absolute;left:50%;top:clamp(22px,5vw,40px);transform:translateX(-50%);
-  width:min(88vw,560px);height:calc(100% - clamp(22px,5vw,40px) + 1px);
-  border:1px solid var(--line);border-bottom:0;border-radius:999px 999px 0 0;pointer-events:none;
-}
-.hero::after{
-  content:"";position:absolute;left:50%;top:calc(clamp(22px,5vw,40px) + 9px);transform:translateX(-50%);
-  width:min(88vw,560px);height:calc(100% - clamp(22px,5vw,40px) - 8px);
-  border:1px solid rgba(214,185,155,.4);border-bottom:0;border-radius:999px 999px 0 0;
-  clip-path:inset(0 9px 0 9px);pointer-events:none;
-}
-.hero-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:0}
-.hero .pill{margin-top:clamp(28px,6vw,44px)}
-.iso{width:clamp(104px,28vw,150px);height:auto;color:var(--navy);margin-top:clamp(26px,6vw,40px)}
-.word{width:min(74vw,420px);height:auto;color:var(--navy);margin-top:clamp(14px,3vw,22px)}
-.sub{
-  display:flex;align-items:center;justify-content:center;gap:14px;width:min(74vw,420px);margin-top:14px;
-  font:500 clamp(.62rem,2.3vw,.8rem)/1 var(--text);letter-spacing:.5em;text-transform:uppercase;
-}
-.sub::before,.sub::after{content:"";flex:1;height:1px;background:var(--navy);opacity:.55}
-.hero h1{
-  margin-top:clamp(34px,8vw,56px);max-width:15ch;
-  font:400 clamp(2.15rem,9vw,4.1rem)/1.06 var(--display);letter-spacing:-.015em;text-wrap:balance;
-}
-.hero h1 em{font-style:italic;font-weight:400}
-.hero .lead{margin-top:18px;max-width:26rem}
-.hero .btn{margin-top:30px}
-.hero .slogan{
-  margin-top:clamp(34px,7vw,52px);
-  font:italic 400 clamp(1rem,3.6vw,1.2rem)/1.4 var(--display);color:var(--ink-soft);
-}
-.hero-in>*{animation:enter 1s var(--ease) both;animation-delay:calc(var(--i,0) * .11s + .1s)}
-@keyframes enter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-
-/* ---------- 2. Categorías ---------- */
-.universe{background:var(--nude);padding-block:clamp(64px,11vw,112px)}
-.sec-head{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;margin-bottom:clamp(34px,6vw,56px)}
-.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.cat{
-  display:flex;flex-direction:column;align-items:flex-start;gap:14px;
-  padding:22px 18px 20px;background:var(--ivory);border:1px solid var(--line);border-radius:22px;
-  transition:transform .5s var(--ease),box-shadow .5s var(--ease),border-color .3s;
-}
-.cat svg{width:40px;height:40px;stroke:var(--navy);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.cat h3{font:400 clamp(1.05rem,4.4vw,1.3rem)/1.2 var(--display);margin-top:6px}
-.cat small{font:600 .58rem/1 var(--text);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-soft);margin-top:auto}
-.cat:hover{transform:translateY(-5px);border-color:var(--champagne);box-shadow:0 24px 40px -28px rgba(23,45,77,.5)}
-.note{margin-top:28px;text-align:center;font-size:.82rem;color:var(--ink-soft)}
-
-/* ---------- 3. Espacios ---------- */
-.spaces{padding-block:clamp(64px,11vw,112px)}
-.spaces .lead{margin-inline:auto}
-.locales{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.local{
-  display:flex;flex-direction:column;gap:14px;padding:14px 14px 18px;border-radius:24px;
-  background:var(--nude);border:1px solid transparent;color:var(--navy);text-decoration:none;
-  transition:transform .55s var(--ease),box-shadow .55s var(--ease);-webkit-tap-highlight-color:transparent;
-}
-.local:nth-child(even){background:var(--ivory);border-color:var(--line)}
-.local-no{
-  display:flex;align-items:center;gap:10px;
-  font:600 .6rem/1 var(--text);letter-spacing:.26em;text-transform:uppercase;color:var(--ink-soft);
-}
-.local-no::before,.local-no::after{content:"";flex:1;height:1px;background:var(--champagne)}
-.local-win{
-  position:relative;aspect-ratio:3/4;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;
-  padding:18px 8px;border:1px solid var(--champagne);border-radius:999px 999px 12px 12px;transition:border-color .3s;
-}
-.local-win::before{
-  content:"";position:absolute;inset:6px;border:1px solid rgba(214,185,155,.6);
-  border-radius:999px 999px 8px 8px;pointer-events:none;
-}
-.local-win b{
-  display:flex;flex-direction:column;gap:2px;
-  font:500 clamp(.95rem,4.3vw,1.4rem)/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;
-}
-.local-win small{font:500 .56rem/1.4 var(--text);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft)}
-.local-foot{
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  font:600 .58rem/1 var(--text);letter-spacing:.2em;text-transform:uppercase;
-}
-.local-foot svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s var(--ease)}
-.local:hover{transform:translateY(-6px);box-shadow:0 28px 44px -30px rgba(23,45,77,.55)}
-.local:hover .local-win{border-color:var(--navy)}
-.local:hover .local-foot svg{transform:translateX(4px)}
-.spaces-cta{display:flex;justify-content:center;margin-top:clamp(34px,6vw,52px)}
-
-/* ---------- 4. Contacto ---------- */
-.contact{background:var(--nude);padding-block:clamp(64px,11vw,112px)}
-.contact-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(30px,6vw,64px);align-items:start}
-.contact-copy{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
-.contact-copy .eyebrow::after{display:none}
-.card{
-  background:var(--ivory);border:1px solid var(--line);border-radius:28px;
-  padding:clamp(22px,5vw,40px);box-shadow:0 34px 60px -44px rgba(23,45,77,.55);
-}
-.field{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
-.field label{font:600 .66rem/1.3 var(--text);letter-spacing:.2em;text-transform:uppercase}
-.field label span{font-weight:500;letter-spacing:.08em;text-transform:none;color:var(--ink-soft)}
-.field input,.field textarea{
-  width:100%;min-height:52px;padding:14px 16px;
-  font:400 1rem/1.4 var(--text);color:var(--navy);
-  background:rgba(235,207,210,.3);border:1px solid var(--line);border-radius:14px;
-  transition:border-color .25s,box-shadow .25s,background-color .25s;appearance:none;-webkit-appearance:none;
-}
-.field textarea{min-height:124px;resize:vertical}
-.field input::placeholder,.field textarea::placeholder{color:rgba(23,45,77,.5)}
-.field input:focus,.field textarea:focus{outline:none;border-color:var(--navy);background:rgba(235,207,210,.18);box-shadow:0 0 0 3px rgba(23,45,77,.14)}
-.field [aria-invalid="true"]{border-color:var(--navy);border-width:1.5px;background:rgba(235,207,210,.55)}
-.err{display:flex;align-items:flex-start;gap:8px;font-size:.8rem;line-height:1.4;font-weight:500}
-.err svg{flex:none;width:16px;height:16px;margin-top:1px;stroke:var(--navy);fill:none;stroke-width:1.6;stroke-linecap:round}
-.form-actions{display:flex;flex-direction:column;gap:14px;margin-top:8px}
-.form-actions .btn{width:100%}
-.privacy{font-size:.76rem;line-height:1.5;color:var(--ink-soft);text-align:center}
-.ready{
-  margin-top:22px;padding:20px;border:1px solid var(--champagne);border-radius:20px;background:rgba(235,207,210,.35);
-  display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center;
-}
-.ready h3{font:400 1.35rem/1.2 var(--display)}
-.ready p{font-size:.9rem;color:var(--ink-soft)}
-.ready .num{font:600 .95rem/1 var(--text);letter-spacing:.06em;color:var(--navy);user-select:all;-webkit-user-select:all}
-
-[hidden]{display:none!important}
-
-/* ---------- 5. Cierre ---------- */
-.close{background:var(--navy);color:var(--ivory);text-align:center;padding-block:clamp(64px,11vw,112px) calc(clamp(34px,6vw,48px) + 8px)}
-.close .wrap{display:flex;flex-direction:column;align-items:center}
-.close .pill{border-color:rgba(214,185,155,.8)}
-.close h2{
-  margin-top:clamp(26px,5vw,38px);max-width:18ch;
-  font:400 clamp(1.9rem,6.6vw,3.2rem)/1.12 var(--display);letter-spacing:-.01em;text-wrap:balance;
-}
-.close .iso{color:var(--ivory);width:clamp(84px,22vw,116px);margin-top:clamp(36px,7vw,56px)}
-.close .word{color:var(--ivory);width:min(64vw,340px);margin-top:16px}
-.close .slogan{margin-top:18px;font:italic 400 clamp(.98rem,3.5vw,1.15rem)/1.4 var(--display);color:rgba(248,241,236,.82)}
-.contacts{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;max-width:440px;margin-top:clamp(34px,6vw,52px)}
-.contacts li,.contacts a{
-  display:flex;align-items:center;gap:14px;min-height:56px;padding:12px 20px;
-  border:1px solid rgba(214,185,155,.45);border-radius:999px;text-decoration:none;text-align:left;
-  font:500 .88rem/1.3 var(--text);letter-spacing:.04em;color:var(--ivory);
-}
-.contacts a{transition:background-color .3s,border-color .3s,transform .45s var(--ease)}
-.contacts a:hover{background:rgba(248,241,236,.08);border-color:var(--champagne);transform:translateY(-2px)}
-.contacts svg{flex:none;width:22px;height:22px;stroke:var(--champagne);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.legal{margin-top:clamp(40px,7vw,64px);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(248,241,236,.6)}
-
-/* ---------- Detalle de marca: VANITERA con la tipografía propia ---------- */
 @font-face{font-family:"Vanitera Mini";src:url(data:font/woff2;base64,d09GMgABAAAAAAfMAAsAAAAADcAAAAd/AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG4EKBmAAgSQKkhiNZQE2AiQDJAsUAAQgBYJ0BzQbuApRlE5SHuJHYmws7ekda6qxcSG1C1Jl+CMfnrbV+3+GQRuwaqgBG4wTG7THyGYjqtw9vUq8qEQVrmI04JueKP8792/7x69nLm0HTHLHE0l2EzaxqduSm/ID7gOCL8wDu3v3TmTCDKg/FG7e8yAcDikv3Atrd44lDQrZojqWqtDVVVUG4UyF72NsHmGPHbb/JRAADtAgCjQjK78cLv0t461wAQusGyy7+jrGWmEH5CNgQQNup3uDfZsUKugRgRgkwIwsUBBQT+GS/z+IgAPxS8GCpGVSp/8fNxlIlsbG0E1ktT4zxRL4KgvLS7GYx0SG/9+kgZmPvyrR6zE17qFAypm0O2YJ6ixWB3nwYFujBZnIRSFKUY5KtKADPbBiLMZj4v+YWrc3MdTTUldTFeVzCMw/fyMgjz2EAlMOABMb5vuVjaXRr5wMLfkcyy6eHrst/3H8PVX2ObOthyVOVSB0kSvVboswpkqhP1w67pQ0J6xPOkIxOM1JxFI5IlQtr6JaOForfRQfW6hkL3LOaKhJATSoVo8ByMQvGbNtDSySVPeCecR0ETORWT7B8nk33O56FzlOhCjtlSXp44RsCUVuiGxfAl0YlUWjy0ifQ0yzu5eg2aT1BGJmBOOopfKkYbTSehobC2FJ2AQNgkuQYmN0kLqRFeiexNMKSJgcHRf8iHcMBUMlltCpUJjfdL5ThLeQ2kjmaxrAMqVhcIb4BV6l1jTkqZxjCVGvSJXUn6EtDYt5Z6AFiKoSBDBlD29BsR6qYUTciE80WnRy0SvhRD2jdW1R6bQQTlhvloln8RKQlmIXcZVnC0cLUskKr1qYFNIcVL0hzhXiaRHZbHzNRwHpTUmGEvkjDJNbwqMmQ2xguC65ZVrRbPOwTNLGrmE01MV6fSayeseYVdsXZws3C5NssmIRS4RoM6VWQnAMioE2GL8KmpcoZSaWcNQb+OZN+nW7/RDbPIJms55A2O3+sCdzPpoL33I01LcVSE2vBvUbjIUoOe44DBjndqdrl8R5uETiJiIA7BFNtdSKGKa5jOaqFKXMt3ko7YdHXIQm1U21eMwuBpcAdCPd3l1JhTOUcG/Oq9XC0RnWWsDyHVwxSqeFo7u18PF4mVNyHNkZTVxnLWTfjlEikynfYPmZtbQ6YmiOSZvVf5TJ2Iv+/378+e+X3XjHmc8nG/depa/bpPhTw4BnvsnmPW+uty3ONDhs/dl7biwhvTPyKebW1T8VPN63mp49E0fbtML6HBMzetRTQp+NHvOeIunTQW5dxrBeI1N9kp/fZNn8VDCB2A5Z39/oLlwWxfnu2svPB9cRU8ncQ802QXiWt2mzrVGi/3VQ+D2+bxxzWuUj9MwPV7RuK2CCkV7Z3FSJjGAmecr6EuhSCksLhsyAyteHQjbzreM/N8tsUadPA4EkKYkEQT5GE1J8xuiROhBncFKr/NJqZsyOMa826JQlIISDJS2eoSRNHqLV/jCkHPP77n9m+BZ4CxznTxh2zproCktkmRmanvjWbvP0xcQRWahtR1stsn1py++l0cN6LbTDUa0XTkfSMGRVt6AZlciwJyFbD8xXGchsIUSYjUMsnnd/yJ3pyhKWxP0+WfGRqWaZfHjy7fx7S++emLH7hfmPB+tcUIZCWOyZ9XVfGVsJuTMUHTEClI5b9mSBd5gb4lFl/jZHdm0dg+CAwNvghVd/meyZWXE7JrbvxuoL92KO3355+1JWrR6Z3M3G3NzKwD0F+eUohMWbHroxj7mt1d52Wx8sBLExFb2JWS0pGrBQOKCaM7u12RcRKdIr0dRcg6xwVr73gbGMwBZrs8SPNs8rNYQW8BEVFdnOxathjm27YPl28VDe/zvj9pmvj436Qa0b1rB0wPH3FSVFPbsm9Cb/9qmpmONCnBON0S6Koo3j5qnNpFkTbPD+sdVsl1lJMxURmTvmxqxpXqMgiDWnvgQoWjy93GUgnEE91quJ+iMHDZ1dqEO2A5RjVJZPxvZnxOYQGkAV1BNEdjqvvDx/N0/kdnZSd2kQK0O25skydo1cu0dOpMhAFVra63JdJEG73yhVDGtVXoI3bkrJuvr6H0XxsNbjsih+IIpXBM3G963NyuyFdevfa93jOUbFk9nBRkPwbMKrWyeHJQofWvMPD3JP458+rx+rM8Ufitu0LoZS7UjuoChe0Znmj7wvDpr0V0wf+mw2SMmBN4xtAB/E854ynjFwa61rWBMzevRPcaHt3z97sVEcQ7D+g59GjZlpAACAACDAC3FZUpNr0q92hPkCAD4PIw4A8LnhxBEkAUw4vQ6AAQUAEGALX+9MJCGJiQDZdq6g1Ugi5m1mZwldXBCkzM2YGSPoScHMJI8Be2wAVWk0+pywsfUagbOqBAopnIGBO9yBhQf0IIEzkjMcm2TWCWvf5wtRAYUL2oGBHmOBRQi2ggS+uJ/h1LbKFmvP+I6xLT/8oF4vmagdN1fDpWLN86BOOXUaIwxE+y3c2jkeHSgrO3kUINXkpfV3YQL60YKxrIngDuHycCuv5zHOlB6XpkclK3kYEQGDc1e6V7SUgQZ6hHlE2R2HeA==) format("woff2");font-weight:400;font-style:normal;font-display:swap}
 .vn{font-family:"Vanitera Mini","Bodoni Moda",Georgia,serif;font-weight:400;font-style:normal;font-size:.9em;letter-spacing:.03em;text-transform:none;white-space:nowrap}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--navy);font-family:var(--text);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.intro body{overflow:hidden}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+h1,h2,h3,p{margin:0}
+ul{list-style:none;margin:0;padding:0}
+:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:6px}
+.on-dark :focus-visible{outline-color:var(--ivory)}
+.skip{position:fixed;left:12px;top:-60px;z-index:200;background:var(--navy);color:var(--ivory);padding:12px 16px;border-radius:999px;text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+.wrap{width:min(1180px,100% - var(--pad)*2);margin-inline:auto}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.72rem;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--champ-ink)}
+.eyebrow::before{content:"";width:28px;height:1px;background:currentColor}
+.on-dark .eyebrow{color:var(--champagne)}
+.title{font-family:var(--display);font-weight:400;font-size:clamp(2.1rem,7.6vw,3.6rem);line-height:1.08;letter-spacing:-.01em;margin-top:16px;text-wrap:balance}
+.title em{font-style:italic;color:#b5707a}
+.on-dark .title em{color:var(--rose)}
+.lead{color:var(--ink-soft);font-size:1rem;max-width:52ch;margin-top:16px}
+.on-dark .lead{color:rgba(248,241,236,.78)}
+.star{fill:currentColor}
 
-/* ---------- Liquid glass: vidrio líquido en zonas puntuales ---------- */
-.universe,.spaces,.contact,.close{position:relative;overflow:hidden;isolation:isolate}
-.universe::before,.universe::after,.spaces::before,.spaces::after,.contact::before,.contact::after,.close::before,.close::after{
-  content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;aspect-ratio:1;
-  animation:drift 20s ease-in-out infinite alternate;
-}
-.universe::before{width:min(80vw,520px);left:-22%;top:2%;background:radial-gradient(circle at 40% 35%,rgba(214,185,155,.95),rgba(214,185,155,0) 68%)}
-.universe::after{width:min(70vw,460px);right:-20%;bottom:2%;background:radial-gradient(circle at 40% 35%,rgba(23,45,77,.4),rgba(23,45,77,0) 68%);animation-delay:-8s}
-.spaces::before{width:min(80vw,520px);right:-24%;top:6%;background:radial-gradient(circle at 40% 35%,rgba(235,207,210,.95),rgba(235,207,210,0) 68%)}
-.spaces::after{width:min(60vw,400px);left:-18%;bottom:8%;background:radial-gradient(circle at 40% 35%,rgba(214,185,155,.6),rgba(214,185,155,0) 68%);animation-delay:-6s}
-.contact::before{width:min(80vw,520px);right:-20%;top:0;background:radial-gradient(circle at 40% 35%,rgba(214,185,155,.9),rgba(214,185,155,0) 68%)}
-.contact::after{width:min(70vw,440px);left:-22%;bottom:-4%;background:radial-gradient(circle at 40% 35%,rgba(23,45,77,.32),rgba(23,45,77,0) 68%);animation-delay:-10s}
-.close::before{width:min(90vw,560px);left:-30%;top:-6%;background:radial-gradient(circle at 40% 35%,rgba(214,185,155,.5),rgba(214,185,155,0) 68%)}
-.close::after{width:min(80vw,500px);right:-28%;bottom:0;background:radial-gradient(circle at 40% 35%,rgba(235,207,210,.32),rgba(235,207,210,0) 68%);animation-delay:-9s}
-@keyframes drift{to{transform:translate3d(8%,-6%,0) scale(1.1)}}
-
-.cat,.card,.arrow,.modal-card,.hero .pill{
-  background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(248,241,236,.3));
-  border:1px solid rgba(255,255,255,.75);
-  -webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(214,185,155,.45),0 22px 44px -28px rgba(23,45,77,.5);
-}
-.cat,.card{position:relative;overflow:hidden}
-.cat::before,.card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 70% at 12% 0%,rgba(255,255,255,.7),rgba(255,255,255,0) 55%)}
-.cat>*,.card>*{position:relative}
-.cat:hover{border-color:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.55),0 28px 48px -26px rgba(23,45,77,.55)}
-.close .pill,.contacts li,.contacts a,.contacts button{
-  background:linear-gradient(145deg,rgba(248,241,236,.2),rgba(248,241,236,.05));
-  border:1px solid rgba(248,241,236,.28);
-  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 18px 34px -24px rgba(0,0,0,.6);
-}
-.contacts button{
-  display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:12px 20px;border-radius:999px;cursor:pointer;
-  text-align:left;color:var(--ivory);font:500 .88rem/1.3 var(--text);letter-spacing:.04em;
-  transition:background-color .3s,border-color .3s,transform .45s var(--ease);-webkit-tap-highlight-color:transparent;
-}
-.contacts button:hover{border-color:var(--champagne);transform:translateY(-2px)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .cat,.card,.arrow,.modal-card,.hero .pill{background:rgba(248,241,236,.92)}
+/* ---------- Botones ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:0 28px;border-radius:999px;border:0;background:var(--navy);color:var(--ivory);font:600 .82rem/1 var(--text);letter-spacing:.16em;text-transform:uppercase;text-decoration:none;cursor:pointer;position:relative;overflow:hidden;
+  transition:transform .16s var(--ease-out),box-shadow .25s ease,background-color .25s ease;box-shadow:0 10px 30px -12px rgba(23,45,77,.55)}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s var(--ease-out)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn--light{background:var(--ivory);color:var(--navy);box-shadow:0 10px 30px -12px rgba(0,0,0,.5)}
+.btn--ghost{background:transparent;color:var(--navy);box-shadow:inset 0 0 0 1px rgba(23,45,77,.35)}
+.link{display:inline-flex;align-items:center;gap:8px;min-height:44px;background:none;border:0;padding:0;color:var(--navy);font:500 .9rem var(--text);cursor:pointer;text-decoration:underline;text-decoration-color:var(--champagne);text-underline-offset:6px}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{transform:translateY(-2px);box-shadow:0 16px 36px -14px rgba(23,45,77,.6)}
+  .btn:hover::after{transform:translateX(120%)}
+  .btn:hover svg{transform:translateX(3px)}
+  .btn:active{transform:scale(.97)}
 }
 
-/* ---------- Carrusel de espacios ---------- */
-.hint{margin-top:2px;font:600 .62rem/1 var(--text);letter-spacing:.24em;text-transform:uppercase;color:var(--ink-soft)}
-.rail-shell{position:relative;z-index:1}
-.rail{
-  display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior-x:contain;
-  padding:8px max(20px,env(safe-area-inset-left,0px)) 26px;scroll-padding-inline:max(20px,env(safe-area-inset-left,0px));
-}
-.rail::-webkit-scrollbar{display:none}
-.rail .local{flex:0 0 min(62vw,252px);scroll-snap-align:start}
-.rail-ctl{display:flex;align-items:center;justify-content:center;gap:16px;padding-inline:20px}
-.bar{position:relative;width:min(36vw,160px);height:2px;background:rgba(214,185,155,.45);border-radius:2px;overflow:hidden}
-.bar i{position:absolute;left:0;top:0;height:100%;width:30%;background:var(--navy);border-radius:2px;transition:transform .15s linear}
-.arrow{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;cursor:pointer;color:var(--navy);padding:0;transition:transform .4s var(--ease)}
-.arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.arrow:hover{transform:scale(1.07)}
-.spaces-cta{margin-top:clamp(10px,3vw,24px)}
-@media (min-width:1180px){
-  .rail{padding-inline:calc((100vw - 1120px)/2 + 20px);scroll-padding-inline:calc((100vw - 1120px)/2 + 20px)}
+/* ============ INTRO (telón con el logo) ============ */
+#intro{display:none}
+.intro #intro{display:grid;place-items:center;position:fixed;inset:0;z-index:100;cursor:pointer;
+  background:radial-gradient(120% 80% at 50% 30%,#fbf5f1 0%,var(--blush) 55%,#efd3d1 100%);
+  clip-path:inset(0 0 0 0)}
+.intro-out #intro{animation:curtain .95s var(--ease-in-out) forwards}
+@keyframes curtain{to{clip-path:inset(0 0 100% 0)}}
+.i-logo{display:grid;justify-items:center;gap:18px;width:min(74vw,340px)}
+.i-iso{width:46%;opacity:0;transform:scale(.94);animation:isoIn 1s var(--ease-out) .15s forwards}
+@keyframes isoIn{to{opacity:1;transform:none}}
+.i-word{width:100%;clip-path:inset(0 100% 0 0);animation:wipe 1.1s var(--ease-in-out) .45s forwards}
+@keyframes wipe{to{clip-path:inset(0 0 0 0)}}
+.i-sub{display:flex;align-items:center;gap:12px;font-size:.7rem;letter-spacing:.42em;text-transform:uppercase;font-weight:500;opacity:0;animation:fadeIn .8s var(--ease-out) 1.1s forwards}
+.i-sub::before,.i-sub::after{content:"";width:34px;height:1px;background:var(--navy);opacity:.6;transform:scaleX(0);animation:grow .8s var(--ease-out) 1.2s forwards}
+@keyframes grow{to{transform:none}}
+@keyframes fadeIn{to{opacity:1}}
+.i-glow{position:absolute;width:22px;color:#fff;filter:drop-shadow(0 0 8px rgba(255,255,255,.9));opacity:0;animation:twinkle 1.6s ease-out .9s forwards}
+.intro-out .i-logo{transition:transform .9s var(--ease-in-out),opacity .6s ease;transform:translateY(-6vh);opacity:0}
+
+/* ============ CABECERA ============ */
+.top{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;justify-content:space-between;
+  padding:max(12px,env(safe-area-inset-top)) var(--pad) 12px;transition:background-color .35s ease,box-shadow .35s ease}
+.top.solid{background:rgba(248,241,236,.86);-webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 1px 0 rgba(214,185,155,.45)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-height:44px}
+.brand .iso{width:34px}
+.brand .word{width:104px}
+.top-ig{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:var(--navy);transition:background-color .2s ease}
+.top-ig svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.5}
+@media (hover:hover){.top-ig:hover{background:rgba(23,45,77,.07)}}
+
+/* ============ PORTADA ============ */
+.hero{position:relative;min-height:100svh;overflow:hidden;background:linear-gradient(180deg,#f6e8e2,var(--blush))}
+.media{position:absolute;left:0;right:0;top:0;margin-top:-19vw;aspect-ratio:900/2154;will-change:transform}
+.media img{width:100%;height:100%;object-fit:cover}
+.hero::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(248,241,236,0) 38%,rgba(248,241,236,.82) 52%,var(--ivory) 68%)}
+/* gota animada sobre la foto real del gotero (coordenadas relativas a la foto) */
+.drop{position:absolute;left:52.2%;top:39%;width:6.2%;aspect-ratio:1;margin:-3.1% 0 0 -3.1%;border-radius:50% 50% 50% 50%/58% 58% 42% 42%;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,.35) 24%,rgba(240,190,190,.3) 62%,rgba(200,130,135,.55) 100%);
+  box-shadow:inset 0 -3px 5px rgba(150,80,90,.22),0 2px 6px rgba(150,80,90,.12);opacity:0;animation:drip 4.2s 1.2s infinite}
+@keyframes drip{
+  0%{opacity:0;transform:translateY(0) scale(.35)}
+  20%{opacity:1;transform:translateY(0) scale(.8)}
+  34%{transform:translateY(10%) scale(.82,.96);animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+  52%{opacity:.7;transform:translateY(1080%) scale(.66,.86)}
+  53%,100%{opacity:0;transform:translateY(1080%) scale(.6)}}
+.ripple{position:absolute;left:52%;top:69.4%;width:30%;aspect-ratio:3.4/1;margin-left:-15%;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);opacity:0;transform:scale(.15);animation:ripple 4.2s 1.2s infinite}
+.ripple.r2{animation-delay:1.45s}
+@keyframes ripple{0%,52%{opacity:0;transform:scale(.15)}55%{opacity:.9}85%,100%{opacity:0;transform:scale(1)}}
+.spark{position:absolute;z-index:1;color:#fff;width:var(--s,14px);filter:drop-shadow(0 0 6px rgba(255,255,255,.95));opacity:0;animation:twinkle 3.6s ease-in-out var(--d,0s) infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4) rotate(0)}45%{opacity:1;transform:scale(1) rotate(45deg)}60%{opacity:.9}}
+
+.hero-in{position:relative;z-index:2;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:96px var(--pad) calc(30px + env(safe-area-inset-bottom))}
+.pill{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 0 0 1px rgba(214,185,155,.7);font-size:.68rem;font-weight:600;letter-spacing:.26em;text-transform:uppercase}
+.pill i{width:7px;height:7px;border-radius:50%;background:#c07a84;box-shadow:0 0 0 0 rgba(192,122,132,.6);animation:pulse 2.4s ease-out infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(192,122,132,0)}100%{box-shadow:0 0 0 0 rgba(192,122,132,0)}}
+.hero h1{font-family:var(--display);font-weight:400;font-size:clamp(2.4rem,10.8vw,5.6rem);line-height:1.02;letter-spacing:-.015em;margin-top:18px}
+.hero h1 .ln{display:block;overflow:hidden;padding-bottom:.06em}
+.hero h1 .ln>span{display:block}
+.hero h1 em{font-style:italic}
+.hero .lead{margin-top:14px;font-size:.98rem;max-width:34ch}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-top:24px}
+.cue{position:absolute;right:var(--pad);bottom:calc(36px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:.6rem;letter-spacing:.3em;text-transform:uppercase;writing-mode:vertical-rl;color:var(--ink-soft)}
+.cue::after{content:"";width:1px;height:46px;background:linear-gradient(var(--navy),transparent);transform-origin:top;animation:cue 2.2s var(--ease-in-out) infinite}
+@keyframes cue{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+
+/* Entrada de la portada (una vez, tras la intro) */
+.js .h-el{opacity:0}
+.js .hero h1 .ln>span{opacity:1;transform:translateY(105%)}
+.js .media img{opacity:0;transform:scale(1.12)}
+.go .h-el{animation:up .9s var(--ease-out) calc(var(--i,0)*90ms + 120ms) both}
+.go .hero h1 .ln>span{animation:lineUp 1.1s var(--ease-out) calc(var(--i,0)*110ms + 200ms) both}
+.go .media img{animation:imgIn 2.4s var(--ease-out) both}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes lineUp{from{transform:translateY(105%)}to{transform:none}}
+@keyframes imgIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+/* Parallax de la foto ligado al scroll (sin JS, solo donde el navegador lo soporta) */
+@supports (animation-timeline:scroll()){
+  .media{animation:drift linear both;animation-timeline:scroll(root);animation-range:0 100svh}
+  @keyframes drift{to{transform:translateY(16%) scale(1.05)}}
 }
 
-/* ---------- Ventana de WhatsApp ---------- */
-.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px}
-.modal-back{position:absolute;inset:0;background:rgba(23,45,77,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:fade .3s both}
-.modal-card{
-  position:relative;width:min(100%,400px);padding:34px 22px 22px;border-radius:30px;text-align:center;color:var(--navy);
-  display:flex;flex-direction:column;align-items:center;gap:12px;
-  background:linear-gradient(145deg,rgba(255,255,255,.88),rgba(248,241,236,.72));animation:pop .45s var(--ease) both;
-}
-.modal-card h3{font:400 1.5rem/1.2 var(--display)}
-.modal-card p{font-size:.9rem;color:var(--ink-soft);max-width:28ch}
-.numbox{width:100%;margin-top:6px;padding:16px;border:1px solid var(--champagne);border-radius:16px;background:rgba(235,207,210,.35);
-  font:600 1.15rem/1 var(--text)!important;letter-spacing:.08em;color:var(--navy)!important;max-width:none!important;user-select:all;-webkit-user-select:all}
-.copied{min-height:1.2em;font-weight:600;font-size:.8rem!important;color:var(--navy)!important}
-.modal-actions{display:flex;flex-direction:column;gap:10px;width:100%}
-.modal-actions .btn{width:100%}
-.x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--navy);cursor:pointer}
-.x svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
-.link{background:none;border:0;padding:6px;cursor:pointer;color:var(--navy);font:500 .82rem/1.2 var(--text);text-decoration:underline;text-underline-offset:4px}
-@keyframes fade{from{opacity:0}}
-@keyframes pop{from{opacity:0;transform:translateY(16px) scale(.97)}}
-
-/* ---------- Pantallas amplias ---------- */
-@media (min-width:760px){
-  .cats{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-  .cat{padding:28px 24px 24px;min-height:210px}
-  .contact-grid{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}
-  .contacts{max-width:none;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .contacts li,.contacts a{justify-content:center;text-align:center}
-}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  *,*::before,*::after{animation:none!important;transition:none!important}
-  .js .rise{transform:none}
-}
-
-/* =====================================================================
-   v4 · Liquid glass en todo + ajuste fino para smartphones
-   ===================================================================== */
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-html,body{margin:0;padding:0}
-body{min-height:100vh}
-.eyebrow{line-height:1.6;text-align:center}
-
-/* Orbes de color detrás de la portada (el vidrio necesita algo que refractar) */
-.hero-in::before,.hero-in::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;aspect-ratio:1;animation:drift 22s ease-in-out infinite alternate}
-.hero-in::before{width:min(86vw,460px);left:50%;top:8%;margin-left:calc(min(86vw,460px) / -2);background:radial-gradient(circle at 40% 35%,rgba(235,207,210,.95),rgba(235,207,210,0) 66%)}
-.hero-in::after{width:min(64vw,340px);right:-14%;top:44%;background:radial-gradient(circle at 40% 35%,rgba(214,185,155,.7),rgba(214,185,155,0) 68%);animation-delay:-9s}
-
-/* Vidrio claro: tarjetas, espacios, píldoras, campos, ventana */
-.cat,.card,.arrow,.modal-card,.hero .pill,.local,.ready,.numbox,.btn--ghost{
-  -webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);
-  border:1px solid rgba(255,255,255,.72);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(214,185,155,.5),0 24px 46px -28px rgba(23,45,77,.5);
-}
-.local{
-  background:linear-gradient(150deg,rgba(235,207,210,.78),rgba(235,207,210,.3));position:relative;overflow:hidden;
-}
-.local:nth-child(even){background:linear-gradient(150deg,rgba(255,255,255,.72),rgba(248,241,236,.3));border-color:rgba(255,255,255,.8)}
-.local::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(120% 60% at 10% 0%,rgba(255,255,255,.65),rgba(255,255,255,0) 55%)}
-.local>*{position:relative;z-index:1}
-.ready{background:linear-gradient(150deg,rgba(235,207,210,.55),rgba(255,255,255,.3))}
-.numbox{background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(235,207,210,.4))}
-.btn--ghost{background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(255,255,255,.2));color:var(--navy)}
-.btn--ghost:hover{background:var(--navy);color:var(--ivory)}
-.field input,.field textarea{
-  background:linear-gradient(150deg,rgba(255,255,255,.62),rgba(255,255,255,.28));
-  border:1px solid rgba(255,255,255,.85);
-  box-shadow:inset 0 1px 2px rgba(23,45,77,.09),0 1px 0 rgba(255,255,255,.7);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
-}
-.field input:focus,.field textarea:focus{background:rgba(255,255,255,.78);border-color:var(--navy);box-shadow:0 0 0 3px rgba(23,45,77,.16)}
-.field [aria-invalid="true"]{background:rgba(235,207,210,.7)}
-
-/* Botones principales: vidrio azul marino con brillo */
-.btn:not(.btn--ghost):not(.btn--light){
-  background:linear-gradient(165deg,#2c4a78 0%,#172D4D 55%,#12243f 100%);
-  border:1px solid rgba(255,255,255,.3);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -10px 18px rgba(0,0,0,.18),0 16px 28px -14px rgba(23,45,77,.85);
-  position:relative;overflow:hidden;
-}
-.btn:not(.btn--ghost):not(.btn--light)::before{content:"";position:absolute;left:8%;right:8%;top:0;height:46%;border-radius:0 0 50% 50%/0 0 100% 100%;
-  background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0));pointer-events:none}
-.contacts button,.contacts a,.contacts li{min-height:58px}
-
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .local,.field input,.field textarea,.ready,.numbox{background:rgba(248,241,236,.94)}
-  .local:not(:nth-child(even)){background:rgba(235,207,210,.9)}
-}
-
-/* ---------- Ajuste para smartphones ---------- */
-@media (max-width:759px){
-  body{font-size:16px}
-  .wrap{padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
-  .hero{padding-top:calc(env(safe-area-inset-top,0px) + 36px);padding-bottom:56px}
-  .hero::before,.hero::after{width:calc(100vw - 28px)}
-  .hero h1{font-size:clamp(2.1rem,10.4vw,2.9rem)}
-  .hero .lead{font-size:.98rem;max-width:22rem}
-  .hero .btn{width:min(100%,320px)}
-  .sec-head{gap:14px;margin-bottom:30px}
-  h2.title{font-size:clamp(1.75rem,7.6vw,2.2rem)}
-  .lead{font-size:.97rem}
-  .universe,.spaces,.contact{padding-block:60px}
-  .cats{gap:10px}
-  .cat{padding:18px 14px 16px;gap:10px;border-radius:20px}
-  .cat svg{width:34px;height:34px}
-  .cat h3{font-size:1.08rem}
-  .rail{gap:12px;padding:6px 18px 24px;scroll-padding-inline:18px}
-  .rail .local{flex-basis:68vw;max-width:270px}
-  .spaces-cta .btn,.form-actions .btn{width:100%}
-  .spaces-cta{padding-inline:18px}
-  .card{padding:22px 18px;border-radius:26px}
-  .modal{align-items:end;padding:12px 12px max(12px,env(safe-area-inset-bottom,0px))}
-  .modal-card{width:100%;max-width:none;border-radius:28px;max-height:calc(100vh - 24px);overflow:auto}
-  .close{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
-  .contacts{max-width:none}
-  .universe::before,.universe::after,.spaces::before,.spaces::after,.contact::before,.contact::after,.close::before,.close::after,.hero-in::before,.hero-in::after{animation:none}
-  .cat,.card,.arrow,.hero .pill,.local{-webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7)}
-}
-@media (max-width:360px){
-  .cats{grid-template-columns:1fr}
-  .hero h1{font-size:2rem}
-}
-@media (hover:none){
-  .btn:hover,.cat:hover,.local:hover,.arrow:hover,.contacts a:hover,.contacts button:hover{transform:none}
-  .btn--ghost:hover{background:linear-gradient(150deg,rgba(255,255,255,.6),rgba(255,255,255,.2));color:var(--navy)}
-}
-.link{min-height:44px}
-
-/* =====================================================================
-   v5 · Órbita de marcas, marquesinas, destellos, pop-up y música
-   ===================================================================== */
-/* Órbita */
-.orbit{
-  --size:min(92vw,440px);
-  position:relative;width:var(--size);height:var(--size);margin:6px auto 4px;z-index:1;
-}
-.o-halo{position:absolute;inset:14%;border-radius:50%;
-  background:radial-gradient(circle,rgba(235,207,210,.95),rgba(214,185,155,.35) 55%,rgba(214,185,155,0) 72%);
-  animation:breathe 6s ease-in-out infinite;pointer-events:none}
-@keyframes breathe{0%,100%{transform:scale(.92);opacity:.8}50%{transform:scale(1.08);opacity:1}}
-.o-track{position:absolute;border-radius:50%;border:1px dashed rgba(214,185,155,.95);pointer-events:none}
-.o-track--a{inset:0;animation:spin 90s linear infinite}
-.o-track--b{inset:23%;border-style:solid;border-color:rgba(214,185,155,.55);animation:spin 120s linear infinite reverse}
-@keyframes spin{to{transform:rotate(360deg)}}
-.o-ring{position:absolute;inset:0;--dur:48s;animation:spin var(--dur) linear infinite}
-.o-ring--in{--dur:36s;animation-direction:reverse}
-.o-item{
-  --w:calc(var(--size) * .17);
-  position:absolute;left:50%;top:50%;width:var(--w);height:var(--w);margin:calc(var(--w) / -2);
-  transform:rotate(calc(var(--k) * 36deg)) translateY(calc(var(--size) * -.5 + var(--w) / 2));
-}
-.o-item--s{
-  --w:calc(var(--size) * .115);
-  transform:rotate(calc(var(--k) * 60deg)) translateY(calc(var(--size) * -.285));
-}
-.o-in{
-  position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;border-radius:50%;
-  text-decoration:none;color:var(--navy);
-  animation:upright var(--dur) linear infinite;
-  -webkit-tap-highlight-color:transparent;
-}
-.o-ring--out .o-in{--a:calc(var(--k) * -36deg)}
-.o-ring--in .o-in{--a:calc(var(--k) * -60deg)}
-.o-ring--in{--dur:36s}
-@keyframes upright{
-  from{transform:rotate(var(--a))}
-  to{transform:rotate(calc(var(--a) - 360deg))}
-}
-.o-ring--in .o-in{animation-direction:reverse}
-.o-brand{
-  gap:1px;
-  background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(235,207,210,.5));
-  border:1px solid rgba(255,255,255,.9);
-  -webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.6),0 14px 24px -12px rgba(23,45,77,.55);
-  transition:box-shadow .4s var(--ease),border-color .3s;
-}
-.o-brand b{font:500 clamp(.44rem,1.9vw,.62rem)/1.1 var(--display);letter-spacing:.1em;text-transform:uppercase}
-.o-brand i{font:italic 400 clamp(.42rem,1.8vw,.58rem)/1.1 var(--display);color:var(--ink-soft)}
-.o-brand small{font:600 clamp(.34rem,1.4vw,.46rem)/1 var(--text);letter-spacing:.18em;color:var(--ink-soft);margin-top:2px}
-.o-brand:hover,.o-brand:focus-visible{border-color:var(--navy);box-shadow:inset 0 1px 0 #fff,0 0 0 4px rgba(214,185,155,.45),0 18px 30px -12px rgba(23,45,77,.7)}
-.o-cat{
-  background:linear-gradient(150deg,rgba(23,45,77,.92),rgba(23,45,77,.74));
-  border:1px solid rgba(255,255,255,.35);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 18px -10px rgba(23,45,77,.7);
-}
-.o-cat svg{width:calc(var(--size) * .068);height:calc(var(--size) * .068);stroke:var(--champagne);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.o-core{
-  position:absolute;left:50%;top:50%;width:calc(var(--size) * .27);height:calc(var(--size) * .27);margin:calc(var(--size) * -.135);
-  display:grid;place-items:center;border-radius:50%;
-  background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(248,241,236,.45));
-  border:1px solid rgba(255,255,255,.9);
-  -webkit-backdrop-filter:blur(14px) saturate(1.7);backdrop-filter:blur(14px) saturate(1.7);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.55),0 24px 40px -22px rgba(23,45,77,.6);
-  animation:float 5.5s ease-in-out infinite;
-}
-.o-core svg{width:62%;height:auto;color:var(--navy)}
-@keyframes float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(5px)}}
-.orbit:hover .o-ring,.orbit:hover .o-in,.orbit:active .o-ring,.orbit:active .o-in,.orbit:focus-within .o-ring,.orbit:focus-within .o-in{animation-play-state:paused}
-
-/* Marquesinas */
-.marq{margin-top:clamp(26px,6vw,44px);display:grid;gap:10px;overflow:hidden;
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
-.marq-row{display:flex;width:max-content;animation:marq 38s linear infinite}
-.marq-row--r{animation-direction:reverse;animation-duration:46s}
-.marq-in{display:flex;align-items:center;gap:22px;padding-right:22px;white-space:nowrap}
-.marq-in span{font:500 clamp(1rem,4.6vw,1.5rem)/1.3 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--navy)}
-.marq-row--r .marq-in span{font-style:italic;text-transform:none;letter-spacing:.06em;color:var(--ink-soft)}
-.marq-in i{font-style:normal;color:var(--champagne);font-size:.9rem}
+/* ============ FRANJA EN MOVIMIENTO ============ */
+.band{background:var(--navy);color:var(--ivory);overflow:hidden;padding:20px 0;border-block:1px solid rgba(214,185,155,.35)}
+.track{display:flex;width:max-content;animation:marq 34s linear infinite}
+.track span{display:flex;align-items:center;gap:28px;padding-right:28px;font-family:var(--display);font-style:italic;font-size:clamp(1.4rem,5.4vw,2.2rem);white-space:nowrap}
+.track svg{width:16px;color:var(--champagne);flex:none}
 @keyframes marq{to{transform:translateX(-50%)}}
 
-/* Destellos champagne (lienzo) */
-#sparks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+/* ============ PROMESA (texto que se llena al hacer scroll) ============ */
+.promise{padding:clamp(96px,18vh,180px) 0;text-align:left}
+.big{font-family:var(--display);font-size:clamp(1.95rem,7.4vw,4rem);line-height:1.16;letter-spacing:-.01em;margin-top:22px;max-width:22ch}
+.fill{color:transparent;-webkit-box-decoration-break:slice;box-decoration-break:slice;
+  background-image:linear-gradient(var(--navy),var(--navy)),linear-gradient(rgba(23,45,77,.17),rgba(23,45,77,.17));
+  background-repeat:no-repeat;background-size:100% 100%,100% 100%;-webkit-background-clip:text;background-clip:text}
+.fill em{font-style:italic}
+@supports (animation-timeline:view()){
+  .fill{animation:fillIn linear both;animation-timeline:view();animation-range:entry 70% cover 58%}
+  @keyframes fillIn{from{background-size:0% 100%,100% 100%}to{background-size:100% 100%,100% 100%}}
+}
+.sign{display:flex;align-items:center;gap:14px;margin-top:34px;font-size:.72rem;letter-spacing:.3em;text-transform:uppercase;font-weight:600;color:var(--champ-ink)}
+.sign svg{width:16px}
 
-/* Controles flotantes: música y WhatsApp */
-.fab{position:fixed;z-index:40;right:max(14px,env(safe-area-inset-right,0px));
-  display:grid;place-items:center;width:46px;height:46px;border-radius:50%;cursor:pointer;color:var(--navy);padding:0;
-  background:linear-gradient(150deg,rgba(255,255,255,.8),rgba(248,241,236,.4));
-  border:1px solid rgba(255,255,255,.85);
-  -webkit-backdrop-filter:blur(16px) saturate(1.7);backdrop-filter:blur(16px) saturate(1.7);
-  box-shadow:inset 0 1px 0 #fff,0 18px 30px -14px rgba(23,45,77,.6);
-  -webkit-tap-highlight-color:transparent;transition:transform .4s var(--ease)}
+/* ============ UNIVERSO (iconos tipo historias destacadas) ============ */
+.universe{padding:clamp(72px,12vh,130px) 0;background:linear-gradient(180deg,var(--ivory),#f6e6e1)}
+.stories{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:34px var(--pad) 14px;margin-top:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stories::-webkit-scrollbar{display:none}
+.story{flex:none;width:100px;scroll-snap-align:start;text-align:center}
+.bubble{position:relative;width:92px;aspect-ratio:1;margin:0 auto;border-radius:50%;padding:3px;isolation:isolate;overflow:hidden}
+.bubble::before{content:"";position:absolute;inset:-30%;z-index:-1;background:conic-gradient(var(--champagne),var(--rose),#f6d9d4,var(--navy),var(--champagne));animation:spin 7s linear infinite}
+.bubble span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;border:3px solid var(--ivory);background:linear-gradient(145deg,#fbeceb,#efc9cd)}
+.bubble img{width:46%}
+.story h3{font-size:.84rem;font-weight:600;line-height:1.3;margin-top:12px}
+.story small{display:block;font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--champ-ink);margin-top:4px}
+@keyframes spin{to{transform:rotate(1turn)}}
+.js .story{opacity:0;transform:translateY(14px) scale(.94)}
+.js .stories.in .story{animation:pop .7s var(--ease-out) calc(var(--i)*70ms) both}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@media (hover:hover) and (pointer:fine){
+  .bubble span{transition:transform .35s var(--ease-out)}
+  .story:hover .bubble span{transform:scale(.95)}
+}
+.building{display:flex;align-items:center;gap:14px;margin-top:22px;font-size:.78rem;color:var(--ink-soft)}
+.building i{position:relative;flex:1;max-width:220px;height:2px;border-radius:2px;background:rgba(23,45,77,.12);overflow:hidden}
+.building i::after{content:"";position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--champagne),transparent);animation:load 2.8s var(--ease-in-out) infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+
+/* ============ ESPACIOS PARA MARCAS (vitrinas en arco) ============ */
+.spaces{background:radial-gradient(120% 70% at 50% 0%,#20406b 0%,var(--navy) 55%,var(--navy-2) 100%);color:var(--ivory);padding:clamp(80px,13vh,140px) 0 clamp(64px,10vh,110px);overflow:hidden}
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px var(--pad) 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.rail::-webkit-scrollbar{display:none}
+.local{flex:none;width:min(66vw,250px);scroll-snap-align:center;text-decoration:none;color:var(--ivory);display:flex;flex-direction:column;gap:14px;transition:transform .3s var(--ease-out)}
+.local-no{font-size:.66rem;letter-spacing:.3em;text-transform:uppercase;color:var(--champagne);text-align:center}
+.arch{position:relative;display:grid;place-items:center;align-content:center;gap:10px;aspect-ratio:3/4.1;border-radius:999px 999px 18px 18px;overflow:hidden;
+  border:1px solid rgba(214,185,155,.55);background:linear-gradient(180deg,rgba(235,207,210,.16),rgba(235,207,210,.04) 70%);box-shadow:inset 0 0 0 7px rgba(23,45,77,.5),inset 0 0 0 8px rgba(214,185,155,.25)}
+.arch::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.16) 50%,transparent 60%);transform:translateX(-60%);animation:sweep 4.2s var(--ease-in-out) calc(var(--i)*.35s) infinite}
+@keyframes sweep{0%,30%{transform:translateX(-60%)}75%,100%{transform:translateX(60%)}}
+.arch b{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.9rem;line-height:1.05;text-align:center}
+.arch b span{display:block}
+.arch small{display:inline-flex;align-items:center;gap:8px;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:rgba(248,241,236,.8)}
+.arch small::before{content:"";width:6px;height:6px;border-radius:50%;background:#8fd1a8;box-shadow:0 0 0 0 rgba(143,209,168,.6);animation:pulse 2.4s ease-out calc(var(--i)*.2s) infinite}
+.arch{transition:transform .5s var(--ease-out),box-shadow .5s ease,background-color .5s ease,border-color .5s ease}
+.local.on .arch{transform:scale(1.04);border-color:var(--champagne);background-color:rgba(235,207,210,.14);box-shadow:inset 0 0 0 7px rgba(23,45,77,.5),inset 0 0 0 8px rgba(214,185,155,.45),0 0 46px -8px rgba(235,207,210,.55)}
+.local.on .local-no{color:#EBCFD2}
+.local.claimed .arch{background:#EBCFD2;color:var(--navy);box-shadow:inset 0 0 0 7px rgba(255,255,255,.4),0 0 54px -6px rgba(235,207,210,.75);animation:claim .7s var(--ease-out) both}
+.local.claimed .arch small{color:var(--navy)}
+@keyframes claim{0%{transform:scale(1.04)}35%{transform:scale(1.12) rotate(-1.5deg)}70%{transform:scale(1.02) rotate(1deg)}100%{transform:scale(1.04)}}
+.rail-hint{display:inline-flex;align-items:center;gap:10px;margin-top:18px;padding:9px 16px;border-radius:999px;background:rgba(235,207,210,.12);box-shadow:inset 0 0 0 1px rgba(214,185,155,.4);font-size:.8rem;color:var(--ivory)}
+.rail-hint b{display:inline-block;animation:tapme 1.6s var(--ease-in-out) infinite}
+@keyframes tapme{0%,100%{transform:translateY(0)}40%{transform:translateY(-5px)}55%{transform:translateY(1px) scale(.92)}}
+.local-foot{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:.74rem;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
+.local-foot svg{width:16px;fill:none;stroke:currentColor;stroke-width:1.6;transition:transform .25s var(--ease-out)}
+@media (hover:hover) and (pointer:fine){
+  .local:hover{transform:translateY(-4px)}
+  .local:hover .local-foot svg{transform:translateX(4px)}
+}
+.rail-ctl{display:flex;align-items:center;gap:16px;margin-top:22px}
+.arrow{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid rgba(214,185,155,.6);background:transparent;color:var(--ivory);cursor:pointer;transition:background-color .2s ease,transform .16s var(--ease-out)}
+.arrow svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.arrow:active{transform:scale(.94)}
+@media (hover:hover){.arrow:hover{background:rgba(248,241,236,.08)}}
+.bar{flex:1;height:2px;background:rgba(248,241,236,.15);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:20%;background:var(--champagne);transition:transform .2s linear}
+/* Bloque "sumar mi marca": borde que gira + mascota con la caja VANITERA */
+.pitch{position:relative;margin-top:44px;border-radius:30px;padding:2px;overflow:hidden;isolation:isolate;box-shadow:0 40px 80px -40px rgba(0,0,0,.7)}
+.pitch::before{content:"";position:absolute;inset:-70%;z-index:-1;background:conic-gradient(from 0deg,rgba(214,185,155,.15) 0 50%,var(--champagne) 68%,#EBCFD2 78%,rgba(214,185,155,.15) 92%);animation:spin 6s linear infinite}
+.pitch-in{position:relative;border-radius:28px;padding:30px 22px 24px;background:radial-gradient(90% 60% at 100% 0%,rgba(235,207,210,.22),transparent 60%),linear-gradient(165deg,#1f3d66,#112340 75%);overflow:hidden}
+.pitch-pet{position:absolute;right:4px;top:8px;width:112px;height:auto;transform-origin:50% 100%;animation:wave 3.2s ease-in-out infinite}
+.pitch-tag{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid rgba(214,185,155,.5);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--champagne)}
+.pitch-tag i{width:6px;height:6px;border-radius:50%;background:#8fd1a8;animation:pulse 2.4s ease-out infinite}
+.pitch h3{position:relative;margin:64px 0 12px;font-family:var(--display);font-weight:400;font-size:clamp(2rem,9vw,2.8rem);line-height:1.04;color:var(--ivory)}
+.pitch h3 em{font-style:italic;color:#EBCFD2}
+.pitch p{max-width:30ch;color:rgba(248,241,236,.82);font-size:.95rem}
+.pitch-list{list-style:none;margin:22px 0 26px;padding:0;display:grid;gap:12px}
+.pitch-list li{display:flex;align-items:center;gap:12px;font-size:.9rem;color:var(--ivory)}
+.pitch-list li::before{content:"";flex:none;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(214,185,155,.55);background:rgba(235,207,210,.14) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D6B99B' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat}
+.btn--glow{width:100%;letter-spacing:.1em;padding:0 20px;background:#EBCFD2;color:var(--navy);animation:glow 2.6s ease-out infinite}
+.btn--glow svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(235,207,210,.55)}70%,100%{box-shadow:0 0 0 16px rgba(235,207,210,0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (min-width:900px){
+  .pitch-in{padding:48px 48px 44px}
+  .pitch-pet{width:230px;right:30px;top:30px}
+  .pitch h3{margin-top:20px;max-width:13ch}
+  .btn--glow{width:auto}
+}
+
+/* ============ CONTACTO ============ */
+.contact{padding:clamp(80px,13vh,140px) 0;background:linear-gradient(180deg,#f6e6e1,var(--ivory) 40%)}
+.contact-grid{display:grid;gap:34px}
+.card{background:rgba(255,255,255,.72);border-radius:26px;padding:26px 20px;box-shadow:0 30px 60px -40px rgba(23,45,77,.45),inset 0 0 0 1px rgba(214,185,155,.45)}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.78rem;font-weight:600;letter-spacing:.04em;margin-bottom:8px}
+.field label span{font-weight:400;color:var(--ink-soft)}
+.field input,.field textarea{width:100%;min-height:52px;padding:14px 16px;border-radius:14px;border:1px solid rgba(23,45,77,.18);background:#fff;color:var(--navy);font:400 16px/1.4 var(--text);transition:border-color .2s ease,box-shadow .2s ease}
+.field textarea{resize:vertical;min-height:110px}
+.field input::placeholder,.field textarea::placeholder{color:rgba(23,45,77,.42)}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 4px rgba(214,185,155,.35)}
+.field [aria-invalid="true"]{border-color:#b3394b}
+.err{display:flex;gap:8px;align-items:flex-start;color:#a3293b;font-size:.8rem;margin-top:8px}
+.err svg{width:16px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.8}
+.form-actions .btn{width:100%}
+.privacy{font-size:.76rem;color:var(--ink-soft);margin-top:12px;text-align:center}
+.ready{text-align:center;display:grid;gap:12px;justify-items:center;padding:6px 0}
+.ready h3{font-family:var(--display);font-weight:400;font-size:1.7rem}
+.ready p{color:var(--ink-soft);font-size:.92rem}
+
+/* ============ CIERRE ============ */
+.close{position:relative;overflow:hidden;text-align:center;padding:clamp(90px,14vh,150px) 0 calc(110px + env(safe-area-inset-bottom));background:radial-gradient(100% 60% at 50% 100%,#efcfd0 0%,var(--blush) 50%,#fbf5f1 100%)}
+.close .pill{align-self:center}
+.close h2{font-family:var(--display);font-weight:400;font-size:clamp(1.9rem,7vw,3.2rem);line-height:1.12;max-width:20ch;margin:22px auto 0;text-wrap:balance}
+.close .iso{width:min(42vw,170px);margin:46px auto 0;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.close .word{width:min(70vw,360px);margin:18px auto 0}
+.slogan{font-size:.72rem;letter-spacing:.32em;text-transform:uppercase;font-weight:500;margin-top:18px;color:var(--ink-soft)}
+.contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:38px}
+.contacts a,.contacts button,.contacts li>span{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px rgba(214,185,155,.6);border:0;color:var(--navy);font:500 .86rem var(--text);text-decoration:none;cursor:pointer;transition:transform .16s var(--ease-out),background-color .2s ease}
+.contacts svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.contacts a:active,.contacts button:active{transform:scale(.97)}
+@media (hover:hover){.contacts a:hover,.contacts button:hover{background:#fff;transform:translateY(-2px)}}
+.legal{font-size:.72rem;color:var(--ink-soft);margin-top:40px}
+
+/* ============ Botón flotante de WhatsApp ============ */
+.fab{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:45;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;
+  background:var(--navy);color:var(--ivory);box-shadow:0 14px 30px -10px rgba(23,45,77,.6);opacity:0;transform:translateY(20px) scale(.9);pointer-events:none;transition:opacity .3s ease,transform .45s var(--ease-out)}
+.fab.show{opacity:1;transform:none;pointer-events:auto}
+.fab svg{width:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .fab:active{transform:scale(.94)}
-.fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#music{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 54px)}
-#snow-btn{bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 108px)}
-#music[aria-pressed="true"]{background:linear-gradient(165deg,#2c4a78,#172D4D);color:var(--ivory)}
-#music[aria-pressed="true"] svg{animation:pulse2 1.4s ease-in-out infinite}
-@keyframes pulse2{50%{transform:scale(1.18)}}
-.fab-wa{bottom:max(14px,env(safe-area-inset-bottom,0px));background:linear-gradient(165deg,#2c4a78,#172D4D);color:var(--ivory);border-color:rgba(255,255,255,.35)}
-.fab-wa::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--champagne);animation:ring 2.8s ease-out infinite;pointer-events:none}
-@keyframes ring{from{transform:scale(.9);opacity:.9}to{transform:scale(1.35);opacity:0}}
 
-/* Pop-up de lanzamiento */
-.pop{position:fixed;z-index:60;left:0;right:0;bottom:0;display:grid;place-items:end center;padding:12px 12px max(12px,env(safe-area-inset-bottom,0px));pointer-events:none}
-.pop[hidden]{display:none}
-.pop-card{
-  position:relative;pointer-events:auto;width:min(100%,420px);padding:26px 22px 20px;border-radius:28px;text-align:center;color:var(--navy);
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(235,207,210,.62));
-  border:1px solid rgba(255,255,255,.9);
-  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
-  box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,185,155,.55),0 30px 60px -24px rgba(23,45,77,.7);
-  animation:rise-pop .7s var(--ease) both;overflow:hidden;
+/* ============ Ventana de WhatsApp ============ */
+.modal{position:fixed;inset:0;z-index:120;display:grid;place-items:end center}
+.modal[hidden]{display:none}
+.modal-back{position:absolute;inset:0;background:rgba(18,36,63,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fadeIn .25s ease both}
+.modal-card{position:relative;width:min(100%,460px);background:var(--ivory);border-radius:26px 26px 0 0;padding:30px 22px calc(26px + env(safe-area-inset-bottom));animation:sheet .45s var(--ease-out) both}
+@keyframes sheet{from{transform:translateY(100%)}}
+.modal-card h3{font-family:var(--display);font-weight:400;font-size:1.7rem}
+.modal-card>p{color:var(--ink-soft);font-size:.92rem;margin-top:8px}
+.numbox{font-family:var(--display);font-size:1.6rem;text-align:center;padding:16px;margin-top:18px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px rgba(214,185,155,.6);user-select:all}
+.copied{min-height:1.4em;text-align:center;font-size:.8rem;color:var(--champ-ink);margin-top:8px}
+.modal-actions{display:grid;gap:10px;margin-top:10px}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--navy);cursor:pointer;display:grid;place-items:center}
+.x svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.6}
+
+/* ============ Burbujas de sérum que suben en la portada ============ */
+.bub{position:absolute;z-index:1;bottom:-30px;left:var(--x);width:var(--s);aspect-ratio:1;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95) 0 12%,rgba(255,255,255,.2) 34%,rgba(235,207,210,.2) 70%,rgba(255,255,255,.65) 100%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);animation:rise var(--t,9s) linear var(--d,0s) infinite}
+@keyframes rise{0%{opacity:0;transform:translate(0,0) scale(.6)}10%{opacity:.9}50%{transform:translate(16px,-50svh) scale(1)}90%{opacity:.6}100%{opacity:0;transform:translate(-10px,-100svh) scale(1.05)}}
+/* las burbujas de categorías flotan suavemente */
+.js .stories.in .bubble{animation:bob 3.4s ease-in-out calc(var(--i)*.3s + .9s) infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+
+/* ============ SOBRE NOSOTROS ============ */
+.about{position:relative;padding:clamp(64px,9vh,100px) 0;background:var(--ivory);overflow:hidden}
+.about .wrap::after{content:"";display:block;clear:both}
+.about-pet{float:right;width:min(38vw,160px);margin:14px -6px 4px 10px}
+.about-pet img{width:100%;height:auto;transform-origin:50% 100%}
+img.wave{animation:wave 2.6s ease-in-out infinite}
+img.swap{animation:petIn .6s var(--ease-out) both,wave 2.6s ease-in-out .6s infinite}
+@keyframes wave{0%,100%{transform:rotate(0)}15%{transform:rotate(-7deg)}30%{transform:rotate(6deg)}45%{transform:rotate(-5deg)}60%{transform:rotate(3deg)}75%{transform:rotate(0) translateY(-6px)}}
+@keyframes breathe{50%{transform:scale(1.07);opacity:.75}}
+.about .body{color:var(--ink-soft);margin-top:14px;max-width:58ch}
+.about .body strong{color:var(--navy);font-weight:600}
+.perks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px;clear:both}
+.perk{display:flex;align-items:center;gap:10px;padding:12px;border-radius:18px;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(214,185,155,.45);font-size:.8rem;font-weight:600;line-height:1.3}
+.perk span{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#fbeceb,#efc9cd)}
+.perk img{width:22px;height:22px}
+.js .perk{opacity:0;transform:translateY(16px) scale(.96)}
+.js .perks.in .perk{animation:pop .7s var(--ease-out) calc(var(--i)*90ms) both}
+.js .perks.in .perk span{animation:pop .7s var(--ease-out) calc(var(--i)*90ms) both,bob 3s ease-in-out calc(var(--i)*.4s + 1s) infinite}
+
+/* ============ Tarjeta de invitación al quiz ============ */
+.quizcall{padding:0 0 clamp(70px,11vh,120px);background:#f6e6e1}
+.qc{position:relative;padding:24px 20px;border-radius:28px;background:radial-gradient(120% 90% at 100% 100%,#24477a 0%,var(--navy) 60%);color:var(--ivory);overflow:hidden;box-shadow:0 30px 60px -30px rgba(23,45,77,.6)}
+.qc::after{content:"";position:absolute;inset:-20% -60%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.12) 50%,transparent 60%);animation:sweep 4.5s var(--ease-in-out) infinite;pointer-events:none}
+.qc-txt{position:relative;z-index:1;padding-right:104px}
+.qc img{position:absolute;right:2px;bottom:0;width:118px;height:auto;z-index:1;transform-origin:50% 100%;animation:wave 3s ease-in-out infinite}
+.qc small{font-size:.64rem;letter-spacing:.28em;text-transform:uppercase;font-weight:600;color:var(--champagne)}
+.qc h2{font-family:var(--display);font-weight:400;font-size:1.65rem;line-height:1.1;margin-top:8px}
+.qc p{font-size:.86rem;color:rgba(248,241,236,.8);margin-top:8px}
+.qc .btn{margin-top:16px;min-height:50px;padding:0 22px}
+
+/* ============ Botón flotante del regalo ============ */
+.gift{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:46;display:flex;align-items:center;gap:8px;min-height:58px;padding:6px 18px 6px 6px;border:0;border-radius:999px;
+  background:var(--ivory);color:var(--navy);font:600 .8rem var(--text);cursor:pointer;box-shadow:0 14px 34px -12px rgba(23,45,77,.55),inset 0 0 0 1px rgba(214,185,155,.85);
+  opacity:0;transform:translateY(30px) scale(.9);pointer-events:none;transition:opacity .4s ease,transform .6s var(--ease-out)}
+.gift.show{opacity:1;transform:none;pointer-events:auto}
+.gift img{width:46px;height:46px;object-fit:contain;animation:wiggle 3s ease-in-out infinite}
+.gift::before{content:"";position:absolute;inset:0;border-radius:inherit;animation:ring 2.6s ease-out infinite;pointer-events:none}
+.gift:active{transform:scale(.96)}
+@keyframes wiggle{0%,68%,100%{transform:none}74%{transform:rotate(-12deg) scale(1.1)}80%{transform:rotate(10deg) scale(1.1)}86%{transform:rotate(-6deg)}92%{transform:rotate(3deg)}}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(214,185,155,.75)}70%,100%{box-shadow:0 0 0 14px rgba(214,185,155,0)}}
+@media (hover:hover) and (pointer:fine){.gift:hover{transform:translateY(-2px)}}
+
+/* ============ VANITERA BEAUTY QUIZ ============ */
+.qz{position:fixed;inset:0;z-index:130;display:grid;place-items:end center}
+.qz[hidden]{display:none}
+.qz-back{position:absolute;inset:0;background:rgba(18,36,63,.55);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);animation:fadeIn .25s ease both}
+.qz-card{position:relative;width:min(100%,480px);max-height:100svh;overflow-y:auto;overscroll-behavior:contain;border-radius:28px 28px 0 0;
+  padding:18px 20px calc(24px + env(safe-area-inset-bottom));background:radial-gradient(120% 60% at 50% 0%,#fff 0%,var(--ivory) 45%,#f6e3df 100%);
+  box-shadow:0 -20px 60px -20px rgba(23,45,77,.4);animation:sheet .5s var(--ease-out) both}
+.qz .x{z-index:4}
+.snd{position:absolute;left:12px;top:12px;z-index:4;width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--navy);cursor:pointer;display:grid;place-items:center}
+.snd svg{width:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.snd[aria-pressed="false"] .on,.snd[aria-pressed="true"] .off{display:none}
+.qz-screen{display:grid;justify-items:center;gap:12px;text-align:center;padding-top:30px}
+.qz-screen[hidden]{display:none}
+.qz-kick{font-size:.66rem;letter-spacing:.3em;font-weight:600;text-transform:uppercase;color:var(--champ-ink)}
+.qz h3{font-family:var(--display);font-weight:400;font-size:clamp(1.4rem,5.8vw,1.85rem);line-height:1.16;text-wrap:balance}
+.qz p{color:var(--ink-soft);font-size:.95rem;margin:0}
+.qz .btn{width:100%;letter-spacing:.1em}
+#qz-end{gap:10px}
+.pet{display:grid;justify-items:center;gap:8px}
+.pet img{height:160px;width:auto}
+.pet.sm img{height:118px}
+.pet img.in{animation:petIn .6s var(--ease-out) both}
+.pet img.idle{animation:petIn .6s var(--ease-out) both,bob 3s ease-in-out .6s infinite}
+.pet img.yay{animation:petJump .8s var(--ease-out) both}
+.pet img.oh{animation:petWobble .75s ease both}
+@keyframes petIn{from{opacity:0;transform:translateY(20px) scale(.85)}60%{opacity:1;transform:translateY(-6px) scale(1.04)}to{opacity:1;transform:none}}
+@keyframes petJump{0%{transform:scale(.9)}30%{transform:translateY(-24px) scale(1.06,.95)}55%{transform:translateY(0) scale(1.06,.9)}75%{transform:translateY(-7px)}100%{transform:none}}
+@keyframes petWobble{0%,100%{transform:none}20%{transform:rotate(-7deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+.say{position:relative;max-width:270px;padding:9px 16px;border-radius:18px;background:#fff;color:var(--navy);font-size:.88rem;font-weight:600;line-height:1.35;
+  box-shadow:0 8px 20px -10px rgba(23,45,77,.3),inset 0 0 0 1px rgba(214,185,155,.55)}
+.say::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;background:#fff;transform:rotate(45deg);box-shadow:1px 1px 0 rgba(214,185,155,.55)}
+.say.pop{animation:sayPop .45s var(--ease-out) both}
+@keyframes sayPop{from{opacity:0;transform:translateY(8px) scale(.9)}}
+.qz-top{display:flex;align-items:center;gap:12px;width:100%}
+.steps{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.steps i{position:relative;height:7px;border-radius:7px;background:rgba(23,45,77,.12);overflow:hidden}
+.steps i::after{content:"";position:absolute;inset:0;background:var(--navy);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease-out)}
+.steps i.now::after{transform:scaleX(.35);background:var(--champagne)}
+.steps i.ok::after{transform:none;background:var(--navy)}
+.steps i.ko::after{transform:none;background:var(--rose)}
+.pts{font-weight:600;font-size:.8rem;padding:7px 12px;border-radius:999px;background:var(--navy);color:var(--ivory);white-space:nowrap}
+.pts.bump{animation:bump .5s var(--ease-out)}
+@keyframes bump{40%{transform:scale(1.28)}}
+.qn{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;font-weight:600;color:var(--champ-ink)}
+.opts{display:grid;gap:10px;width:100%}
+.opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:10px 14px;border-radius:18px;border:0;background:#fff;color:var(--navy);
+  font:500 .95rem/1.3 var(--text);text-align:left;cursor:pointer;box-shadow:inset 0 0 0 1.5px rgba(214,185,155,.65),0 6px 16px -12px rgba(23,45,77,.45);
+  transition:transform .16s var(--ease-out),box-shadow .2s ease,background-color .25s ease,color .25s ease,opacity .3s ease}
+.opt b{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--blush);font-size:.8rem;font-weight:600;transition:background-color .25s ease}
+.opt:active{transform:scale(.98)}
+.opt[disabled]{cursor:default}
+@media (hover:hover) and (pointer:fine){.opt:not([disabled]):hover{box-shadow:inset 0 0 0 1.5px var(--navy),0 10px 20px -12px rgba(23,45,77,.5);transform:translateY(-2px)}}
+.opts.in .opt{animation:optIn .5s var(--ease-out) calc(var(--i)*80ms + 100ms) both}
+@keyframes optIn{from{opacity:0;transform:translateX(26px)}}
+.opt.ok{background:var(--navy);color:var(--ivory);animation:okPop .5s var(--ease-out)}
+.opt.ok b{background:var(--champagne);color:var(--navy)}
+.opt.ko{background:#f6dadd;animation:shake .45s ease}
+.opt.dim{opacity:.45}
+@keyframes okPop{40%{transform:scale(1.04)}}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.plus{position:absolute;right:16px;top:50%;font-weight:700;font-size:1rem;color:var(--champagne);pointer-events:none;animation:plus 1.1s var(--ease-out) forwards}
+@keyframes plus{from{opacity:0;transform:translateY(-50%) scale(.6)}25%{opacity:1;transform:translateY(-95%) scale(1.2)}to{opacity:0;transform:translateY(-240%)}}
+.fact{font-size:.86rem;color:var(--ink-soft);min-height:1.3em}
+.fact:empty{display:none}
+#qz-next[hidden]{display:none}
+.score{position:relative;display:grid;place-items:center;width:124px;aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--navy) calc(var(--p,0)*1%),rgba(23,45,77,.1) 0)}
+.score::before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--ivory)}
+.score span{position:relative;font-family:var(--display);font-size:2.4rem;line-height:1}
+.score small{display:block;font-family:var(--text);font-size:.66rem;letter-spacing:.22em;text-transform:uppercase;color:var(--champ-ink);margin-top:4px}
+.won{font-family:var(--display);font-size:clamp(2rem,9vw,2.6rem);line-height:1;letter-spacing:.02em}
+.qz hr{width:60px;border:0;border-top:1px solid var(--champagne);margin:6px 0}
+.qz .tiny{font-size:.76rem;color:var(--ink-soft)}
+.qz .again{justify-self:center}
+.sp{position:absolute;width:13px;height:13px;margin:-6px 0 0 -6px;pointer-events:none;z-index:5;animation:spk .75s var(--ease-out) forwards}
+.sp.tap{position:fixed;z-index:300;width:10px;height:10px;margin:-5px 0 0 -5px}
+@keyframes spk{from{opacity:1;transform:translate(0,0) scale(.4) rotate(0)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1) rotate(140deg)}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:140;pointer-events:none}
+#confetti[hidden]{display:none}
+@media (max-width:899px){.cue{display:none}}
+@media (min-width:900px){
+  .about-pet{width:260px;margin-right:4%}
+  .perks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .qc{padding:34px 40px}.qc-txt{padding-right:220px}.qc img{width:190px;right:24px}
+  .qz{place-items:center}
+  .qz-card{border-radius:28px;max-height:92vh;animation-name:popIn}
 }
-.pop-card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%);transform:translateX(-120%);animation:shine 4.5s 1s ease-in-out infinite}
-@keyframes shine{to{transform:translateX(120%)}}
-@keyframes rise-pop{from{opacity:0;transform:translateY(40px) scale(.96)}}
-.pop-card .tag{font:600 .6rem/1 var(--text);letter-spacing:.3em;text-transform:uppercase;color:var(--ink-soft)}
-.pop-card h3{font:400 1.55rem/1.15 var(--display);text-wrap:balance}
-.pop-card p{font-size:.9rem;color:var(--ink-soft);max-width:30ch}
-.pop-card .btn{width:100%}
-.pop-card .x{top:8px;right:8px}
+@media (prefers-reduced-motion:reduce){.bub,.sp{display:none}}
 
-/* Brillo que recorre el título principal */
-.hero h1 em{background:linear-gradient(100deg,var(--navy) 35%,#b78f60 50%,var(--navy) 65%);background-size:250% 100%;
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:sheen 6s ease-in-out infinite}
-@keyframes sheen{0%{background-position:120% 0}60%,100%{background-position:-60% 0}}
+/* ============ Mascota que se asoma junto a WhatsApp ============ */
+.peek{position:fixed;z-index:44;display:flex;align-items:flex-end;gap:4px;pointer-events:none;opacity:0;transition:transform .75s cubic-bezier(.34,1.56,.64,1),opacity .3s ease}
+.peek.show{opacity:1;pointer-events:auto}
+.peek.pos-br{right:10px;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(130%)}
+.peek.pos-l{left:6px;top:42%;flex-direction:row-reverse;transform:translateX(-130%) rotate(-12deg)}
+.peek.pos-t{right:12px;top:72px;align-items:flex-start;transform:translateY(-170%)}
+.peek.pos-bl{left:10px;bottom:calc(92px + env(safe-area-inset-bottom));flex-direction:row-reverse;transform:translateY(140%) scale(.8)}
+.peek.show.pos-br,.peek.show.pos-l,.peek.show.pos-bl{transform:none}
+.peek.show.pos-t{transform:none;animation:hang 2.4s ease-in-out .8s infinite;transform-origin:50% 0}
+@keyframes hang{0%,100%{transform:rotate(0)}50%{transform:rotate(2.5deg)}}
+.peek .say{opacity:0;transform:scale(.6);transition:opacity .25s ease .35s,transform .45s cubic-bezier(.34,1.56,.64,1) .35s}
+.peek.show .say{opacity:1;transform:none}
+.peek.pos-t .say{margin:40px 0 0}
+.peek.pos-t .say::after{bottom:auto;top:16px}
+.peek.pos-l .say::after,.peek.pos-bl .say::after{right:auto;left:-5px;box-shadow:-1px 1px 0 rgba(214,185,155,.55)}
+.peek.pos-bl .say{margin-bottom:46px}
+.peek.pos-l .say{margin-bottom:60px}
+.peek img{width:96px;height:auto;transform-origin:50% 100%}
+.peek .say{max-width:170px;margin-bottom:56px;font-size:.82rem;text-align:left;cursor:pointer;border:0}
+.peek .say::after{left:auto;right:-5px;bottom:18px;margin:0;box-shadow:1px -1px 0 rgba(214,185,155,.55)}
+.peek .px{position:absolute;top:-10px;right:-4px;width:44px;height:44px;border:0;background:transparent;color:var(--navy);cursor:pointer;display:grid;place-items:center}
+.peek .px span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(23,45,77,.25);font-size:14px;line-height:1}
 
-/* Giro lento del isotipo de la portada y parallax */
-.hero .iso{animation:enter 1s var(--ease) both,bob 7s ease-in-out 1.2s infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-.hero-in::before,.hero-in::after{transform:translate3d(var(--px,0px),var(--py,0px),0)}
+/* Títulos que aparecen al entrar en pantalla (el contenido siempre existe; solo se oculta con JS) */
+.js [data-reveal]{opacity:0;transform:translateY(22px);clip-path:inset(0 0 100% 0)}
+.js [data-reveal].in{opacity:1;transform:none;clip-path:inset(0 0 -10% 0);transition:opacity .8s ease,transform 1s var(--ease-out),clip-path 1.1s var(--ease-out)}
 
-/* Las categorías entran con un pequeño rebote */
-.js .cat.rise{transform:translateY(26px) scale(.96)}
-.js .cat.rise.in{transform:none}
+/* Bucles en pausa cuando no se ven (ahorra batería en el celular) */
+.paused,.paused *,.paused::before,.paused *::before,.paused *::after{animation-play-state:paused!important}
 
-@media (min-width:760px){
-  .orbit{--size:min(70vh,520px)}
-  .fab{right:24px}
+/* ============ Escritorio ============ */
+@media (min-width:900px){
+  :root{--pad:48px}
+  .brand .iso{width:40px}.brand .word{width:124px}
+  .media{left:auto;right:5vw;top:-8vh;margin:0;height:122vh;width:auto;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)}
+  .hero::after{background:linear-gradient(90deg,var(--ivory) 0%,rgba(248,241,236,.85) 36%,rgba(248,241,236,0) 58%)}
+  .hero-in{justify-content:center;padding:120px max(48px,7vw) 80px;max-width:760px}
+  .hero .lead{font-size:1.06rem;max-width:40ch}
+  .cue{right:auto;left:50%;writing-mode:horizontal-tb;flex-direction:column}
+  .stories{justify-content:center;gap:34px;overflow:visible}
+  .story{width:130px}.bubble{width:122px}
+  .rail{padding-inline:max(48px,calc((100% - 1180px)/2))}
+  .local{width:260px}
+  .contact-grid{grid-template-columns:1fr 1.1fr;align-items:start;gap:64px}
+  .card{padding:36px}
+  .modal{place-items:center}
+  .modal-card{border-radius:26px;animation-name:popIn}
+  @keyframes popIn{from{opacity:0;transform:scale(.96)}}
 }
-@media (max-width:759px){
-  .o-brand{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .hero-in::before,.hero-in::after{animation:drift 22s ease-in-out infinite alternate}
-}
+
+/* ============ Movimiento reducido: todo quieto y visible ============ */
 @media (prefers-reduced-motion:reduce){
-  .o-ring,.o-in,.o-track,.o-halo,.o-core,.marq-row,.hero .iso,.hero h1 em,.fab-wa::after,.pop-card::before{animation:none!important}
-  #sparks{display:none}
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  .media,.fill,.track{animation:none!important}
+  .drop,.ripple,.spark,.cue::after,.arch::after{display:none}
+  .js .h-el,.js .story,.js .perk,.js [data-reveal]{opacity:1;transform:none;clip-path:none}
+  .js .hero h1 .ln>span,.js .media img{opacity:1;transform:none}
 }
-
 </style>
 </head>
 <body>
-
+<a class="skip" href="#main">Saltar al contenido</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="iso" viewBox="104.0 182.1 872.0 716.0"><linearGradient id="hoja-g" gradientUnits="userSpaceOnUse" x1="807.78" y1="443.13" x2="528.58" y2="722.34"><stop offset="0.062" stop-color="rgb(232,164,171)"/><stop offset="0.188" stop-color="rgb(238,176,182)"/><stop offset="0.312" stop-color="rgb(242,185,191)"/><stop offset="0.438" stop-color="rgb(240,182,188)"/><stop offset="0.562" stop-color="rgb(235,171,178)"/><stop offset="0.688" stop-color="rgb(226,157,165)"/><stop offset="0.812" stop-color="rgb(216,142,150)"/><stop offset="0.938" stop-color="rgb(204,127,136)"/></linearGradient><path d="M598.83,805.19C595.38,802.70 587.95,795.16 583.49,789.60C581.08,786.62 577.70,782.49 575.97,780.39C570.01,773.23 568.34,770.61 561.69,757.95C553.15,741.74 551.23,736.24 547.59,717.64C542.27,690.49 547.55,660.17 562.34,633.07C578.13,604.12 594.58,587.37 637.21,556.77C661.41,539.40 677.89,525.38 689.92,511.95C718.76,479.78 734.00,443.93 736.15,403.27C737.12,384.82 736.76,377.11 734.42,366.49C733.72,363.39 732.96,359.47 732.70,357.78C732.45,356.10 731.91,353.02 731.49,350.92C730.27,344.66 732.78,343.76 735.83,349.37C736.65,350.87 738.38,353.97 739.65,356.24C740.93,358.49 742.79,362.22 743.82,364.52C744.83,366.81 747.50,372.40 749.75,376.96C758.29,394.24 765.44,417.58 769.92,442.80C773.93,465.38 773.57,496.68 769.02,517.11C764.99,535.28 762.06,545.05 757.75,554.81C746.63,579.99 735.29,596.98 718.89,613.05C701.40,630.18 686.82,639.92 646.92,661.14C616.97,677.06 598.47,693.94 590.67,712.44C582.06,732.86 581.26,743.10 586.40,767.54C588.16,775.88 591.82,784.00 602.41,802.96C604.26,806.27 602.15,807.60 598.83,805.19Z" fill="url(#hoja-g)" fill-rule="evenodd"/><path d="M528.67,893.91C509.21,892.04 494.23,885.97 476.13,872.60C456.02,857.74 440.71,838.13 414.79,793.98C411.89,789.04 408.40,783.22 407.04,781.07C404.53,777.08 394.80,760.81 380.68,737.03C376.41,729.84 370.91,720.62 368.47,716.56C366.03,712.48 362.11,705.80 359.75,701.74C357.38,697.66 355.12,693.82 354.72,693.23C354.30,692.63 351.42,687.72 348.30,682.33C345.19,676.94 339.65,667.42 335.99,661.18C332.33,654.95 327.72,647.11 325.75,643.74C323.78,640.39 318.88,632.06 314.84,625.22C310.81,618.39 306.10,610.35 304.39,607.35C301.31,601.94 288.25,579.59 280.83,567.02C270.20,548.99 251.40,516.47 226.26,472.65C218.48,459.10 211.19,446.44 210.04,444.54C208.02,441.16 206.99,439.36 204.20,434.29C202.56,431.31 194.09,417.76 191.14,413.40C173.56,387.35 152.80,371.55 128.72,365.88C126.55,365.38 124.09,364.77 123.26,364.56C122.42,364.33 119.09,363.83 115.85,363.42C108.58,362.54 106.26,361.37 109.20,360.08C110.13,359.66 136.13,359.50 222.65,359.40C340.26,359.24 346.71,359.33 355.38,361.12C363.12,362.71 363.10,363.56 355.33,364.14C336.14,365.53 325.04,370.45 320.57,379.50C318.43,383.83 317.98,386.35 318.20,392.82C318.59,404.58 322.11,411.93 344.93,448.90C348.49,454.65 353.25,462.40 355.50,466.11C357.77,469.83 361.34,475.61 363.43,478.96C365.54,482.33 370.60,490.47 374.66,497.06C378.73,503.65 383.77,511.80 385.87,515.16C387.98,518.51 391.18,523.62 392.99,526.50C398.85,535.81 418.10,566.76 424.58,577.27C434.35,593.09 447.01,613.33 450.90,619.33C452.50,621.84 462.74,638.34 468.87,648.33C472.71,654.59 481.08,668.00 491.05,683.85C493.30,687.46 497.17,693.63 499.62,697.59C502.07,701.54 506.33,708.36 509.07,712.76C515.50,723.03 515.50,723.01 521.19,732.25C528.60,744.28 528.93,744.82 534.12,752.72C536.79,756.80 539.95,761.68 541.12,763.55C557.52,789.65 574.47,810.49 589.78,823.38C599.09,831.19 612.36,837.78 619.41,838.08C622.25,838.20 622.42,837.95 626.52,828.73C630.55,819.68 631.21,818.27 640.00,799.92C642.22,795.30 649.09,782.47 649.87,781.49C650.06,781.25 651.84,778.11 653.81,774.52C655.78,770.93 660.37,762.99 664.03,756.87C667.67,750.75 674.16,739.87 678.41,732.67C682.69,725.49 688.18,716.26 690.60,712.20C696.43,702.45 702.56,692.06 709.16,680.81C712.10,675.77 715.42,670.18 716.55,668.38C717.66,666.58 720.05,662.47 721.87,659.23C723.66,655.98 727.15,650.00 729.63,645.92C732.09,641.86 735.80,635.58 737.91,631.99C740.00,628.38 744.06,621.42 746.92,616.50C755.31,602.15 764.10,585.99 769.09,575.70C776.92,559.61 777.68,557.78 789.42,527.58C790.87,523.86 792.42,519.87 792.87,518.68C793.34,517.52 793.71,516.40 793.71,516.19C793.71,515.77 798.12,504.61 801.68,495.98C816.13,461.02 836.86,433.10 860.84,416.33C873.05,407.78 879.11,404.38 889.85,400.04C900.16,395.89 907.01,393.82 919.90,390.94C924.12,390.00 933.92,388.67 941.49,388.03C948.44,387.44 971.29,387.23 971.83,387.77C972.49,388.41 971.22,389.00 968.25,389.41C959.06,390.66 947.17,393.68 941.49,396.22C927.85,402.29 914.30,411.88 904.83,422.17C889.59,438.72 880.28,452.04 848.51,502.73C845.88,506.93 842.71,511.92 841.45,513.84C840.19,515.77 837.13,520.57 834.61,524.52C832.12,528.48 828.35,534.36 826.26,537.60C822.55,543.30 817.63,551.10 807.40,567.47C804.69,571.78 801.55,576.78 800.40,578.58C799.25,580.38 795.85,585.78 792.84,590.56C789.82,595.37 784.80,603.22 781.68,608.00C776.10,616.56 773.85,620.10 763.31,636.77C757.75,645.57 751.54,655.28 744.64,665.99C742.32,669.58 737.63,676.94 734.23,682.33C730.81,687.72 723.54,699.16 718.05,707.73C712.54,716.30 705.60,727.16 702.60,731.83C699.60,736.52 694.06,745.10 690.25,750.91C686.47,756.70 681.48,764.49 679.16,768.21C674.70,775.39 671.20,780.76 657.61,801.37C643.59,822.63 639.56,828.29 626.50,845.00C619.58,853.86 605.77,867.16 596.08,874.31C581.55,885.00 563.10,892.22 546.33,893.75C542.20,894.14 531.98,894.22 528.67,893.91ZM517.44,694.87C516.29,693.45 511.73,680.64 509.66,672.97C502.55,646.65 503.24,618.23 511.66,590.14C512.17,588.45 512.83,586.20 513.15,585.12C517.38,570.61 526.54,550.78 536.39,534.76C542.35,525.10 555.19,507.23 561.08,500.39C562.55,498.68 565.18,495.58 566.91,493.52C577.56,480.72 599.95,459.19 618.59,443.77C621.12,441.68 624.53,438.80 626.17,437.37C627.81,435.96 631.13,433.16 633.55,431.17C657.23,411.62 673.53,394.71 681.40,381.54C692.50,362.99 696.72,345.83 695.62,323.77C695.12,313.61 693.51,305.19 690.43,296.54C686.98,286.81 699.37,303.22 706.75,318.12C722.91,350.78 725.16,387.07 713.22,422.45C700.07,461.42 671.23,494.15 617.16,531.50C613.20,534.22 606.14,539.10 601.47,542.33C581.52,556.10 574.53,561.53 562.89,572.34C549.85,584.40 543.17,592.65 534.19,607.66C524.43,624.02 518.45,642.10 516.84,660.10C516.15,667.87 516.63,682.24 517.77,687.53C519.04,693.47 518.90,696.66 517.44,694.87ZM805.23,351.86C805.08,351.59 804.76,349.09 804.54,346.30C801.68,309.37 792.29,289.32 773.43,279.87C764.17,275.23 749.99,271.64 735.80,270.36C723.63,269.28 721.68,269.06 721.22,268.78C720.39,268.25 723.02,267.78 729.42,267.33C766.02,264.63 785.97,254.48 794.91,233.97C799.60,223.23 803.35,206.74 804.38,192.32C804.68,188.10 805.13,185.99 805.72,186.11C806.35,186.25 806.72,188.53 807.22,195.40C807.99,206.27 811.06,221.30 814.23,229.79C816.64,236.27 821.66,244.59 825.55,248.60C835.78,259.12 853.67,265.32 879.58,267.31C886.12,267.82 887.87,268.10 887.87,268.62C887.87,269.14 885.95,269.40 876.83,270.15C847.71,272.56 830.38,280.23 820.49,295.11C813.81,305.15 808.93,322.33 807.64,340.34C806.99,349.53 806.17,353.40 805.23,351.86Z" fill="currentColor" fill-rule="evenodd"/></symbol><symbol id="word" viewBox="104.0 481.1 871.9 117.8"><path d="M446.50,594.62C446.22,594.45 444.67,592.77 443.08,590.87C438.74,585.73 432.35,578.08 430.13,575.36C429.05,574.04 426.69,571.17 424.87,568.98C420.71,563.96 417.03,559.47 415.44,557.46C414.43,556.18 408.42,548.77 404.56,544.04C404.06,543.43 402.38,541.34 400.83,539.39C397.88,535.70 394.33,531.32 388.22,523.86C386.24,521.44 382.76,517.15 380.48,514.31C370.28,501.64 369.82,501.12 369.24,501.70C368.60,502.33 368.87,569.60 369.52,573.16C371.59,584.37 375.46,590.50 381.97,592.88C382.96,593.24 383.77,593.67 383.77,593.84C383.77,594.49 352.09,594.68 351.44,594.02C351.22,593.81 351.71,593.47 353.45,592.64C358.67,590.15 361.47,586.09 363.44,578.17C364.85,572.47 364.81,573.93 364.81,533.03L364.81,495.46L364.03,493.99C362.14,490.39 359.81,488.10 356.79,486.90C353.57,485.62 353.99,485.56 366.91,485.56C376.04,485.56 378.03,485.62 378.61,485.91C379.28,486.26 384.17,492.08 389.40,498.77C390.92,500.72 393.11,503.42 394.27,504.76C395.42,506.11 397.09,508.13 397.96,509.25C398.83,510.38 401.56,513.79 404.02,516.84C412.43,527.28 419.13,535.57 420.47,537.22C423.85,541.35 424.75,542.46 427.95,546.45C429.83,548.78 431.90,551.37 432.56,552.20C433.22,553.02 435.04,555.24 436.60,557.12C438.16,559.01 440.21,561.55 441.15,562.76C443.55,565.85 444.44,566.79 444.97,566.79C445.76,566.79 445.56,498.32 444.76,495.52C443.51,491.11 441.60,488.48 438.61,487.03C435.60,485.59 435.75,485.57 447.38,485.57C459.10,485.57 459.09,485.56 456.07,487.11C451.99,489.21 450.01,493.15 449.61,499.98C449.50,501.94 449.43,523.89 449.47,548.77C449.54,592.92 449.53,594.01 449.07,594.47C448.55,594.99 447.29,595.07 446.50,594.62ZM166.12,594.12C165.91,593.80 164.71,591.30 163.45,588.55C162.18,585.80 160.27,581.66 159.17,579.34C158.08,577.02 156.74,574.05 156.18,572.73C155.62,571.41 154.26,568.42 153.14,566.06C152.03,563.70 150.29,559.90 149.28,557.61C148.27,555.33 146.84,552.19 146.09,550.64C145.36,549.10 142.91,543.87 140.66,539.02C131.14,518.51 126.95,509.61 122.68,500.84C118.09,491.43 115.54,488.69 109.54,486.74C107.99,486.24 107.69,485.98 108.37,485.71C108.91,485.51 144.49,485.49 145.02,485.69C145.71,485.96 145.42,486.27 143.86,486.91C138.85,488.94 138.56,493.21 142.79,502.57C143.46,504.05 145.14,507.90 146.53,511.12C148.94,516.73 150.63,520.53 155.96,532.29C157.27,535.19 159.84,540.86 161.66,544.89C163.47,548.93 165.70,553.83 166.61,555.78C167.51,557.73 168.85,560.71 169.58,562.39C172.85,569.88 173.04,570.22 173.75,570.22C174.11,570.22 176.25,565.93 179.50,558.72C180.44,556.63 182.06,553.05 183.11,550.76C184.17,548.48 185.58,545.28 186.25,543.68C187.44,540.84 188.65,538.11 192.91,528.74C194.00,526.32 195.57,522.80 196.38,520.91C197.20,519.03 198.58,515.89 199.46,513.94C205.55,500.35 206.62,497.53 206.79,494.48C207.01,490.54 205.94,488.44 203.00,487.02C202.03,486.55 201.27,486.06 201.31,485.93C201.39,485.66 222.66,485.43 223.68,485.67C224.42,485.86 224.37,486.24 223.55,486.57C216.52,489.39 213.35,493.57 206.28,509.34C205.42,511.27 203.36,515.70 201.72,519.21C200.06,522.70 198.09,527.00 197.31,528.74C192.52,539.57 189.48,546.36 187.90,549.78C185.09,555.85 181.81,563.05 179.64,567.89C178.55,570.32 177.52,572.52 177.35,572.78C177.01,573.32 172.71,582.72 169.74,589.41C167.24,595.04 166.96,595.40 166.12,594.12ZM218.40,594.27C217.21,594.11 217.52,593.71 219.71,592.61C225.01,589.93 227.48,586.03 235.63,567.45C236.62,565.19 238.59,560.89 239.99,557.91C241.40,554.92 243.54,550.22 244.74,547.46C245.95,544.70 249.21,537.38 252.00,531.19C254.78,525.00 258.05,517.74 259.27,515.04C260.48,512.35 263.22,506.13 265.36,501.22C272.04,485.92 272.36,485.22 272.99,485.11C273.35,485.04 276.35,490.60 276.35,491.35C276.35,491.44 277.40,493.71 278.70,496.41C280.00,499.10 281.52,502.42 282.09,503.77C282.67,505.12 284.31,508.76 285.76,511.87C287.21,514.96 289.75,520.41 291.40,523.97C293.04,527.54 294.91,531.56 295.55,532.91C296.19,534.25 297.42,536.89 298.30,538.78C299.17,540.66 301.25,545.07 302.90,548.57C304.55,552.06 306.07,555.31 306.27,555.78C306.46,556.25 308.06,559.67 309.81,563.37C311.56,567.07 313.24,570.65 313.54,571.32C319.86,585.39 323.55,590.50 329.03,592.77C332.98,594.40 332.44,594.48 317.03,594.39C302.74,594.31 304.44,594.89 302.30,589.30C300.38,584.26 295.99,574.22 291.91,565.48C291.29,564.16 290.78,563.03 290.78,562.96C290.78,562.90 288.92,558.81 286.65,553.87C284.38,548.93 282.00,543.69 281.37,542.21C280.73,540.72 279.33,537.64 278.27,535.36C277.20,533.07 276.00,530.47 275.61,529.60C274.10,526.19 268.05,513.01 267.40,511.69C266.12,509.09 265.98,509.23 262.63,516.88C261.14,520.31 259.35,524.33 258.66,525.80C257.99,527.29 256.47,530.70 255.29,533.40C253.13,538.34 250.46,544.36 247.24,551.51C243.84,559.05 237.02,574.54 235.54,578.05C232.01,586.49 232.47,590.59 237.25,592.99C239.73,594.26 239.32,594.32 228.68,594.35C223.47,594.37 218.84,594.33 218.40,594.27ZM486.66,594.27C485.59,594.01 485.78,593.71 487.53,592.91C489.70,591.92 490.93,590.67 491.59,588.79C492.39,586.48 492.28,493.17 491.48,491.04C490.71,489.04 489.72,487.89 487.97,487.01C485.06,485.54 485.15,485.53 500.71,485.62C515.02,485.68 515.20,485.70 512.42,486.99C509.85,488.17 508.63,489.90 508.08,493.14C507.49,496.60 507.86,586.45 508.47,588.40C509.17,590.68 510.04,591.67 512.31,592.85C514.33,593.91 514.48,594.06 513.64,594.29C512.99,594.46 487.38,594.44 486.66,594.27ZM568.57,594.28C567.66,594.09 567.93,593.75 569.56,593.01C571.53,592.12 572.72,590.94 573.44,589.14C574.37,586.83 574.47,490.52 573.54,489.59C572.22,488.27 556.25,488.88 551.80,490.43C547.76,491.83 544.45,494.62 542.25,498.49C541.53,499.75 540.85,500.80 540.72,500.82C540.36,500.87 540.30,497.28 540.59,493.14C541.01,487.22 541.14,486.29 541.51,485.91C542.15,485.28 621.62,485.39 622.19,486.02C622.50,486.36 622.67,487.21 622.83,489.27C622.94,490.79 623.17,493.37 623.32,494.97C623.63,498.28 623.57,500.77 623.18,500.89C623.04,500.94 622.44,500.03 621.84,498.88C619.05,493.46 614.98,490.68 608.03,489.45C604.01,488.76 591.36,488.75 590.50,489.45C589.84,489.98 589.41,581.72 590.04,586.61C590.49,590.17 591.45,591.59 594.41,593.08C596.78,594.28 596.41,594.32 582.14,594.36C574.98,594.37 568.87,594.34 568.57,594.28ZM650.60,594.27C649.62,594.03 649.75,593.77 651.24,593.10C654.19,591.78 655.61,589.83 656.10,586.45C656.42,584.24 656.42,495.66 656.11,493.20C655.68,489.99 654.23,487.81 651.79,486.76C650.67,486.29 650.46,485.96 651.11,485.70C652.16,485.30 720.39,485.55 720.73,485.96C721.33,486.67 722.49,500.26 722.00,500.76C721.82,500.93 721.35,500.30 720.43,498.61C717.45,493.17 713.07,490.31 706.26,489.36C702.32,488.83 673.60,488.79 672.85,489.32C671.99,489.96 672.00,533.78 672.87,534.64C673.80,535.57 697.78,535.47 700.39,534.52C704.23,533.13 706.08,531.65 707.52,528.81C708.90,526.07 708.96,526.40 708.96,537.39C708.95,548.37 708.91,548.53 707.01,545.27C705.28,542.31 702.83,540.67 698.54,539.58C695.60,538.84 673.51,538.76 672.78,539.50C672.38,539.89 671.98,588.13 672.36,589.69C672.62,590.74 673.00,590.77 688.72,590.77C704.21,590.77 707.95,590.61 711.20,589.79C718.09,588.08 722.32,584.85 725.70,578.71C727.31,575.78 727.48,576.68 726.46,582.94C726.15,584.89 725.70,587.70 725.49,589.19C725.27,590.67 725.04,592.24 724.96,592.68C724.66,594.62 728.40,594.44 687.48,594.41C667.47,594.40 650.87,594.34 650.60,594.27ZM754.23,594.27C753.10,594.06 753.22,593.79 754.84,592.84C756.65,591.78 757.70,590.54 758.34,588.70C758.84,587.21 759.12,498.42 758.64,493.79C758.23,489.92 757.22,488.25 754.50,486.94C753.63,486.52 752.90,486.06 752.89,485.93C752.88,485.57 798.66,485.45 802.77,485.80C820.71,487.33 832.30,498.90 831.47,514.43C830.75,527.75 821.21,537.36 805.86,540.25C804.71,540.46 803.53,540.69 803.22,540.75C802.18,540.97 802.58,541.72 804.20,542.57C806.64,543.85 808.71,545.51 811.76,548.61C815.45,552.37 816.84,554.27 828.17,570.95C839.86,588.16 842.29,590.84 848.49,593.32C850.94,594.30 849.58,594.44 838.43,594.44C825.97,594.43 822.01,594.03 822.01,592.76C822.00,591.90 820.64,589.60 815.58,581.85C812.68,577.40 808.51,570.98 806.31,567.59C804.10,564.19 801.13,559.59 799.68,557.36C791.35,544.53 786.94,541.38 777.29,541.35C774.50,541.35 774.75,538.83 774.84,564.90C774.93,591.95 774.73,590.63 778.91,592.82C780.77,593.80 780.98,594.05 780.10,594.29C779.48,594.45 755.17,594.43 754.23,594.27ZM862.32,594.28C861.55,594.07 861.86,593.75 863.80,592.74C867.98,590.57 871.38,585.98 874.46,578.39C875.06,576.89 876.27,574.14 877.14,572.27C878.01,570.41 879.65,566.68 880.80,563.97C881.93,561.29 884.21,556.09 885.84,552.43C887.47,548.76 888.81,545.71 888.81,545.63C888.81,545.55 890.11,542.55 891.70,538.96C893.30,535.36 894.66,532.25 894.73,532.05C894.81,531.84 896.29,528.44 898.04,524.46C899.79,520.49 901.91,515.59 902.76,513.57C903.60,511.55 905.21,507.79 906.34,505.22C907.45,502.65 908.49,500.23 908.64,499.86C908.87,499.21 911.87,492.31 913.98,487.51C915.41,484.28 915.62,484.40 917.89,489.59C918.89,491.88 921.11,496.95 922.83,500.84C924.55,504.75 926.59,509.38 927.35,511.12C928.12,512.87 929.55,516.02 930.53,518.10C931.51,520.19 933.47,524.59 934.89,527.89C936.29,531.19 937.97,534.98 938.60,536.33C939.23,537.68 941.22,541.97 943.00,545.87C944.79,549.77 947.30,555.22 948.57,557.98C949.84,560.74 951.25,563.83 951.69,564.84C959.82,583.44 964.78,591.08 969.89,592.89C974.00,594.34 973.28,594.40 955.12,594.42C937.61,594.43 936.66,594.35 939.79,592.99C943.01,591.58 943.49,588.73 941.36,583.55C940.19,580.70 937.30,573.98 934.64,567.89C931.35,560.37 926.66,549.72 925.76,547.71C924.79,545.55 920.95,536.79 917.97,529.97C917.03,527.81 915.69,524.79 914.99,523.24C914.28,521.69 913.19,519.22 912.54,517.74C908.68,508.88 908.86,508.98 906.54,514.55C905.76,516.44 903.78,521.06 902.14,524.82C900.49,528.60 898.74,532.67 898.23,533.89C897.73,535.09 896.52,537.90 895.54,540.12C894.55,542.34 893.25,545.32 892.64,546.73C892.04,548.14 890.69,551.22 889.66,553.58C882.74,569.31 877.93,580.87 877.28,583.32C876.11,587.70 877.25,591.03 880.51,592.76C882.03,593.57 882.32,594.04 881.41,594.29C880.77,594.46 862.97,594.44 862.32,594.28ZM792.84,537.92C806.74,536.11 814.45,526.46 813.85,511.61C813.42,500.76 808.27,493.07 799.45,490.13C794.54,488.49 775.93,488.05 774.98,489.55C774.73,489.92 774.73,536.98 774.97,537.33C775.47,538.08 776.24,538.15 783.59,538.15C787.69,538.15 791.85,538.05 792.84,537.92Z" fill="currentColor" fill-rule="evenodd"/></symbol></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="spark" viewBox="0 0 24 24"><path class="star" d="M12 0C12.9 7.6 16.4 11.1 24 12 16.4 12.9 12.9 16.4 12 24 11.1 16.4 7.6 12.9 0 12 7.6 11.1 11.1 7.6 12 0Z"/></symbol></svg>
 
-<!-- ============ 1. PORTADA ============ -->
-<header class="hero" id="inicio">
-  <div class="wrap hero-in">
-    <p class="pill" style="--i:0"><i></i>Coming soon</p>
-    <svg class="iso" style="--i:1" viewBox="0 0 100 82.1" role="img" aria-label="Isotipo de VANITERA"><use href="#iso" width="100" height="82.1"/></svg>
-    <svg class="word" style="--i:2" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
-    <p class="sub" style="--i:3">Dermocosmética</p>
-    <h1 style="--i:4">Tu piel merece algo <em>extraordinario</em></h1>
-    <p class="lead" style="--i:5">Una nueva experiencia en dermocosmética está por llegar.</p>
-    <a class="btn" style="--i:6" href="#universo">Descubrir
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
-    <p class="slogan" style="--i:7">Ciencia que cuida. Belleza que trasciende.</p>
+<!-- Intro: logo + telón (una vez por sesión, se salta con un toque) -->
+<div id="intro" aria-hidden="true">
+  <div class="i-logo">
+    <svg class="i-iso" viewBox="0 0 100 82.1"><use href="#iso" width="100" height="82.1"/></svg>
+    <svg class="i-word" viewBox="0 0 100 13.51"><use href="#word" width="100" height="13.51"/></svg>
+    <p class="i-sub">Dermocosmética</p>
   </div>
+</div>
+
+<header class="top" id="top">
+  <a class="brand" href="#inicio" aria-label="VANITERA, ir al inicio">
+    <svg class="iso" viewBox="0 0 100 82.1" aria-hidden="true"><use href="#iso" width="100" height="82.1"/></svg>
+    <svg class="word" viewBox="0 0 100 13.51" aria-hidden="true"><use href="#word" width="100" height="13.51"/></svg>
+  </a>
+  <a class="top-ig" data-ig href="#" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg>
+  </a>
 </header>
 
-<main>
-<!-- ============ 2. CATEGORÍAS ============ -->
+<!-- ============ 1. PORTADA ============ -->
+<section class="hero" id="inicio" aria-labelledby="t-hero">
+  <div class="media" aria-hidden="true">
+    <img src="vanitera-v2/serum.jpg" width="900" height="2154" alt="" fetchpriority="high" decoding="async">
+    <i class="drop"></i><i class="ripple"></i><i class="ripple r2"></i>
+  </div>
+  <svg class="spark" viewBox="0 0 24 24" style="left:18%;top:16%;--s:12px;--d:.4s" aria-hidden="true"><use href="#spark"/></svg>
+  <svg class="spark" viewBox="0 0 24 24" style="left:82%;top:12%;--s:16px;--d:1.6s" aria-hidden="true"><use href="#spark"/></svg>
+  <svg class="spark" viewBox="0 0 24 24" style="left:72%;top:40%;--s:10px;--d:2.4s" aria-hidden="true"><use href="#spark"/></svg>
+  <svg class="spark" viewBox="0 0 24 24" style="left:30%;top:34%;--s:9px;--d:3s" aria-hidden="true"><use href="#spark"/></svg>
+  <i class="bub" style="--x:8%;--s:12px;--t:10s;--d:.5s" aria-hidden="true"></i>
+  <i class="bub" style="--x:22%;--s:7px;--t:8s;--d:3s" aria-hidden="true"></i>
+  <i class="bub" style="--x:40%;--s:16px;--t:12s;--d:1.5s" aria-hidden="true"></i>
+  <i class="bub" style="--x:58%;--s:9px;--t:9s;--d:5s" aria-hidden="true"></i>
+  <i class="bub" style="--x:74%;--s:13px;--t:11s;--d:2.2s" aria-hidden="true"></i>
+  <i class="bub" style="--x:90%;--s:8px;--t:8.5s;--d:4s" aria-hidden="true"></i>
+  <div class="hero-in">
+    <p class="pill h-el" style="--i:0"><i></i>Coming soon · Ecuador</p>
+    <h1 id="t-hero"><span class="ln"><span style="--i:0">Tu piel merece</span></span> <span class="ln"><span style="--i:1">algo</span></span> <span class="ln"><span style="--i:2"><em>extraordinario</em></span></span></h1>
+    <p class="lead h-el" style="--i:4">Una selección especializada de dermocosmética y skincare, muy pronto en Ecuador.</p>
+    <div class="actions h-el" style="--i:5">
+      <a class="btn" href="#universo">Ver lo que viene
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="link" data-ig href="#" target="_blank" rel="noopener noreferrer"><span data-ig-text>@vaniteraec</span></a>
+    </div>
+  </div>
+  <span class="cue h-el" style="--i:7" aria-hidden="true">Desliza</span>
+</section>
+
+<!-- Franja -->
+<div class="band" aria-hidden="true">
+  <div class="track">
+    <span>Ciencia que cuida <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Belleza que trasciende <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Envíos a todo Ecuador <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Dermocosmética y skincare <svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>
+    <span>Ciencia que cuida <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Belleza que trasciende <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Envíos a todo Ecuador <svg viewBox="0 0 24 24"><use href="#spark"/></svg> Dermocosmética y skincare <svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>
+  </div>
+</div>
+
+<main id="main">
+<!-- ============ 2. PROMESA ============ -->
+<section class="promise" aria-labelledby="t-promesa">
+  <div class="wrap">
+    <span class="eyebrow" data-reveal>Nuestra promesa</span>
+    <h2 class="big" id="t-promesa"><span class="fill">Elegimos cada fórmula pensando en tu piel: marcas especializadas, ingredientes con respaldo y una experiencia de compra <em>a tu medida.</em></span></h2>
+    <p class="sign" data-reveal><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#spark"/></svg>Ciencia que cuida. Belleza que trasciende.</p>
+  </div>
+</section>
+
+
+<!-- ============ 3. UNIVERSO ============ -->
 <section class="universe" id="universo" aria-labelledby="t-universo">
   <div class="wrap">
-    <div class="sec-head rise">
-      <span class="eyebrow">Lo que estamos preparando</span>
-      <h2 class="title" id="t-universo">Un universo de cuidado por descubrir</h2>
-      <p class="lead">Estamos armando una selección especializada de dermocosmética y skincare. Estas son las categorías que formarán parte de <span class="vn">VANITERA</span>.</p>
-    </div>
-    <ul class="cats">
-      <li class="cat rise" style="--d:0s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="29" r="9"/><circle cx="33" cy="19" r="5.5"/><circle cx="32" cy="35" r="3"/><path d="M14 26a5 5 0 0 1 4-3"/></svg>
-        <h3>Limpieza facial</h3><small>Próximamente</small>
-      </li>
-      <li class="cat rise" style="--d:.06s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6C24 6 12 20 12 29a12 12 0 0 0 24 0C36 20 24 6 24 6Z"/><path d="M18 30a6 6 0 0 0 5 5.5"/></svg>
-        <h3>Hidratación</h3><small>Próximamente</small>
-      </li>
-      <li class="cat rise" style="--d:.12s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 8a3 3 0 0 1 6 0v6h-6Z"/><path d="M18 14h12v4H18z"/><path d="M20 18v18a4 4 0 0 0 8 0V18"/><path d="M20 28h8"/></svg>
-        <h3>Sérums y tratamientos</h3><small>Próximamente</small>
-      </li>
-      <li class="cat rise" style="--d:.18s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7.5"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M36.7 11.3l-3.5 3.5M14.8 33.2l-3.5 3.5"/></svg>
-        <h3>Protección solar</h3><small>Próximamente</small>
-      </li>
-      <li class="cat rise" style="--d:.24s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 9C23.3 19 28 23.7 38 25 28 26.3 23.3 31 22 41 20.7 31 16 26.3 6 25 16 23.7 20.7 19 22 9Z"/><path d="M38 7v7M34.5 10.5h7"/></svg>
-        <h3>Cuidado antiedad</h3><small>Próximamente</small>
-      </li>
-      <li class="cat rise" style="--d:.3s">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38C8 22 18 10 38 9c2 19-8 29-28 29Z"/><path d="M10 38C18 30 26 22 35 12"/></svg>
-        <h3>Skincare coreano</h3><small>Próximamente</small>
-      </li>
-    </ul>
-    <p class="note rise">Catálogo en construcción.</p>
+    <span class="eyebrow" data-reveal>Lo que estamos preparando</span>
+    <h2 class="title" id="t-universo" data-reveal>Un universo de cuidado <em>por descubrir</em></h2>
+    <p class="lead" data-reveal>Estas son las categorías que formarán parte de <span class="vn">VANITERA</span>.</p>
   </div>
+  <ul class="stories" id="stories">
+    <li class="story" style="--i:0"><div class="bubble"><span><img src="vanitera-v2/14_Rutina.svg" alt="" width="40" height="40"></span></div><h3>Limpieza y rutina</h3><small>Muy pronto</small></li>
+    <li class="story" style="--i:1"><div class="bubble"><span><img src="vanitera-v2/02_Skincare.svg" alt="" width="40" height="40"></span></div><h3>Hidratación</h3><small>Muy pronto</small></li>
+    <li class="story" style="--i:2"><div class="bubble"><span><img src="vanitera-v2/06_Formulas.svg" alt="" width="40" height="40"></span></div><h3>Sérums y tratamientos</h3><small>Muy pronto</small></li>
+    <li class="story" style="--i:3"><div class="bubble"><span><img src="vanitera-v2/03_Proteccion.svg" alt="" width="40" height="40"></span></div><h3>Protección solar</h3><small>Muy pronto</small></li>
+    <li class="story" style="--i:4"><div class="bubble"><span><img src="vanitera-v2/04_Belleza.svg" alt="" width="40" height="40"></span></div><h3>Cuidado antiedad</h3><small>Muy pronto</small></li>
+    <li class="story" style="--i:5"><div class="bubble"><span><img src="vanitera-v2/13_Ingredientes.svg" alt="" width="40" height="40"></span></div><h3>Skincare coreano</h3><small>Muy pronto</small></li>
+  </ul>
+  <div class="wrap"><p class="building"><i aria-hidden="true"></i>Catálogo en construcción</p></div>
 </section>
 
-<!-- ============ 3. ÓRBITA DE MARCAS ============ -->
-<section class="spaces" id="espacios" aria-labelledby="t-espacios">
+<!-- ============ INVITACIÓN AL QUIZ ============ -->
+<section class="quizcall" aria-labelledby="t-quizcall">
   <div class="wrap">
-    <div class="sec-head rise">
-      <span class="eyebrow">Para marcas y laboratorios</span>
-      <h2 class="title" id="t-espacios">Las mejores marcas tienen un espacio en <span class="vn">VANITERA</span></h2>
-      <p class="lead" style="margin-inline:auto">Diez espacios giran alrededor de nuestro universo de dermocosmética y skincare. ¿Representas una marca o laboratorio? Toca un espacio y presenta tu propuesta.</p>
-    </div>
-  </div>
-
-  <div class="orbit rise" id="orbit" aria-label="Espacios disponibles para marcas">
-    <span class="o-halo" aria-hidden="true"></span>
-    <span class="o-track o-track--a" aria-hidden="true"></span>
-    <span class="o-track o-track--b" aria-hidden="true"></span>
-    <div class="o-ring o-ring--out"><div class="o-item" style="--k:0"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 01 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>01</small></a></div><div class="o-item" style="--k:1"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 02 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>02</small></a></div><div class="o-item" style="--k:2"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 03 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>03</small></a></div><div class="o-item" style="--k:3"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 04 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>04</small></a></div><div class="o-item" style="--k:4"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 05 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>05</small></a></div><div class="o-item" style="--k:5"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 06 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>06</small></a></div><div class="o-item" style="--k:6"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 07 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>07</small></a></div><div class="o-item" style="--k:7"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 08 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>08</small></a></div><div class="o-item" style="--k:8"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 09 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>09</small></a></div><div class="o-item" style="--k:9"><a class="o-in o-brand" href="#contacto" aria-label="Espacio 10 disponible para tu marca. Ir al formulario"><b>Tu marca</b><i>aquí</i><small>10</small></a></div></div>
-    <div class="o-ring o-ring--in"><div class="o-item o-item--s" style="--k:0"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="29" r="9"/><circle cx="33" cy="19" r="5.5"/><circle cx="32" cy="35" r="3"/></svg></span></div><div class="o-item o-item--s" style="--k:1"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6C24 6 12 20 12 29a12 12 0 0 0 24 0C36 20 24 6 24 6Z"/></svg></span></div><div class="o-item o-item--s" style="--k:2"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 8a3 3 0 0 1 6 0v6h-6Z"/><path d="M18 14h12v4H18z"/><path d="M20 18v18a4 4 0 0 0 8 0V18"/></svg></span></div><div class="o-item o-item--s" style="--k:3"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="7.5"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11.3 11.3l3.5 3.5M33.2 33.2l3.5 3.5M36.7 11.3l-3.5 3.5M14.8 33.2l-3.5 3.5"/></svg></span></div><div class="o-item o-item--s" style="--k:4"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 9C23.3 19 28 23.7 38 25 28 26.3 23.3 31 22 41 20.7 31 16 26.3 6 25 16 23.7 20.7 19 22 9Z"/></svg></span></div><div class="o-item o-item--s" style="--k:5"><span class="o-in o-cat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 38C8 22 18 10 38 9c2 19-8 29-28 29Z"/><path d="M10 38C18 30 26 22 35 12"/></svg></span></div></div>
-    <div class="o-core" aria-hidden="true">
-      <svg viewBox="0 0 100 82.1"><use href="#iso" width="100" height="82.1"/></svg>
-    </div>
-  </div>
-  <p class="hint rise" style="text-align:center">Mantén presionado para pausar</p>
-
-  <div class="marq rise" aria-hidden="true">
-    <div class="marq-row"><div class="marq-in"><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i><span>Tu marca aquí</span><i aria-hidden="true">✦</i></div></div>
-    <div class="marq-row marq-row--r"><div class="marq-in"><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i><span>Dermocosmética</span><i aria-hidden="true">✦</i><span>Skincare</span><i aria-hidden="true">✦</i><span>K-Beauty</span><i aria-hidden="true">✦</i></div></div>
-  </div>
-
-  <div class="wrap">
-    <div class="spaces-cta rise">
-      <a class="btn" href="#contacto">Quiero sumar mi marca
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-      </a>
+    <div class="qc">
+      <div class="qc-txt">
+        <small>VANITERA Beauty Quiz</small>
+        <h2 id="t-quizcall">¿Cuánto sabes de skincare?</h2>
+        <p>4 preguntas rápidas y participa por un 10% de descuento.</p>
+        <button class="btn btn--light" type="button" data-open-quiz>¡Quiero jugar!</button>
+      </div>
+      <img src="vanitera-v2/mascota/pensativa.png" width="440" height="431" alt="" loading="lazy">
     </div>
   </div>
 </section>
 
-<!-- ============ 4. CONTACTO PARA MARCAS Y LABORATORIOS ============ -->
+<!-- ============ 4. ESPACIOS PARA MARCAS ============ -->
+<section class="spaces on-dark" id="espacios" aria-labelledby="t-espacios">
+  <div class="wrap">
+    <span class="eyebrow" data-reveal>Para marcas y laboratorios</span>
+    <h2 class="title" id="t-espacios" data-reveal>Las mejores marcas tienen <em>un espacio</em> en <span class="vn">VANITERA</span></h2>
+    <p class="lead" data-reveal>¿Representas una marca o laboratorio de dermocosmética? Estas vitrinas esperan por ti. Nos interesa conocerte.</p>
+    <p class="rail-hint" data-reveal><b aria-hidden="true">👆</b>Toca una vitrina y hazla tuya</p>
+  </div>
+  <div class="rail" id="rail" tabindex="0" role="region" aria-label="Espacios disponibles para marcas">
+    <a class="local" href="#contacto" style="--i:0" aria-label="Espacio 01 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 01</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:1" aria-label="Espacio 02 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 02</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:2" aria-label="Espacio 03 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 03</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:3" aria-label="Espacio 04 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 04</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:4" aria-label="Espacio 05 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 05</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:5" aria-label="Espacio 06 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 06</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:6" aria-label="Espacio 07 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 07</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="local" href="#contacto" style="--i:7" aria-label="Espacio 08 disponible para una marca. Ir al formulario de contacto">
+      <span class="local-no">Espacio 08</span>
+      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
+      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+  </div>
+  <div class="wrap">
+    <div class="rail-ctl">
+      <button class="arrow" type="button" id="rail-prev" aria-label="Espacios anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <span class="bar" aria-hidden="true"><i id="rail-bar"></i></span>
+      <button class="arrow" type="button" id="rail-next" aria-label="Más espacios"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="pitch" data-reveal>
+      <div class="pitch-in">
+        <img class="pitch-pet" src="vanitera-v2/mascota/caja_vanitera.png" width="440" height="429" alt="" loading="lazy">
+        <span class="pitch-tag"><i></i>Espacios disponibles</span>
+        <h3>¿Tu marca merece estar <em>aquí</em>?</h3>
+        <p>Súmate a la nueva vitrina de dermocosmética que llega a todo Ecuador.</p>
+        <ul class="pitch-list">
+          <li>Tu marca frente a clientes de todo Ecuador</li>
+          <li>Una presentación cuidada, a la altura de tu marca</li>
+          <li>Trato directo y cercano con nuestro equipo</li>
+        </ul>
+        <a class="btn btn--glow" href="#contacto">Quiero sumar mi marca <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. CONTACTO ============ -->
 <section class="contact" id="contacto" aria-labelledby="t-contacto">
   <div class="wrap contact-grid">
-    <div class="contact-copy rise">
-      <span class="eyebrow">Contacto comercial</span>
-      <h2 class="title" id="t-contacto">Presenta tu propuesta</h2>
-      <p class="lead">Completa el formulario y se abrirá WhatsApp con tu mensaje listo para enviar al equipo de <span class="vn">VANITERA</span>.</p>
+    <div>
+      <span class="eyebrow" data-reveal>Contacto comercial</span>
+      <h2 class="title" id="t-contacto" data-reveal>Presenta tu <em>propuesta</em></h2>
+      <p class="lead" data-reveal>Completa el formulario y se abrirá WhatsApp con tu mensaje listo para enviar al equipo de <span class="vn">VANITERA</span>.</p>
     </div>
-
-    <div class="card rise" style="--d:.1s">
+    <div class="card">
       <form id="form" novalidate>
         <div class="field">
           <label for="f-marca">Marca o laboratorio</label>
-          <input id="f-marca" name="marca" type="text" autocomplete="organization" placeholder="Nombre de tu marca o laboratorio" required aria-describedby="e-marca">
+          <input id="f-marca" name="marca" type="text" autocomplete="organization" placeholder="Nombre de tu marca" required aria-describedby="e-marca">
           <p class="err" id="e-marca" hidden></p>
         </div>
         <div class="field">
@@ -735,74 +738,125 @@ body{min-height:100vh}
         </div>
         <div class="form-actions">
           <button class="btn" type="submit">Enviar propuesta
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </button>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <p class="privacy">Tus datos solo se usan para armar el mensaje de WhatsApp. Esta página no los guarda.</p>
         </div>
       </form>
-
       <div class="ready" id="ready" hidden aria-live="polite">
         <h3>Tu propuesta está lista</h3>
         <p>Se abrirá WhatsApp con tu mensaje. Solo falta que presiones enviar. Si no se abre, toca el botón.</p>
         <a class="btn btn--ghost" id="wa-go" href="#" target="_blank" rel="noopener noreferrer">Abrir WhatsApp
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </a>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <button type="button" class="link" data-open-wa>Ver el número para copiarlo</button>
       </div>
     </div>
   </div>
 </section>
+<!-- ============ SOBRE NOSOTROS ============ -->
+<section class="about" id="nosotros" aria-labelledby="t-nosotros">
+  <div class="wrap">
+    <span class="eyebrow" data-reveal>Sobre nosotros</span>
+    <h2 class="title" id="t-nosotros" data-reveal>Un proyecto ecuatoriano que <em>cuida tu piel</em></h2>
+    <div class="about-pet" aria-hidden="true">
+      <img id="about-pet" class="wave" src="vanitera-v2/mascota/saluda.png" width="351" height="440" alt="">
+    </div>
+    <p class="body" data-reveal>Somos un proyecto ecuatoriano dedicado a la comercialización online de productos <strong>dermocosméticos, dermatológicos, estéticos y de skincare</strong>.</p>
+    <p class="body" data-reveal>Buscamos acercarte marcas y productos seleccionados por su calidad e innovación, facilitando el acceso a soluciones para el cuidado de la piel, con precios competitivos, atención personalizada y asesoramiento para ayudarte a encontrar los productos más adecuados según tus necesidades.</p>
+    <p class="body" data-reveal>Ofrecemos una experiencia de compra práctica, segura y con <strong>envíos a todo Ecuador</strong>.</p>
+    <ul class="perks" id="perks">
+      <li class="perk" style="--i:0"><span><img src="vanitera-v2/01_Marcas.svg" alt=""></span>Marcas seleccionadas</li>
+      <li class="perk" style="--i:1"><span><img src="vanitera-v2/07_Promociones.svg" alt=""></span>Precios competitivos</li>
+      <li class="perk" style="--i:2"><span><img src="vanitera-v2/09_Contacto.svg" alt=""></span>Asesoría personalizada</li>
+      <li class="perk" style="--i:3"><span><img src="vanitera-v2/05_Envios.svg" alt=""></span>Envíos a todo Ecuador</li>
+    </ul>
+  </div>
+</section>
 </main>
 
-<!-- ============ 5. CIERRE ============ -->
-<footer class="close on-dark" id="cierre">
+<!-- ============ 6. CIERRE ============ -->
+<footer class="close" id="cierre">
   <div class="wrap">
-    <p class="pill rise"><i></i>Próxima apertura</p>
-    <h2 class="rise">Muy pronto, tu nueva forma de descubrir la dermocosmética</h2>
-    <svg class="iso rise" viewBox="0 0 100 82.1" role="img" aria-label="Isotipo de VANITERA"><use href="#iso" width="100" height="82.1"/></svg>
-    <svg class="word rise" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
-    <p class="slogan rise">Ciencia que cuida. Belleza que trasciende.</p>
-    <ul class="contacts rise">
+    <p class="pill" data-reveal style="display:inline-flex"><i></i>Próxima apertura</p>
+    <h2 data-reveal>Muy pronto, tu nueva forma de descubrir la dermocosmética</h2>
+    <svg class="iso" viewBox="0 0 100 82.1" role="img" aria-label="Isotipo de VANITERA"><use href="#iso" width="100" height="82.1"/></svg>
+    <svg class="word" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
+    <p class="slogan">Ciencia que cuida. Belleza que trasciende.</p>
+    <ul class="contacts">
       <li><a data-ig href="#" target="_blank" rel="noopener noreferrer">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg>
-        <span data-ig-text></span></a></li>
+        <span data-ig-text>@vaniteraec</span></a></li>
       <li><button type="button" data-open-wa aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg>
         <span>WhatsApp</span></button></li>
-      <li>
-        <svg viewBox="0 0 64 64" aria-hidden="true" style="stroke-width:3"><path d="M12 40V18h25v22M12 40h25M37 25h10l8 8v7H37"/><circle cx="22" cy="44.4" r="4.4"/><circle cx="46" cy="44.4" r="4.4"/></svg>
-        <span>Envíos a todo Ecuador</span></li>
+      <li><span><svg viewBox="0 0 64 64" aria-hidden="true" style="stroke-width:3"><path d="M12 40V18h25v22M12 40h25M37 25h10l8 8v7H37"/><circle cx="22" cy="44.4" r="4.4"/><circle cx="46" cy="44.4" r="4.4"/></svg>
+        Envíos a todo Ecuador</span></li>
     </ul>
     <p class="legal">© 2026 <span class="vn">VANITERA</span> · Dermocosmética y skincare · Ecuador</p>
   </div>
 </footer>
 
-
-<!-- Destellos y controles flotantes -->
-<canvas id="sparks" aria-hidden="true"></canvas>
-<button class="fab" id="snow-btn" type="button" aria-pressed="true" aria-label="Destellos de temporada: activados">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9 5l3 2 3-2M9 19l3-2 3 2"/></svg>
-</button>
-<button class="fab" id="music" type="button" aria-pressed="false" aria-label="Activar música de temporada">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
-</button>
-<button class="fab fab-wa" type="button" data-open-wa aria-haspopup="dialog" aria-label="Escribir por WhatsApp">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg>
+<!-- Botón del regalo + VANITERA BEAUTY QUIZ (todo se calcula en el navegador, sin guardar datos) -->
+<button class="gift" type="button" id="gift" data-open-quiz aria-haspopup="dialog">
+  <img src="vanitera-v2/mascota/caja.png" width="281" height="327" alt="" aria-hidden="true">¡Un regalo te espera!
 </button>
 
-<!-- Pop-up de lanzamiento -->
-<div class="pop" id="pop" hidden role="dialog" aria-labelledby="pop-t">
-  <div class="pop-card">
-    <button class="x" type="button" data-pop-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <span class="tag">Próxima apertura</span>
-    <h3 id="pop-t">Sé de los primeros en conocer <span class="vn">VANITERA</span></h3>
-    <p>Escríbenos y te avisamos apenas abramos. Dermocosmética y skincare con envíos a todo Ecuador.</p>
-    <a class="btn" id="pop-go" href="#" target="_blank" rel="noopener noreferrer">Avísenme cuando abran
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
-    <a class="link" href="#contacto" data-pop-close>Soy una marca o laboratorio</a>
+<div class="qz" id="quiz" hidden role="dialog" aria-modal="true" aria-labelledby="qz-title">
+  <div class="qz-back" data-qz-close></div>
+  <div class="qz-card" id="qz-card">
+    <button class="snd" type="button" id="qz-snd" aria-pressed="true" aria-label="Sonido">
+      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="x" type="button" data-qz-close aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+    <!-- 1. Invitación -->
+    <div class="qz-screen" id="qz-intro">
+      <span class="qz-kick" id="qz-title">VANITERA Beauty Quiz</span>
+      <div class="pet"><p class="say pop">¡Hola! Tengo un regalo para ti 💗</p><img class="idle" src="vanitera-v2/mascota/regalo.png" width="362" height="440" alt="Mascota de VANITERA con un regalo"></div>
+      <h3>¿Cuánto sabes sobre skincare?</h3>
+      <p>¡Demuéstralo y participa por un 10% de descuento!</p>
+      <button class="btn" type="button" id="qz-start">¡Quiero jugar!</button>
+      <button class="link" type="button" data-qz-close>Ahora no</button>
+    </div>
+
+    <!-- 2. Juego -->
+    <div class="qz-screen" id="qz-game" hidden>
+      <div class="qz-top"><div class="steps" id="qz-steps" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="pts" id="qz-pts" aria-live="polite">0 pts</span></div>
+      <div class="pet sm"><p class="say" id="qz-say" aria-live="polite"></p><img id="qz-pet" src="vanitera-v2/mascota/pensativa.png" width="440" height="431" alt="Mascota de VANITERA"></div>
+      <span class="qn" id="qz-n"></span>
+      <h3 id="qz-q"></h3>
+      <div class="opts" id="qz-opts"></div>
+      <p class="fact" id="qz-fact" aria-live="polite"></p>
+      <button class="btn" type="button" id="qz-next" hidden>Siguiente</button>
+    </div>
+
+    <!-- 3. Resultado -->
+    <div class="qz-screen" id="qz-end" hidden>
+      <p class="won">¡LO LOGRASTE! 💗</p>
+      <div class="pet sm"><p class="say" id="qz-say2"></p><img id="qz-pet2" src="vanitera-v2/mascota/brazos.png" width="401" height="440" alt="Mascota de VANITERA celebrando"></div>
+      <div class="score" id="qz-score"><span><b id="qz-num">0</b><small>puntos</small></span></div>
+      <p><strong id="qz-ok"></strong></p>
+      <p id="qz-msg"></p>
+      <p>Has completado el VANITERA BEAUTY QUIZ. ¡Gracias por jugar con nosotros!</p>
+      <hr>
+      <h3>¿Quieres participar por un 10% de descuento en tu primera compra?</h3>
+      <p>Haz una captura de pantalla de tu resultado y envíanosla por WhatsApp para participar en nuestra dinámica.</p>
+      <a class="btn" id="qz-wa" href="https://wa.me/593978902329" target="_blank" rel="noopener noreferrer">Enviar mi resultado por WhatsApp</a>
+      <p class="tiny">¡No importa tu puntuación! Todos los participantes pueden participar por el beneficio, independientemente de sus respuestas.</p>
+      <button class="link again" type="button" id="qz-again">Jugar otra vez</button>
+    </div>
   </div>
 </div>
+<canvas id="confetti" hidden aria-hidden="true"></canvas>
+
+<div class="peek pos-br" id="peek" aria-live="polite">
+  <button class="say" type="button" id="peek-say">¡Hola! ¿Tienes dudas? Escríbenos por WhatsApp 💬</button>
+  <img id="peek-pet" src="vanitera-v2/mascota/asoma.png" width="440" height="347" alt="Mascota de VANITERA saludando">
+  <button class="px" type="button" id="peek-x" aria-label="Ocultar mensaje"><span aria-hidden="true">×</span></button>
+</div>
+<button class="fab" type="button" id="fab" data-open-wa aria-haspopup="dialog" aria-label="Escríbenos por WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg>
+</button>
 
 <!-- Ventana de contacto por WhatsApp -->
 <div class="modal" id="wa-modal" hidden role="dialog" aria-modal="true" aria-labelledby="wa-title">
@@ -824,6 +878,51 @@ body{min-height:100vh}
 <script>
 (function () {
   'use strict';
+  var doc = document.documentElement;
+
+  /* ---------------- Intro: telón con el logo ---------------- */
+  function start() { doc.classList.add('go'); }
+  if (doc.classList.contains('intro')) {
+    var intro = document.getElementById('intro'), done = false;
+    var leave = function () {
+      if (done) return; done = true;
+      doc.classList.add('intro-out');
+      setTimeout(start, 250);
+      setTimeout(function () { doc.classList.remove('intro', 'intro-out'); }, 1000);
+      try { sessionStorage.setItem('vt-intro', '1'); } catch (e) {}
+    };
+    intro.addEventListener('click', leave);
+    window.addEventListener('keydown', leave, { once: true });
+    setTimeout(leave, 2300);
+  } else {
+    requestAnimationFrame(start);
+  }
+
+  /* ---------------- Cabecera sólida + botón flotante al salir de la portada ---------------- */
+  var top = document.getElementById('top'), fab = document.getElementById('fab');
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) {
+      var out = !e[0].isIntersecting;
+      top.classList.toggle('solid', out); fab.classList.toggle('show', out);
+    }, { rootMargin: '-72px 0px 0px 0px', threshold: 0 }).observe(document.querySelector('.hero-in .actions'));
+
+    /* Títulos y burbujas que aparecen una vez */
+    var rv = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); rv.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+    [].forEach.call(document.querySelectorAll('[data-reveal], #stories'), function (el) { rv.observe(el); });
+
+    /* Bucles en pausa fuera de pantalla */
+    var loops = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { e.target.classList.toggle('paused', !e.isIntersecting); });
+    });
+    [].forEach.call(document.querySelectorAll('.hero, .band, .universe, .spaces, .close'), function (el) { loops.observe(el); });
+  } else {
+    top.classList.add('solid'); fab.classList.add('show');
+    [].forEach.call(document.querySelectorAll('[data-reveal], #stories'), function (el) { el.classList.add('in'); });
+  }
+
+
 
   /* =====================================================================
      CONFIGURACIÓN: cambia tus datos SOLO aquí
@@ -839,9 +938,7 @@ body{min-height:100vh}
   };
   /* ===================================================================== */
 
-  var doc = document.documentElement;
-  doc.classList.add('js');
-
+    
   /* Enlaces y textos que dependen de la configuración */
   var waBase = 'https://wa.me/' + CONFIG.whatsapp;
   [].forEach.call(document.querySelectorAll('[data-wa]'), function (a) { a.href = waBase; });
@@ -849,16 +946,22 @@ body{min-height:100vh}
   [].forEach.call(document.querySelectorAll('[data-ig]'), function (a) { a.href = 'https://instagram.com/' + CONFIG.instagram; });
   [].forEach.call(document.querySelectorAll('[data-ig-text]'), function (el) { el.textContent = '@' + CONFIG.instagram; });
 
-  /* Revelado suave al hacer scroll (solo movimiento, el contenido siempre es visible) */
-  var items = document.querySelectorAll('.rise');
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    [].forEach.call(items, function (el) { io.observe(el); });
-  } else {
-    [].forEach.call(items, function (el) { el.classList.add('in'); });
+  /* ---------------- Carrusel de espacios ---------------- */
+  var rail = document.getElementById('rail');
+  var bar = document.getElementById('rail-bar');
+  function step() { var c = rail.querySelector('.local'); return c ? c.getBoundingClientRect().width + 14 : 260; }
+  function progress() {
+    var max = rail.scrollWidth - rail.clientWidth;
+    var p = max > 0 ? rail.scrollLeft / max : 0;
+    var w = Math.max(rail.clientWidth / rail.scrollWidth, .12);
+    bar.style.width = (w * 100) + '%';
+    bar.style.transform = 'translateX(' + (p * (1 / w - 1) * 100) + '%)';
   }
+  document.getElementById('rail-prev').addEventListener('click', function () { rail.scrollBy({ left: -step() * 2, behavior: 'smooth' }); });
+  document.getElementById('rail-next').addEventListener('click', function () { rail.scrollBy({ left: step() * 2, behavior: 'smooth' }); });
+  rail.addEventListener('scroll', progress, { passive: true });
+  window.addEventListener('resize', progress);
+  progress();
 
   /* ---------------- Ventana de WhatsApp (número visible solo aquí) ---------------- */
   var modal = document.getElementById('wa-modal');
@@ -969,134 +1072,266 @@ body{min-height:100vh}
     try { go.click(); } catch (e) { /* si el navegador lo bloquea, queda el botón visible */ }
   });
 
-  /* ============================ v5: movimiento ============================ */
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Parallax suave de los orbes con el dedo o el cursor */
-  var hero = document.querySelector('.hero-in');
-  var ptick = false;
-  function parallax(x, y) {
-    if (ptick || reduce) return; ptick = true;
-    requestAnimationFrame(function () {
-      var w = window.innerWidth, h = window.innerHeight;
-      hero.style.setProperty('--px', ((x / w - .5) * 36).toFixed(1) + 'px');
-      hero.style.setProperty('--py', ((y / h - .5) * 36).toFixed(1) + 'px');
-      ptick = false;
-    });
-  }
-  window.addEventListener('pointermove', function (e) { parallax(e.clientX, e.clientY); }, { passive: true });
+  /* =====================================================================
+     VANITERA BEAUTY QUIZ: 4 preguntas al azar, todo local, sin guardar datos
+     ===================================================================== */
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NS = 'http://www.w3.org/2000/svg';
+  var COLORS = ['#172D4D', '#EBCFD2', '#D6B99B', '#E8A4AB', '#F8F1EC'];
+  var PET = 'vanitera-v2/mascota/';
 
-  /* Destellos champagne que caen (se pueden apagar con el botón) */
-  var cv = document.getElementById('sparks');
-  var ctx = cv.getContext ? cv.getContext('2d') : null;
-  var snowBtn = document.getElementById('snow-btn');
-  var snowOn = !reduce;
-  var parts = [], W = 0, H = 0, raf = 0, running = false, dpr = 1;
-  function sizeCanvas() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  function spawn(first) {
-    return {
-      x: Math.random() * W, y: first ? Math.random() * H : -10,
-      r: Math.random() * 2.2 + .8, vy: Math.random() * .6 + .35, vx: (Math.random() - .5) * .3,
-      ph: Math.random() * 6.28, tw: Math.random() * .03 + .01, star: Math.random() < .35
-    };
-  }
-  function drawStar(x, y, r, a) {
-    ctx.globalAlpha = a; ctx.beginPath();
-    ctx.moveTo(x, y - r * 2.6); ctx.quadraticCurveTo(x, y, x + r * 2.6, y);
-    ctx.quadraticCurveTo(x, y, x, y + r * 2.6); ctx.quadraticCurveTo(x, y, x - r * 2.6, y);
-    ctx.quadraticCurveTo(x, y, x, y - r * 2.6); ctx.fill();
-  }
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    for (var i = 0; i < parts.length; i++) {
-      var p = parts[i];
-      p.y += p.vy; p.ph += p.tw; p.x += p.vx + Math.sin(p.ph) * .25;
-      var a = .35 + Math.abs(Math.sin(p.ph * 3)) * .55;
-      ctx.fillStyle = p.star ? '#D6B99B' : 'rgba(255,255,255,.95)';
-      if (p.star) { drawStar(p.x, p.y, p.r, a); }
-      else { ctx.globalAlpha = a * .8; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
-      if (p.y > H + 12) parts[i] = spawn(false);
-    }
-    ctx.globalAlpha = 1;
-    raf = requestAnimationFrame(frame);
-  }
-  function startSparks() {
-    if (!ctx || running) return; running = true; sizeCanvas();
-    var n = W < 760 ? 26 : 50; parts = []; for (var i = 0; i < n; i++) parts.push(spawn(true));
-    raf = requestAnimationFrame(frame);
-  }
-  function stopSparks() { running = false; cancelAnimationFrame(raf); if (ctx) ctx.clearRect(0, 0, W, H); }
-  snowBtn.addEventListener('click', function () {
-    snowOn = !snowOn; snowBtn.setAttribute('aria-pressed', snowOn);
-    snowBtn.setAttribute('aria-label', 'Destellos de temporada: ' + (snowOn ? 'activados' : 'desactivados'));
-    snowOn ? startSparks() : stopSparks();
-  });
-  window.addEventListener('resize', function () { if (running) sizeCanvas(); });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { cancelAnimationFrame(raf); } else if (running) { raf = requestAnimationFrame(frame); }
-  });
-  if (snowOn) startSparks(); else { snowBtn.setAttribute('aria-pressed', 'false'); }
-
-  /* Música de temporada: cajita musical con Web Audio, sin archivos externos.
-     Melodía de dominio público ("Jingle Bells", 1857). Empieza apagada: el navegador exige un toque. */
-  var musicBtn = document.getElementById('music');
-  var AC = window.AudioContext || window.webkitAudioContext;
-  var actx = null, master = null, timer = 0, playing = false, noteIdx = 0;
-  var N = { C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880, B5: 987.77, C6: 1046.5 };
-  /* [nota, duración en pulsos] */
-  var song = [
-    ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
-    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
-    ['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
-    ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4]
+  /* Primera opción = correcta (se barajan al mostrarse) */
+  var BANK = [
+    { q: '¿Cada cuánto conviene reaplicar el protector solar si estás al aire libre?', a: ['Cada 2 horas', 'Una vez al día', 'Solo si hace calor'], f: 'Y también después de nadar o sudar.' },
+    { q: '¿Se necesita protector solar en un día nublado?', a: ['Sí, los rayos UV atraviesan las nubes', 'No, sin sol no hace falta', 'Solo en la playa'], f: 'Gran parte de los rayos UV pasa a través de las nubes.' },
+    { q: '¿Qué significa SPF en un protector solar?', a: ['Factor de protección solar', 'Sérum para piel fina', 'Sistema de pH facial'], f: 'SPF viene del inglés Sun Protection Factor.' },
+    { q: 'Además del rostro, ¿qué zonas se olvidan y también necesitan protector?', a: ['Cuello, orejas y manos', 'Ninguna otra', 'Solo el cuero cabelludo'], f: 'El cuello y las manos también muestran el paso del tiempo.' },
+    { q: '¿Qué ingrediente es famoso por atraer y retener agua en la piel?', a: ['Ácido hialurónico', 'Alcohol', 'Bicarbonato'], f: 'Es un gran aliado para una piel hidratada y jugosa.' },
+    { q: '¿Por qué es conocida la vitamina C en skincare?', a: ['Aporta luminosidad y es antioxidante', 'Elimina el vello', 'Reemplaza al protector solar'], f: 'Se suele usar de día, siempre junto al protector solar.' },
+    { q: 'La niacinamida es una forma de...', a: ['Vitamina B3', 'Vitamina D', 'Arcilla verde'], f: 'Ayuda a equilibrar la piel y suele ser bien tolerada.' },
+    { q: '¿Qué hace el retinol en la piel?', a: ['Ayuda a renovarla y suavizar líneas finas', 'Bloquea el sol', 'Borra manchas al instante'], f: 'Se usa de noche y pide protector solar al día siguiente.' },
+    { q: 'La centella asiática (cica) es conocida por...', a: ['Calmar la piel', 'Broncear', 'Dar color a las mejillas'], f: 'Es una estrella del cuidado de pieles sensibles.' },
+    { q: 'En una rutina facial básica, ¿qué paso va primero?', a: ['Limpieza', 'Protector solar', 'Maquillaje'], f: 'Una piel limpia aprovecha mejor todo lo que viene después.' },
+    { q: '¿Qué paso va al final de la rutina de la mañana?', a: ['Protector solar', 'Limpiador', 'Exfoliante'], f: 'El protector siempre es el último paso del día.' },
+    { q: '¿La piel grasa también necesita hidratación?', a: ['Sí, toda piel necesita hidratación', 'No, la empeora', 'Solo en invierno'], f: 'Basta con texturas ligeras, como geles.' },
+    { q: 'En general, ¿cuántas veces por semana se recomienda exfoliar?', a: ['De 1 a 3 veces', 'Dos veces al día', 'Nunca'], f: 'Exfoliar de más puede irritar la piel.' },
+    { q: '¿Qué es el famoso "doble limpieza" del K-Beauty?', a: ['Limpiar primero con aceite y luego con un limpiador suave', 'Lavarse la cara dos veces con jabón', 'Usar dos mascarillas seguidas'], f: 'El aceite retira maquillaje y protector; el segundo paso limpia la piel.' },
+    { q: '¿Qué es una "sheet mask"?', a: ['Una mascarilla de tela empapada en sérum', 'Una crema para dormir', 'Un protector solar en barra'], f: 'Un clásico coreano para un extra de hidratación.' },
+    { q: '¿De dónde viene la mucina, ingrediente estrella del K-Beauty?', a: ['Del caracol', 'Del carbón', 'Del café'], f: 'Se usa por su efecto hidratante y reparador.' }
   ];
-  var beat = .34;
-  function bell(freq, when, dur) {
-    var o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain();
-    o.type = 'sine'; o.frequency.value = freq; o2.type = 'sine'; o2.frequency.value = freq * 2.005;
-    var g2 = actx.createGain(); g2.gain.value = .25;
-    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(.5, when + .01);
-    g.gain.exponentialRampToValueAtTime(.0008, when + Math.max(dur, .5) + .9);
-    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
-    o.start(when); o2.start(when); o.stop(when + dur + 1.2); o2.stop(when + dur + 1.2);
+  var CHEER = ['¡Muy bien! ✨', '¡Excelente!', '¡Lo estás haciendo genial!'];
+  var THINK = ['Mmm… ¿cuál será? 🤔', '¡Tú puedes!', 'Piensa bien… ✨'];
+  var YAY = ['brazos', 'festeja', 'corazon', 'feliz', 'guino', 'mejillas'];
+  var OH = ['triste', 'sorpresa', 'asoma'];
+
+  var quiz = document.getElementById('quiz'), card = document.getElementById('qz-card');
+  var scr = { intro: document.getElementById('qz-intro'), game: document.getElementById('qz-game'), end: document.getElementById('qz-end') };
+  var $ = function (id) { return document.getElementById(id); };
+  var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+  function shuffle(arr) { var a = arr.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  var game = null, qzLast = null, preloaded = false;
+
+  /* Sonidos breves generados en el navegador (sin archivos) */
+  var actx = null, sound = true;
+  function tone(freqs, type, dur, gap) {
+    if (!sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') actx.resume();
+      var t0 = actx.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = actx.createOscillator(), g = actx.createGain(), s = t0 + i * gap;
+        o.type = type; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.16, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+        o.connect(g); g.connect(actx.destination); o.start(s); o.stop(s + dur + 0.05);
+      });
+    } catch (e) { /* sin audio: el juego sigue igual */ }
   }
-  function playSong() {
-    var t = actx.currentTime + .08, total = 0;
-    song.forEach(function (n) { bell(N[n[0]], t + total * beat, n[1] * beat); total += n[1]; });
-    timer = setTimeout(function () { if (playing) playSong(); }, (total * beat + 1.6) * 1000);
-  }
-  musicBtn.addEventListener('click', function () {
-    if (!AC) return;
-    if (!playing) {
-      if (!actx) { actx = new AC(); master = actx.createGain(); master.gain.value = .22; master.connect(actx.destination); }
-      if (actx.resume) actx.resume();
-      playing = true; playSong();
-    } else {
-      playing = false; clearTimeout(timer);
-      if (master) { master.gain.cancelScheduledValues(actx.currentTime); master.gain.setValueAtTime(0, actx.currentTime); setTimeout(function () { master.gain.value = .22; actx.suspend && actx.suspend(); }, 50); }
+  $('qz-snd').addEventListener('click', function () { sound = !sound; this.setAttribute('aria-pressed', String(sound)); });
+
+  /* Destellos de estrellas */
+  function burst(host, x, y, n, fixed) {
+    if (reduce) return;
+    for (var i = 0; i < n; i++) {
+      var s = document.createElementNS(NS, 'svg'), a = Math.PI * 2 * i / n + Math.random() * 0.6, r = 26 + Math.random() * 34;
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', fixed ? 'sp tap' : 'sp'); s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = '<use href="#spark"/>';
+      s.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--dx:' + (Math.cos(a) * r).toFixed(1) + 'px;--dy:' + (Math.sin(a) * r).toFixed(1) + 'px;color:' + COLORS[(i % 3) + (fixed ? 1 : 0)];
+      host.appendChild(s);
+      setTimeout(function (el) { el.remove(); }, 800, s);
     }
-    musicBtn.setAttribute('aria-pressed', playing);
-    musicBtn.setAttribute('aria-label', playing ? 'Apagar música de temporada' : 'Activar música de temporada');
-  });
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden && playing) musicBtn.click();
+  }
+  function burstAt(el, n) { var r = el.getBoundingClientRect(), c = card.getBoundingClientRect(); burst(card, r.left - c.left + r.width / 2, r.top - c.top + card.scrollTop + r.height / 2, n, false); }
+  /* Un toque en cualquier parte de la página deja una chispa */
+  if (!reduce) {
+    var lastTap = 0;
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('input,textarea,#quiz') || e.timeStamp - lastTap < 150) return;
+      lastTap = e.timeStamp; burst(document.body, e.clientX, e.clientY, 6, true);
+    }, { passive: true });
+  }
+
+  /* Confeti con los colores de VANITERA */
+  var cv = $('confetti'), cx = cv.getContext && cv.getContext('2d');
+  function confetti() {
+    if (reduce || !cx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, parts = [], t0 = performance.now();
+    cv.hidden = false; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function add(n, x) { for (var i = 0; i < n; i++) parts.push({ x: x, y: H * 0.32, vx: (Math.random() - 0.5) * 10, vy: -Math.random() * 11 - 4, r: 4 + Math.random() * 5, c: pick(COLORS.slice(0, 4)), a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, star: Math.random() < 0.3 }); }
+    add(90, W * 0.3); add(90, W * 0.7);
+    setTimeout(function () { add(70, W * 0.5); }, 450);
+    (function frame(now) {
+      cx.clearRect(0, 0, W, H);
+      parts.forEach(function (p) {
+        p.vy += 0.26; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.fillStyle = p.c;
+        if (p.star) { cx.beginPath(); for (var k = 0; k < 8; k++) { var rr = k % 2 ? p.r * 0.4 : p.r * 1.3, an = k * Math.PI / 4; cx.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } cx.fill(); }
+        else cx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+        cx.restore();
+      });
+      if (now - t0 < 3600) requestAnimationFrame(frame); else { cx.clearRect(0, 0, W, H); cv.hidden = true; }
+    })(t0);
+  }
+
+  function petSay(img, sayEl, name, cls, text) {
+    img.src = PET + name + '.png';
+    img.className = ''; void img.offsetWidth; img.className = cls;
+    sayEl.textContent = text; sayEl.classList.remove('pop'); void sayEl.offsetWidth; sayEl.classList.add('pop');
+  }
+  function show(name) { Object.keys(scr).forEach(function (k) { scr[k].hidden = k !== name; }); card.scrollTop = 0; }
+
+  function openQuiz() {
+    if (!preloaded) { preloaded = true; YAY.concat(OH, ['pensativa', 'piensa2', 'serum']).forEach(function (n) { new Image().src = PET + n + '.png'; }); }
+    qzLast = document.activeElement; quiz.hidden = false; document.body.style.overflow = 'hidden';
+    show('intro'); tone([660, 990], 'sine', 0.18, 0.06);
+    $('qz-start').focus();
+  }
+  function closeQuiz() {
+    quiz.hidden = true; document.body.style.overflow = '';
+    if (qzLast && qzLast.focus) qzLast.focus();
+  }
+  [].forEach.call(document.querySelectorAll('[data-open-quiz]'), function (b) { b.addEventListener('click', openQuiz); });
+  [].forEach.call(quiz.querySelectorAll('[data-qz-close]'), function (b) { b.addEventListener('click', closeQuiz); });
+  document.addEventListener('keydown', function (e) {
+    if (quiz.hidden) return;
+    if (e.key === 'Escape') { closeQuiz(); return; }
+    if (e.key === 'Tab') {
+      var f = [].filter.call(card.querySelectorAll('a[href],button:not([disabled])'), function (el) { return el.offsetParent !== null; });
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
 
-  /* Pop-up de lanzamiento: una vez por visita, a los 9 segundos */
-  var pop = document.getElementById('pop');
-  var popGo = document.getElementById('pop-go');
-  popGo.href = waBase + '?text=' + encodeURIComponent('Hola, equipo VANITERA. Quiero que me avisen cuando abran la tienda.');
-  function closePop() { pop.hidden = true; try { sessionStorage.setItem('vn_pop', '1'); } catch (e) {} }
-  [].forEach.call(pop.querySelectorAll('[data-pop-close]'), function (b) { b.addEventListener('click', closePop); });
-  popGo.addEventListener('click', function () { setTimeout(closePop, 300); });
-  var seen = false; try { seen = sessionStorage.getItem('vn_pop') === '1'; } catch (e) {}
-  if (!seen) setTimeout(function () { if (modal.hidden) pop.hidden = false; }, 9000);
+  function startQuiz() {
+    game = { qs: shuffle(BANK).slice(0, 4), i: 0, pts: 0, ok: 0 };
+    [].forEach.call($('qz-steps').children, function (s) { s.className = ''; });
+    $('qz-pts').textContent = '0 pts';
+    show('game'); tone([523, 784], 'sine', 0.2, 0.08); ask();
+  }
+  function ask() {
+    var q = game.qs[game.i], box = $('qz-opts');
+    game.lock = false;
+    $('qz-steps').children[game.i].className = 'now';
+    petSay($('qz-pet'), $('qz-say'), game.i % 2 ? 'piensa2' : 'pensativa', 'in', game.i === 0 ? '¡Vamos! Primera pregunta ✨' : pick(THINK));
+    $('qz-n').textContent = 'Pregunta ' + (game.i + 1) + ' de 4';
+    $('qz-q').textContent = q.q;
+    $('qz-fact').textContent = ''; $('qz-next').hidden = true;
+    box.classList.remove('in'); box.innerHTML = '';
+    shuffle(q.a.map(function (t, k) { return { t: t, ok: k === 0 }; })).forEach(function (o, k) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt'; b.style.setProperty('--i', k);
+      b.innerHTML = '<b aria-hidden="true">' + 'ABC'[k] + '</b><span></span>';
+      b.lastChild.textContent = o.t;
+      if (o.ok) b.dataset.ok = '1';
+      b.addEventListener('click', function () { answer(b); });
+      box.appendChild(b);
+    });
+    void box.offsetWidth; box.classList.add('in');
+  }
+  function answer(btn) {
+    if (game.lock) return; game.lock = true;
+    var q = game.qs[game.i], good = btn.dataset.ok === '1', all = $('qz-opts').children, step = $('qz-steps').children[game.i];
+    [].forEach.call(all, function (b) { b.disabled = true; if (b !== btn) b.classList.add(b.dataset.ok ? 'ok' : 'dim'); });
+    if (good) {
+      game.pts += 25; game.ok++;
+      btn.classList.add('ok'); step.className = 'ok';
+      var plus = document.createElement('span'); plus.className = 'plus'; plus.textContent = '+25'; plus.setAttribute('aria-hidden', 'true'); btn.appendChild(plus);
+      var pts = $('qz-pts'); pts.textContent = game.pts + ' pts'; pts.classList.remove('bump'); void pts.offsetWidth; pts.classList.add('bump');
+      burstAt(btn, 12); tone([880, 1175, 1568], 'sine', 0.28, 0.07);
+      petSay($('qz-pet'), $('qz-say'), pick(YAY), 'yay', game.ok === 3 ? '¡Eres una beauty expert! 💗' : pick(CHEER));
+    } else {
+      btn.classList.add('ko'); step.className = 'ko';
+      tone([330, 247], 'triangle', 0.3, 0.12);
+      petSay($('qz-pet'), $('qz-say'), pick(OH), 'oh', '¡Casi! ¡Vamos por la siguiente!');
+    }
+    $('qz-fact').textContent = '💡 ' + q.f;
+    var nx = $('qz-next'); nx.textContent = game.i < 3 ? 'Siguiente' : 'Ver mi resultado'; nx.hidden = false; nx.focus({ preventScroll: true });
+  }
+  $('qz-next').addEventListener('click', function () { game.i++; if (game.i < 4) { ask(); card.scrollTop = 0; } else finish(); });
+
+  function finish() {
+    var ok = game.ok, pts = game.pts;
+    show('end');
+    var msg = ok === 4 ? '¡Eres una beauty expert! Tu piel está en las mejores manos.'
+      : ok === 3 ? '¡Excelente! Sabes mucho de skincare.'
+      : ok === 2 ? '¡Lo estás haciendo genial! Vas por muy buen camino.'
+      : '¡Gracias por jugar! Cada día se aprende algo nuevo para cuidar tu piel.';
+    petSay($('qz-pet2'), $('qz-say2'), ok >= 3 ? 'serum' : 'brazos', 'yay', ok >= 3 ? '¡Eres una beauty expert! ✨' : '¡Lo lograste! 💗');
+    $('qz-ok').textContent = ok + ' de 4 respuestas correctas';
+    $('qz-msg').textContent = msg;
+    $('qz-wa').href = waBase + '?text=' + encodeURIComponent('¡Hola, VANITERA! Jugué el VANITERA BEAUTY QUIZ y obtuve ' + pts + ' puntos (' + ok + ' de 4). Te envío la captura de mi resultado para participar en la dinámica.');
+    var num = $('qz-num'), ring = $('qz-score'), t0 = performance.now(), dur = reduce ? 1 : 1200;
+    (function count(now) {
+      var k = Math.min((now - t0) / dur, 1), v = Math.round(pts * (1 - Math.pow(1 - k, 3)));
+      num.textContent = v; ring.style.setProperty('--p', v);
+      if (k < 1) requestAnimationFrame(count);
+    })(t0);
+    confetti(); tone([523, 659, 784, 1047, 1319], 'sine', 0.4, 0.09);
+    setTimeout(function () { burstAt(ring, 14); }, 600);
+  }
+  $('qz-start').addEventListener('click', startQuiz);
+  $('qz-again').addEventListener('click', startQuiz);
+
+  /* El regalo aparece después de la intro */
+  setTimeout(function () { $('gift').classList.add('show'); }, doc.classList.contains('intro') ? 3200 : 1200);
+
+  /* "Sobre nosotros": la mascota saluda y cambia de pose mientras se ve */
+  var aboutPet = document.getElementById('about-pet'), aboutPoses = ['saluda', 'guino', 'corazon', 'feliz'], ap = 0, apTimer = null;
+  if (!reduce && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) {
+      clearInterval(apTimer);
+      if (en[0].isIntersecting) apTimer = setInterval(function () {
+        ap = (ap + 1) % aboutPoses.length; aboutPet.src = PET + aboutPoses[ap] + '.png';
+        aboutPet.className = ''; void aboutPet.offsetWidth; aboutPet.className = 'swap';
+      }, 2800);
+    }).observe(aboutPet);
+  }
+
+  /* La mascota aparece seguido, en distintos lugares, con poses y mensajes distintos */
+  var peek = document.getElementById('peek'), peekPet = document.getElementById('peek-pet'), peekSay = document.getElementById('peek-say'), peekOff = false, peekT = null, peekN = 0;
+  var SCENES = [
+    { pos: 'br', pose: 'asoma', then: 'brazos', act: 'wa', text: '¡Hola! ¿Tienes dudas? Escríbenos por WhatsApp 💬' },
+    { pos: 'l', pose: 'saluda', act: 'quiz', text: '¿Ya jugaste el Beauty Quiz? ¡Hay un regalo! 🎁' },
+    { pos: 't', pose: 'lentes', act: 'ig', text: 'Síguenos en Instagram y entérate primero 😎' },
+    { pos: 'bl', pose: 'guino', act: 'brands', text: 'Psst… ¿tienes una marca? Hay una vitrina para ti 😉' },
+    { pos: 'br', pose: 'producto', act: 'wa', text: '¿Buscas algo para tu piel? Te asesoramos por WhatsApp 🧴' },
+    { pos: 'l', pose: 'envios', act: '', text: 'Muy pronto: envíos a todo Ecuador 🚚' },
+    { pos: 't', pose: 'corazon', act: '', text: '¡Gracias por visitarnos! Ya casi abrimos 💗' },
+    { pos: 'bl', pose: 'festeja', act: 'quiz', text: '¡Pon a prueba tu skincare! ✨' },
+    { pos: 'br', pose: 'crema', act: 'ig', text: 'Tips de skincare en nuestro Instagram 💕' }
+  ];
+  var peekAct = '';
+  function peekBusy() { return peekOff || document.hidden || !quiz.hidden || !document.getElementById('wa-modal').hidden; }
+  function peekShow() {
+    if (peekBusy()) { peekT = setTimeout(peekShow, 4000); return; }
+    var sc = SCENES[peekN++ % SCENES.length];
+    peek.className = 'peek pos-' + sc.pos; void peek.offsetWidth;
+    peekPet.className = ''; peekPet.src = PET + sc.pose + '.png';
+    peekSay.textContent = sc.text; peekAct = sc.act;
+    peek.classList.add('show');
+    setTimeout(function () {
+      if (sc.then) peekPet.src = PET + sc.then + '.png';
+      peekPet.className = reduce ? '' : 'swap';
+    }, 850);
+    peekT = setTimeout(function () {
+      peek.classList.remove('show');
+      peekT = setTimeout(peekShow, 9000 + Math.random() * 5000);
+    }, 6500);
+  }
+  peekT = setTimeout(peekShow, 6000);
+  setTimeout(function () { SCENES.forEach(function (sc) { new Image().src = PET + sc.pose + '.png'; }); }, 2500);
+  peekSay.addEventListener('click', function () {
+    clearTimeout(peekT); peek.classList.remove('show');
+    if (peekAct === 'wa') openModal();
+    else if (peekAct === 'quiz') openQuiz();
+    else if (peekAct === 'ig') window.open('https://instagram.com/' + CONFIG.instagram, '_blank', 'noopener');
+    else if (peekAct === 'brands') document.getElementById('espacios').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    peekT = setTimeout(peekShow, 12000);
+  });
+  document.getElementById('peek-x').addEventListener('click', function () { peek.classList.remove('show'); clearTimeout(peekT); peekT = setTimeout(peekShow, 40000); });
 })();
 </script>
-
 </body>
 </html>
