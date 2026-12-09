@@ -6,7 +6,7 @@ AJ=${ANDROID_ALL_JAR:?pon en ANDROID_ALL_JAR la ruta de android-all-14-robolectr
 SDK23=/usr/lib/android-sdk/platforms/android-23/android.jar
 OUT=build
 rm -rf $OUT && mkdir -p $OUT/cls
-aapt package -f -M src/main/AndroidManifest.xml -I $SDK23 -F $OUT/res.apk
+aapt package -f -M src/main/AndroidManifest.xml -I $AJ -F $OUT/res.apk
 javac -nowarn -encoding UTF-8 --release 8 -cp "$AJ" -d $OUT/cls $(find src/main/java -name '*.java') 2>&1 | grep -v -E 'Picked up|^warning|^Note' || true
 test -f $OUT/cls/com/maoz/gpsbt/MainActivity.class
 dalvik-exchange --dex --min-sdk-version=21 --output=$OUT/classes.dex $OUT/cls 2>&1 | grep -v 'Picked up' || true

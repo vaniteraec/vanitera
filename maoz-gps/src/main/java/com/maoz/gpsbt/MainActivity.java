@@ -116,6 +116,8 @@ public class MainActivity extends Activity {
             need.add("android.permission.ACCESS_FINE_LOCATION");
         if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission("android.permission.BLUETOOTH_CONNECT") != android.content.pm.PackageManager.PERMISSION_GRANTED)
             need.add("android.permission.BLUETOOTH_CONNECT");
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            need.add("android.permission.POST_NOTIFICATIONS");
         if (need.isEmpty()) return true;
         requestPermissions(need.toArray(new String[0]), 7);
         return false;

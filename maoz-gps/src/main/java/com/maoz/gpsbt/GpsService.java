@@ -79,7 +79,6 @@ public class GpsService extends Service {
                     BluetoothDevice d = bt.getRemoteDevice(addr);
                     state = "Conectando con " + p.getString(K_NAME, "la pantalla") + "…";
                     so = d.createRfcommSocketToServiceRecord(UUID_GPS);
-                    bt.cancelDiscovery();
                     so.connect();
                     out = so.getOutputStream();
                     state = "Conectado · enviando ubicación";
@@ -123,6 +122,7 @@ public class GpsService extends Service {
             n = new Notification.Builder(this).setContentTitle("MAOZ GPS").setContentText("Enviando tu ubicación a la pantalla")
                     .setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build();
         }
-        startForeground(1, n);
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+        else startForeground(1, n);
     }
 }
