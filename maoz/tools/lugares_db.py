@@ -2,11 +2,15 @@
 """Arma assets/maoz/lugares.db (SQLite + FTS4) con los lugares de Overture Maps (places) de la zona del mapa incluido.
 
 Uso: python3 lugares_bajar.py places.jsonl   (baja los lugares de Guayas/Manabí desde el bucket público de Overture)
-     python3 lugares_db.py places.jsonl ../src/main/assets/maoz/lugares.db
+     python3 lugares_db.py places.jsonl ../src/main/assets/maoz/lugares.db [--osm pois.jsonl] [--ovt carpeta] [--calles segs.jsonl]
+     (3.6: --osm puntos del mapa incluido [mapa_pois.py], --ovt barrios/paradas/edificios de Overture [extras_bajar.py],
+      --calles calles de Overture para buscar esquinas «José Mascote y Huancavilca» [calles_bajar.py]; ver lugares_extra.py)
 
 Datos: © Overture Maps Foundation (overturemaps.org), licencia CDLA Permissive 2.0, con datos de Meta, Microsoft y otros.
 """
 import json, math, re, sqlite3, sys, unicodedata, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lugares_extra
 
 def norm(s):
     s = unicodedata.normalize("NFD", (s or "").lower())
@@ -160,7 +164,7 @@ def edificios(rows, names):
             else: lab, grp = "Edificio", 0
             out.append({"n": disp, "la": la, "lo": lo, "cf": 0.9, "_lab": lab, "_grp": grp,
                         "_sub": "%s · %d consultorios y negocios adentro" % (lab, n) if grp == 1 else "%s · %d negocios adentro" % (lab, n),
-                        "_extra": " ".join(q[3] for q in best[:1])})
+                        "_extra": "edificio torre " + " ".join(q[3] for q in best[:1]), "_c": "building"})
     return out
 
 def pretty(c):
@@ -168,7 +172,7 @@ def pretty(c):
     if c in CAT: return CAT[c][0]
     return c.replace("_", " ").capitalize()
 
-def main(src, dst):
+def main(src, dst, osm=None, ovt=None, calles=None):
     rows = [json.loads(l) for l in open(src, encoding="utf-8")]
     # repetidos: mismo nombre a menos de 40 m → se queda el de más confianza
     rows.sort(key=lambda r: -(r.get("cf") or 0))
@@ -189,6 +193,11 @@ def main(src, dst):
         names.setdefault(norm(r["n"]).replace(" ", ""), []).append((r["la"], r["lo"]))
     ed = edificios(rows, names)
     kept += ed
+    extras = []
+    if osm: extras += lugares_extra.osm_rows(osm, CAT)
+    if ovt: extras += lugares_extra.ovt_rows(ovt)
+    extras = lugares_extra.dedupe(extras, kept)
+    kept += extras
     if os.path.exists(dst): os.remove(dst)
     db = sqlite3.connect(dst)
     db.execute("PRAGMA page_size=4096")
@@ -198,7 +207,7 @@ def main(src, dst):
     for i, r in enumerate(kept, 1):
         c = r.get("c")
         lab, grp, extra = CAT.get(c, (pretty(c), 0, ""))
-        if "_lab" in r: lab, grp, extra, c = r["_lab"], r["_grp"], "edificio torre " + r["_extra"], "building"
+        if "_lab" in r: lab, grp, extra, c = r["_lab"], r["_grp"], r.get("_extra", ""), r.get("_c", "building")
         addr = (r.get("a") or "").strip()
         loc = (r.get("l") or "").strip()
         parts = [p for p in (lab, addr, loc if loc and loc.lower() not in addr.lower() else None) if p]
@@ -211,13 +220,34 @@ def main(src, dst):
         db.execute("INSERT INTO f(docid, nm, ad, ct) VALUES(?,?,?,?)", (i, nm, norm(addr + " " + loc), norm((lab or "") + " " + extra + " " + (c or "").replace("_", " ") + " " + hier)))
     db.execute("CREATE INDEX pla ON p(la)")
     db.execute("INSERT INTO f(f) VALUES('optimize')")
+    nst = nx = 0
+    if calles:
+        # 3.6: esquinas. cl = calles (k = palabras que la identifican), fc = buscador de calles, x = cruces
+        st, inter = lugares_extra.streets(calles)
+        db.execute("CREATE TABLE cl(id INTEGER PRIMARY KEY, n TEXT, k TEXT)")
+        db.execute("CREATE VIRTUAL TABLE fc USING fts4(k, content="", tokenize=simple)")
+        db.executemany("INSERT INTO cl VALUES(?,?,?)", st)
+        db.executemany("INSERT INTO fc(docid, k) VALUES(?,?)", [(i, k) for i, _, k in st])
+        db.execute("CREATE TABLE x(a INTEGER, b INTEGER, la REAL, lo REAL)")
+        db.executemany("INSERT INTO x VALUES(?,?,?,?)", inter)
+        db.execute("CREATE INDEX xa ON x(a)")
+        db.execute("CREATE INDEX xb ON x(b)")
+        db.execute("INSERT INTO fc(fc) VALUES('optimize')")
+        nst, nx = len(st), len(inter)
+    db.execute("CREATE INDEX pc ON p(c, la)")
     db.execute("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)")
-    db.executemany("INSERT INTO meta VALUES(?,?)", [("source", "Overture Maps Foundation places 2026-11-18.0 (CDLA Permissive 2.0)"), ("rows", str(len(kept)))])
+    db.executemany("INSERT INTO meta VALUES(?,?)", [
+        ("source", "Overture Maps Foundation 2026-11-18.0 (places, divisions, base, buildings, transportation; CDLA Permissive 2.0 / ODbL)"
+                   + (" + OpenStreetMap contributors (ODbL), puntos del mapa incluido" if osm else "")),
+        ("rows", str(len(kept))), ("streets", str(nst)), ("intersections", str(nx))])
     db.commit()
     db.execute("VACUUM")
     db.close()
-    print("edificios sacados de las direcciones:", len(ed))
+    print("edificios sacados de las direcciones:", len(ed), "· lugares extra (OSM y Overture):", len(extras))
+    print("calles:", nst, "· esquinas:", nx)
     print("lugares:", len(rows), "->", len(kept), "sin repetidos;", os.path.getsize(dst) // 1024, "KB")
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    a = sys.argv[1:]
+    opt = {k: a[a.index("--" + k) + 1] for k in ("osm", "ovt", "calles") if "--" + k in a}
+    main(a[0], a[1], **opt)

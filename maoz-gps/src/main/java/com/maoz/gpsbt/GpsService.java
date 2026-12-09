@@ -67,6 +67,9 @@ public class GpsService extends Service {
     private BluetoothServerSocket ss;
     private final AtomicReference<BluetoothSocket> incoming = new AtomicReference<BluetoothSocket>();
     private volatile long carGoneAt;
+    private long startedAt;
+    /** 2.2: por qué el GPS del celular no da ubicación (permiso aproximado, ubicación apagada…), null si nada. */
+    static volatile String gpsProblem;
     private long notifAt;
     private String notifText = "";
 
@@ -118,18 +121,23 @@ public class GpsService extends Service {
             wake.acquire(12 * 3600 * 1000L);   // con la pantalla apagada el envío sigue cada segundo
         } catch (Throwable ignored) { }
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        startedAt = SystemClock.elapsedRealtime();
+        gpsProblem = null;
         try {
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                throw new SecurityException("solo ubicación aproximada");
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener, Looper.getMainLooper());
-            // mientras el GPS fija (adentro, en el parqueadero) va la ubicación aproximada del propio celular
-            for (String pv : new String[]{"fused", LocationManager.NETWORK_PROVIDER}) {
-                try {
-                    if (lm.getAllProviders().contains(pv)) { lm.requestLocationUpdates(pv, 2000, 0, approxListener, Looper.getMainLooper()); break; }
-                } catch (Throwable ignored) { }
-            }
         } catch (SecurityException e) {
-            detail = "Falta el permiso de ubicación";
+            // 2.2: con «Ubicación aproximada» (Android 12+) el GPS no se puede pedir, pero la red sí: igual se manda
+            gpsProblem = "Activa «Usar ubicación precisa» para MAOZ GPS (Ajustes → Apps → MAOZ GPS → Permisos → Ubicación)";
         } catch (Throwable e) {
-            detail = "Este celular no tiene GPS";
+            gpsProblem = "Este celular no tiene GPS";
+        }
+        // mientras el GPS fija (adentro, en el parqueadero) va la ubicación aproximada del propio celular
+        for (String pv : new String[]{"fused", LocationManager.NETWORK_PROVIDER}) {
+            try {
+                if (lm.getAllProviders().contains(pv)) { lm.requestLocationUpdates(pv, 2000, 0, approxListener, Looper.getMainLooper()); break; }
+            } catch (Throwable ignored) { }
         }
         server = new Thread(new Runnable() { public void run() { serve(); } }, "MaozGpsListen");
         server.setDaemon(true);
@@ -219,6 +227,8 @@ public class GpsService extends Service {
                     line = "#gps\n";
                     state = "Conectado · buscando señal GPS del celular…";
                 }
+                if (!oldScreen && (l == null || ageMs(l) >= 4000)) detail = whyNoGps();
+                else if (detail.equals(lastWhy)) detail = "";
                 out.write(line.getBytes("UTF-8"));
                 out.flush();
                 notifyState();
@@ -233,6 +243,26 @@ public class GpsService extends Service {
             }
         }
         try { if (so != null) so.close(); } catch (Throwable ignored) { }
+    }
+
+    private String lastWhy = "";
+
+    /** 2.2: en palabras simples, por qué todavía no hay GPS (lo que se ve debajo del estado). */
+    private String whyNoGps() {
+        String w;
+        if (gpsProblem != null) w = gpsProblem;
+        else if (!gpsOn(this)) w = "La ubicación del celular está apagada: actívala en el menú rápido (deslizando desde arriba)";
+        else if (SystemClock.elapsedRealtime() - startedAt > 90000) w = "El GPS no fija: deja el celular donde vea el cielo (tablero o parabrisas), no en el bolsillo";
+        else w = "";
+        lastWhy = w;
+        return w;
+    }
+
+    static boolean gpsOn(Context c) {
+        try {
+            LocationManager m = (LocationManager) c.getSystemService(Context.LOCATION_SERVICE);
+            return m.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        } catch (Throwable e) { return true; }
     }
 
     /** Con «Empezar solo al subir al carro»: si el carro se desconectó hace 2 min y no hay conexión, se detiene. */

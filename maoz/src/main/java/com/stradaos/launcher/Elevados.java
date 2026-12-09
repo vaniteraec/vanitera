@@ -174,13 +174,16 @@ final class Elevados {
                 chipTake = e.take;
                 chipDistM = Math.max(0, toRamp);
                 if (c != null) {
+                    String clip = e.take ? "elev_sube" : e.side < 0 ? "elev_no_der" : "elev_no_izq";
                     if (e.said == 0 && toRamp <= 420 && toRamp > 120) {
                         e.said = 1;
                         say(c, e, "En " + (mph ? Nav.fmtStepDist(toRamp, true) : Math.max(100, Math.round(toRamp / 50.0) * 50) + " metros") + ", "
-                            + (e.take ? "sube al paso elevado" : "no subas al paso elevado; sigue por la " + (e.side < 0 ? "derecha" : "izquierda")), what);
+                            + (e.take ? "sube al paso elevado" : "no subas al paso elevado; sigue por la " + (e.side < 0 ? "derecha" : "izquierda")), what,
+                            mph, Voz.dist(toRamp), clip);
                     } else if (e.said < 2 && toRamp <= 120 && toRamp > -60) {
                         e.said = 2;
-                        say(c, e, e.take ? "Sube al paso elevado" : "No subas al paso elevado. Mantente a la " + (e.side < 0 ? "derecha" : "izquierda") + ", por abajo", what);
+                        say(c, e, e.take ? "Sube al paso elevado" : "No subas al paso elevado. Mantente a la " + (e.side < 0 ? "derecha" : "izquierda") + ", por abajo", what,
+                            mph, clip);
                     }
                 }
                 break;
@@ -189,8 +192,10 @@ final class Elevados {
         chip = ch;
     }
 
-    private static void say(final Context c, final Ev e, String voice, final String title) {
-        Nav.speakRaw(c, voice);
+    private static void say(final Context c, final Ev e, String voice, final String title, boolean mph, String... clips) {
+        // MAOZ 3.6: con la voz de MAOZ (frases grabadas); si no se puede, la del sistema
+        boolean voiceOn = c.getSharedPreferences("launcher", 0).getBoolean("nav_voice", true);
+        if (voiceOn && !(Voz.on(c, mph) && Voz.say(c, clips))) Nav.speakRaw(c, voice);
         if (!(c instanceof Activity) || NavFull.isOpen()) return;   // con la guía abierta ya está el letrero (no tapar el giro)
         final Activity a = (Activity) c;
         Nav.UI.post(new Runnable() { public void run() {

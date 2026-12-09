@@ -14105,6 +14105,15 @@ public class Main extends Activity {
             toggle(nv, "Voz de navegación", "Indicaciones paso a paso habladas durante el recorrido", prefs.getBoolean("nav_voice", true), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("nav_voice", i == 1).apply(); showSettings(settingsCat);
             }});
+            // MAOZ 3.6: voz propia grabada (habla aunque la radio no tenga motor de voz) o la del sistema
+            toggle(nv, "Voz de MAOZ (como Waze)", "Voz natural en español, sin internet: «en 300 metros, gira a la derecha». Apágala para usar la voz del sistema, que también dice el nombre de las calles (motor de voz de esta radio: " + Voz.systemEngines(this) + ")",
+                prefs.getBoolean("nav_voz_maoz", true), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("nav_voz_maoz", i == 1).apply(); showSettings(settingsCat);
+            }});
+            row(nv, "Probar la voz", "Así te va a hablar durante la ruta (sube el volumen de la radio)", "Escuchar", new Runnable() { public void run() {
+                if (!(Voz.on(Main.this, useMph()) && Voz.say(Main.this, "prueba")))
+                    Nav.speakRaw(Main.this, "Hola, Mao. Así te voy a guiar: en trescientos metros, gira a la derecha.");
+            }});
             toggle(nv, "Tráfico en vivo", "Muestra congestión en el mapa y evita trancones (usa clave gratis de TomTom)", prefs.getBoolean("map_traffic", false), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("map_traffic", i == 1).apply();
                 LiveMapView.clearTrafficCache();
@@ -15319,7 +15328,8 @@ public class Main extends Activity {
         LinearLayout l = section(body, "Créditos y licencias");
         row(l, "Licencia", "GNU General Public License v3.0", null, null);
         row(l, "Mapas", "© colaboradores de OpenStreetMap, OpenTopoMap, Esri", null, null);
-        row(l, "Lugares sin internet", "© Overture Maps Foundation (overturemaps.org) · licencia CDLA Permissive 2.0", null, null);
+        row(l, "Lugares, calles y esquinas sin internet", "© Overture Maps Foundation (overturemaps.org) · CDLA Permissive 2.0 / ODbL · y © colaboradores de OpenStreetMap (ODbL)", null, null);
+        row(l, "Voz de la guía", "Piper «es_MX claude» (licencia Apache 2.0)", null, null);
         row(l, "Clima", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto es marca de Google", null, null);
         row(l, "Códigos QR", "QR Code generator library · Project Nayuki (MIT)", null, null);

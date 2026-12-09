@@ -140,7 +140,11 @@ public class Nav {
     private static int offRouteCount;
     private static long lastRerouteAt;
     private static int[] spokenMask;
+    /** MAOZ 3.6: a cuántos metros se avisó por última vez cada paso (no repetir «en 1 km» si cambia la velocidad). */
+    private static float[] spokenAt;
     private static double smoothSpeedMs;
+    /** MAOZ 3.6: unidades de la última posición (la voz de MAOZ habla en metros; con millas habla la del sistema). */
+    static volatile boolean lastMph;
     private static int smoothSpeedSamples;
     private static long lastSpeedAt;
     private static long lastSpeedChimeAt;
@@ -414,13 +418,28 @@ public class Nav {
     }
 
     private static List<Place> searchPhoton(Context c, String q, double biasLat, double biasLon) throws Exception {
-        StringBuilder url = new StringBuilder("https://photon.komoot.io/api/?limit=6&q=");
+        StringBuilder url = new StringBuilder("https://photon.komoot.io/api/?limit=10&q=");
         url.append(URLEncoder.encode(q, "UTF-8"));
         url.append(photonLang());
+        // MAOZ 3.6: solo Ecuador (antes salían resultados en la India o en Europa)
+        url.append("&bbox=").append(EC_W).append(',').append(EC_S).append(',').append(EC_E).append(',').append(EC_N);
         if (!Double.isNaN(biasLat) && !Double.isNaN(biasLon)) {
             url.append(String.format(Locale.US, "&lat=%.4f&lon=%.4f", biasLat, biasLon));
         }
-        return photonPlaces(new String(navGet(c, url.toString(), 10000), "UTF-8"));
+        return enEcuador(photonPlaces(new String(navGet(c, url.toString(), 10000), "UTF-8")));
+    }
+
+    /** Ecuador continental (con margen). Las búsquedas por internet no salen de aquí. */
+    static final double EC_W = -81.3, EC_E = -75.0, EC_S = -5.2, EC_N = 1.7;
+
+    static boolean enEcuador(double lat, double lon) {
+        return lat >= EC_S && lat <= EC_N && lon >= EC_W && lon <= EC_E;
+    }
+
+    private static List<Place> enEcuador(List<Place> in) {
+        List<Place> out = new ArrayList<Place>();
+        if (in != null) for (Place p : in) if (enEcuador(p.lat, p.lon)) out.add(p);
+        return out;
     }
 
     /** Lugares de una respuesta de Photon (búsqueda o dirección de un punto). */
@@ -463,7 +482,8 @@ public class Nav {
     }
 
     private static List<Place> searchNominatim(Context c, String q) throws Exception {
-        String url = "https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q="
+        String url = "https://nominatim.openstreetmap.org/search?format=json&limit=8&addressdetails=1&countrycodes=ec"
+                + "&viewbox=" + EC_W + "," + EC_N + "," + EC_E + "," + EC_S + "&q="
                 + URLEncoder.encode(q, "UTF-8") + "&accept-language=" + URLEncoder.encode(I18n.lang, "UTF-8");
         String raw = new String(navGet(c, url, 10000), "UTF-8");
         JSONArray arr = new JSONArray(raw);
@@ -489,7 +509,7 @@ public class Nav {
             p.sub = sub;
             p.lat = lat;
             p.lon = lon;
-            if (!dupPlace(out, p)) out.add(p);
+            if (!dupPlace(out, p) && enEcuador(lat, lon)) out.add(p);
         }
         return out;
     }
@@ -644,7 +664,7 @@ public class Nav {
                 Route r = routes != null && !routes.isEmpty() ? routes.get(0) : null;
                 if (r != null) {
                     activate(c, r);
-                    if (!r.steps.isEmpty()) speakStep(c, r.steps.get(0), -1, false);
+                    if (!r.steps.isEmpty()) announce(c, r, 0, Double.NaN, null, lastMph);
                 }
                 if (cb != null) cb.onRoute(r, error);
             }
@@ -680,6 +700,7 @@ public class Nav {
         nearbyCameraDistM = 0;
         lastCamIdx = -1;
         spokenMask = r != null ? new int[r.steps.size()] : null;
+        spokenAt = null;
         Elevados.chip = null;
         if (c != null && r != null) {
             final Context app = c.getApplicationContext();
@@ -706,7 +727,7 @@ public class Nav {
     }
 
     public static void announceStart(Context c, Route r) {
-        if (c != null && r != null && !r.steps.isEmpty()) speakStep(c, r.steps.get(0), -1, false);
+        if (c != null && r != null && !r.steps.isEmpty()) announce(c, r, 0, Double.NaN, null, lastMph);
     }
 
     public static void stop() {
@@ -716,6 +737,7 @@ public class Nav {
     public static void stop(Context c) {
         routeGen++;
         active = null;
+        Voz.release();
         Elevados.chip = null;
         altRoutes = null;
         curPtIdx = 0;
@@ -737,6 +759,7 @@ public class Nav {
         nearbyCameraDistM = 0;
         lastCamIdx = -1;
         spokenMask = null;
+        spokenAt = null;
         abandonNavFocus();
         if (c != null) {
             try { new File(c.getFilesDir(), "nav_active.json").delete(); } catch (Throwable ignored) { }
@@ -769,6 +792,7 @@ public class Nav {
             distToStepM = Math.max(0, r.cumDistM[spi] - along);
             curSpeedLimitKmh = r.segMaxSpeedKmh != null && curPtIdx < r.segMaxSpeedKmh.length ? r.segMaxSpeedKmh[curPtIdx] : 0;
             spokenMask = new int[r.steps.size()];
+            spokenAt = null;
             offRouteCount = 0;
             offlineOffRoute = false;
             offRouteM = 0;
@@ -2178,6 +2202,7 @@ public class Nav {
     public static void onLocation(final Context c, Location l, boolean mph, final Runnable onUpdate) {
         final Route r = active;
         if (r == null || l == null || r.pts == null || r.pts.length < 4) return;
+        lastMph = mph;
         double lat = l.getLatitude(), lon = l.getLongitude();
         int nPts = r.pts.length / 2;
 
@@ -2231,7 +2256,9 @@ public class Nav {
         // llegada al destino
         double distDestM = approxDist(lat, lon, r.destLat, r.destLon);
         if (distDestM < 35 && (remDistM < 60 || segIdx >= nPts - 4)) {
-            if (!r.steps.isEmpty()) speakStep(c, r.steps.get(r.steps.size() - 1), r.steps.size() - 1, false);
+            int lastIdx = r.steps.size() - 1;
+            if (lastIdx >= 0 && (spokenMask == null || lastIdx >= spokenMask.length || (spokenMask[lastIdx] & 4) == 0))
+                announce(c, r, lastIdx, Double.NaN, null, mph);   // si ya se dijo «tu destino está a la derecha», no repetir
             stop(c);
             if (onUpdate != null) onUpdate.run();
             return;
@@ -2257,20 +2284,45 @@ public class Nav {
             }).start();
         }
 
-        // voz guía según distancia restante al giro
-        if (nextStep >= 0 && nextStep < r.steps.size() && spokenMask != null && nextStep < spokenMask.length) {
-            Step st = r.steps.get(nextStep);
-            double prevDist = nextStep > 0 ? r.steps.get(nextStep - 1).distM : r.totalDistM;
+        // MAOZ 3.6: voz como Waze / Google. El primer aviso depende de la velocidad (2 km en autopista, 1 km en vía
+        // rápida, 500 m en la ciudad), luego uno más cerca y el último justo en el giro; si el siguiente giro viene
+        // pegado se dice junto: «Gira a la derecha. Luego, gira a la izquierda».
+        if (nextStep >= 0 && nextStep < r.steps.size() && spokenMask != null && nextStep < spokenMask.length
+                && !quiet(r.steps.get(nextStep))) {
+            double v = Math.max(smoothSpeedMs, l.hasSpeed() ? l.getSpeed() : 0);
+            int pi = nextStep - 1;
+            while (pi > 0 && quiet(r.steps.get(pi))) pi--;          // «Continúa por …» no corta el tramo
+            int prevVert = pi >= 0 ? r.stepPtIdx[pi] : 0;
+            double legM = r.cumDistM[targetVert] - r.cumDistM[Math.min(prevVert, targetVert)];
             int m = spokenMask[nextStep];
-            if (distToStepM <= 45 && (m & 4) == 0) {
-                spokenMask[nextStep] = m | 4;
-                speakStep(c, st, nextStep, false);
-            } else if (distToStepM <= 160 && prevDist > 240 && (m & 2) == 0) {
-                spokenMask[nextStep] = m | 2;
-                speakStep(c, st, nextStep, true, mph ? "500 pies" : "150 metros");
-            } else if (distToStepM <= 520 && prevDist > 750 && (m & 1) == 0) {
-                spokenMask[nextStep] = m | 1;
-                speakStep(c, st, nextStep, true, mph ? "un cuarto de milla" : "500 metros");
+            int[] th = warnAt(v);
+            double nowM = Math.max(40, Math.min(90, v * 4.5));
+            if (distToStepM <= nowM && (m & 4) == 0) {
+                spokenMask[nextStep] = m | 7 | 8;
+                Step chain = null;
+                if (nextStep + 1 < r.steps.size()) {
+                    double gap = r.cumDistM[r.stepPtIdx[nextStep + 1]] - r.cumDistM[targetVert];
+                    if (gap < 130 && !quiet(r.steps.get(nextStep + 1))) {
+                        chain = r.steps.get(nextStep + 1);
+                        if (nextStep + 1 < spokenMask.length) spokenMask[nextStep + 1] |= 1 | 2 | 8;   // ya se avisó
+                    }
+                }
+                announce(c, r, nextStep, Double.NaN, chain, mph);
+            } else {
+                if (spokenAt == null || spokenAt.length != spokenMask.length) spokenAt = new float[spokenMask.length];
+                float before = spokenAt[nextStep];
+                for (int i = 0; i < th.length; i++) {
+                    int bit = warnBit(i, th.length);
+                    double lower = i + 1 < th.length ? th[i + 1] + 20 : nowM + 25;
+                    if ((m & bit) == 0 && distToStepM <= th[i] + 40 && distToStepM > lower && legM > th[i] * 0.7
+                            && (before == 0 || distToStepM < before * 0.7)) {
+                        for (int j = 0; j <= i; j++) m |= warnBit(j, th.length);
+                        spokenMask[nextStep] = m;
+                        spokenAt[nextStep] = (float) distToStepM;
+                        announce(c, r, nextStep, distToStepM, null, mph);
+                        break;
+                    }
+                }
             }
         }
 
@@ -2317,7 +2369,7 @@ public class Nav {
             lastCamIdx = foundCamIdx;
             lastCamChimeAt = nowSp;
             playAlertTone(ToneGenerator.TONE_PROP_ACK, 260);
-            if (c != null) speakRaw(c, I18n.t("Radar de velocidad adelante"));
+            if (c != null) sayOr(c, "Radar de velocidad adelante", "radar");
         }
 
         // desvío de ruta -> recalcular (conservando paradas aún pendientes)
@@ -2355,7 +2407,7 @@ public class Nav {
                         Route nr = routes != null && !routes.isEmpty() ? routes.get(0) : null;
                         if (nr != null) {
                             activate(c, nr);
-                            speakRaw(c, I18n.t("Ruta recalculada"));
+                            sayOr(c, "Ruta recalculada", "recalc");
                         } else {
                             offlineOffRoute = true;
                             offRouteM = curCross;
@@ -2451,6 +2503,92 @@ public class Nav {
 
     private static void speakStep(Context c, Step st, int idx, boolean prefix) {
         speakStep(c, st, idx, prefix, null);
+    }
+
+    /** Distancias de los avisos previos según la velocidad (m/s), de la más lejana a la más cercana. */
+    static int[] warnAt(double v) {
+        if (v >= 22) return new int[]{2000, 1000, 400};      // ≥ 80 km/h: autopista (Perimetral, Vía a la Costa)
+        if (v >= 14) return new int[]{1000, 300};            // ≥ 50 km/h: avenidas rápidas
+        return new int[]{500, 150};                          // ciudad
+    }
+
+    /** Pasos que no se dicen: «Continúa por …» (solo cambia el nombre de la calle; Waze tampoco lo dice). */
+    static boolean quiet(Step st) {
+        return st != null && st.icon == 0 && st.instruction != null
+                && (st.instruction.startsWith("Continúa por") || st.instruction.startsWith("Sigue recto"));
+    }
+
+    /** Bit de spokenMask de cada aviso previo: el más lejano 1, el más cercano 2, el del medio 8 (el 4 es «ahora»). */
+    static int warnBit(int i, int n) {
+        return i == 0 ? 1 : i == n - 1 ? 2 : 8;
+    }
+
+    /**
+     * MAOZ 3.6: dice un paso con la voz de MAOZ (frases grabadas, sin internet) o, si no se puede o está apagada, con
+     * la voz del sistema. distM NaN = «ahora» (justo en el giro); chain = giro siguiente si viene pegado.
+     */
+    static void announce(Context c, Route r, int idx, double distM, Step chain, boolean mph) {
+        if (c == null || r == null || idx < 0 || idx >= r.steps.size()) return;
+        if (!c.getSharedPreferences("launcher", 0).getBoolean("nav_voice", true)) return;
+        Step st = r.steps.get(idx);
+        if (Voz.on(c, mph)) {
+            String[] k = idx == 0 && st.icon != 9 ? new String[]{"inicio"}
+                    : Voz.forStep(st, distM, chain, st.icon == 9 ? destSide(r) : 0);
+            if (k == null) return;
+            if (Voz.say(c, k)) return;
+        }
+        if (Double.isNaN(distM)) {
+            if (chain != null && chain.instruction != null && st.instruction != null) {
+                String ci = I18n.t(chain.instruction);
+                speakRaw(c, I18n.t(st.instruction) + ". " + I18n.t("Luego") + ", "
+                        + (ci.length() > 0 ? Character.toLowerCase(ci.charAt(0)) + ci.substring(1) : ci));
+            } else speakStep(c, st, idx, false);
+        } else speakStep(c, st, idx, true, spokenDist(distM, mph));
+    }
+
+    /** Frase grabada si se puede; si no, el texto con la voz del sistema. */
+    static void sayOr(Context c, String text, String... keys) {
+        if (c == null || !c.getSharedPreferences("launcher", 0).getBoolean("nav_voice", true)) return;
+        if (Voz.on(c, lastMph) && Voz.say(c, keys)) return;
+        speakRaw(c, I18n.t(text));
+    }
+
+    /** Distancia dicha en voz (redondeada como en Waze): «300 metros», «1 kilómetro», «un cuarto de milla». */
+    static String spokenDist(double m, boolean mph) {
+        if (mph) {
+            double ft = m * 3.28084;
+            if (ft < 1000) return Math.max(100, Math.round(ft / 100.0) * 100) + " pies";
+            double mi = m / 1609.344;
+            if (mi < 0.4) return "un cuarto de milla";
+            if (mi < 0.75) return "media milla";
+            if (mi < 1.5) return "una milla";
+            return Math.round(mi) + " millas";
+        }
+        String k = Voz.dist(m);
+        int d = k == null ? 50 : Integer.parseInt(k.substring(1));
+        if (d < 1000) return d + " metros";
+        if (d == 1000) return "un kilómetro";
+        if (d == 1500) return "un kilómetro y medio";
+        return (d / 1000) + " kilómetros";
+    }
+
+    /** ¿El destino queda a la derecha (1) o a la izquierda (-1) del final de la ruta? 0 = no se sabe. */
+    static int destSide(Route r) {
+        if (r == null || r.pts == null || r.pts.length < 4) return 0;
+        int n = r.pts.length / 2;
+        double la1 = r.pts[(n - 2) * 2], lo1 = r.pts[(n - 2) * 2 + 1], la2 = r.pts[(n - 1) * 2], lo2 = r.pts[(n - 1) * 2 + 1];
+        double cos = Math.cos(Math.toRadians(la2));
+        double ax = (lo2 - lo1) * cos, ay = la2 - la1;
+        double bx = (r.destLon - lo2) * cos, by = r.destLat - la2;
+        double off = Math.sqrt(bx * bx + by * by) * 111320;
+        if (off < 8 || off > 150 || (ax == 0 && ay == 0)) return 0;
+        double cross = ax * by - ay * bx;
+        return cross > 0 ? -1 : 1;
+    }
+
+    /** Para Voz: baja la música mientras habla (lo mismo que la voz del sistema). */
+    static void duck(Context c, int ms) {
+        requestNavFocus(c, ms);
     }
 
     private static void speakStep(Context c, Step st, int idx, boolean prefix, String distWord) {

@@ -417,9 +417,15 @@ final class NavPanel {
         if (s.startsWith("centro comercial") || s.startsWith("supermercado") || s.startsWith("tienda") || s.startsWith("hipermercado")) return "shopping_cart";
         if (s.startsWith("parqueadero")) return "local_parking";
         if (s.startsWith("hotel") || s.startsWith("hospedaje") || s.startsWith("hostal")) return "hotel";
-        if (s.startsWith("calle")) return "signpost";
+        if (s.startsWith("calle") || s.startsWith("esquina") || s.startsWith("cuadra")) return "signpost";
+        if (s.startsWith("parada") || s.startsWith("terminal") || s.startsWith("estacion") || s.startsWith("muelle")) return "directions_bus";
+        if (s.startsWith("escuela") || s.startsWith("colegio") || s.startsWith("universidad") || s.startsWith("educacion")
+            || s.startsWith("guarderia") || s.startsWith("academia")) return "school";
+        if (s.startsWith("iglesia")) return "church";
+        if (s.startsWith("parque") || s.startsWith("cancha") || s.startsWith("mirador") || s.startsWith("bosque")) return "park";
         if (s.startsWith("edificio")) return "apartment";
-        if (s.startsWith("ciudad") || s.startsWith("pueblo") || s.startsWith("barrio")) return "location_city";
+        if (s.startsWith("ciudad") || s.startsWith("pueblo") || s.startsWith("barrio") || s.startsWith("sector")
+            || s.startsWith("recinto") || s.startsWith("parroquia") || s.startsWith("canton")) return "location_city";
         return "location_on";
     }
 
@@ -433,6 +439,10 @@ final class NavPanel {
         if (ic.equals("account_balance")) return 0xFF2F7CF6;
         if (ic.equals("shopping_cart")) return 0xFF1E88E5;
         if (ic.equals("local_parking")) return 0xFF2F7CF6;
+        if (ic.equals("directions_bus")) return 0xFF00897B;
+        if (ic.equals("school")) return 0xFF8E24AA;
+        if (ic.equals("church")) return 0xFF6D4C41;
+        if (ic.equals("park")) return 0xFF43A047;
         if (ic.equals("signpost") || ic.equals("location_city")) return Main.LIGHT ? 0xFF8A82A3 : 0xFF7A7295;
         return Main.RED;
     }

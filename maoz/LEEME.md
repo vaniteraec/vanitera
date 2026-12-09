@@ -1,4 +1,4 @@
-# MAOZ 3.5: launcher para Chevrolet Sail 1.4
+# MAOZ 3.6: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -24,6 +24,32 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.6: esquinas, todos los puntos de Guayaquil y voz como Waze
+
+- **Buscar por esquina**: «José Mascote y Huancavilca», «Tungurahua y la A», «Av. Quito & Padre Solano»,
+  «Huancavilca entre José Mascote y Tulcán». Sale primero la esquina, con el barrio («Esquina · cerca de Sucre»).
+  Entiende «y», «e», «esquina», «con», «&», «/» y «entre … y …»; «la A» = Calle A; «Garaycoa» = «Garaicoa»,
+  «primero» = «1». Son 51 mil esquinas de 6.951 calles de Guayaquil, Durán y Samborondón (Overture Maps).
+- **26 mil lugares más** (98 mil en total): los puntos de OpenStreetMap que trae el mapa (farmacias, gasolineras,
+  colegios, iglesias, paradas de la Metrovía…), barrios y ciudadelas, paradas y terminales, colegios, parques y
+  edificios con nombre (Overture). Íconos nuevos: parada de bus, colegio, iglesia y parque.
+- **Ya no salen resultados en la India**: la búsqueda por internet (solo si no hay nada sin internet) queda
+  limitada a Ecuador.
+- **La voz de MAOZ, como Waze**: frases grabadas en español (voz Piper «es_MX claude», Apache 2.0) que se juntan
+  al hablar: «En 500 metros, gira a la derecha» → «En 200 metros…» → «Gira a la derecha. Luego, gira a la
+  izquierda». Habla sin internet y aunque la radio no tenga ningún motor de voz. El primer aviso depende de la
+  velocidad (2 km en la Perimetral, 1 km en avenidas rápidas, 500 m en la ciudad); redondeles («toma la segunda
+  salida del redondel»), llegada («tu destino está a la derecha»), radar, recálculo y pasos elevados. No repite
+  «continúa recto» cuando solo cambia el nombre de la calle. Ajustes → Mapa y clima → «Voz de MAOZ (como Waze)» y
+  «Probar la voz». Muestra: `capturas/voz_maoz_muestra.m4a`. Apagada, habla la voz del sistema (que también dice el
+  nombre de las calles, si la radio tiene un motor de voz en español).
+- **MAOZ GPS 2.2 (celular)**: si el celular solo da «ubicación aproximada» o tiene la ubicación apagada, lo dice en
+  palabras simples y igual manda la aproximada. Explica que «Conectado para llamadas y audio» es normal: el GPS va
+  por un canal de datos aparte que Android no muestra en esa lista (no hace falta compartir internet).
+
+Herramientas (en `tools/`): `mapa_pois.py` (puntos del .map), `extras_bajar.py` y `calles_bajar.py` (Overture),
+`lugares_extra.py` + `lugares_db.py --osm --ovt --calles` (la base), `voz_clips.py` (la voz).
 
 ## Novedades 3.5: todos los lugares, pasos elevados como en Waze y mapa tipo Google
 ### Todos los lugares, sin internet

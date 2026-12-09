@@ -158,11 +158,14 @@ public class MainActivity extends Activity {
         // ayuda
         LinearLayout hp = card(root);
         hp.addView(text("Cómo se usa", 16, TEXT, true));
-        TextView steps = text("1. En la radio, abre MAOZ 3.4. En Ajustes → MAOZ → «GPS del celular» sale el nombre de su Bluetooth.\n"
+        TextView steps = text("1. En la radio, abre MAOZ (3.6 o más nuevo). En Ajustes → MAOZ → «GPS del celular» sale el nombre de su Bluetooth.\n"
                 + "2. Empareja este celular con ese nombre (Ajustes → Bluetooth). Si no aparece, en la radio toca «Hacer visible la radio».\n"
                 + "3. Aquí toca «Cambiar», elige ese mismo nombre y luego «Iniciar envío».\n"
                 + "4. Deja el GPS del celular encendido. Puedes bloquearlo y dejarlo en el tablero.\n\n"
-                + "Si dice «Sin conexión», toca «Probar conexión»: te dice en qué paso se corta.", 14, MUTED, false);
+                + "Si dice «Sin conexión», toca «Probar conexión»: te dice en qué paso se corta.\n\n"
+                + "¿El Bluetooth del celular dice «Conectado para llamadas y audio»? Es normal: el GPS va por un canal "
+                + "de datos aparte que Android no muestra en esa lista. Lo que vale es el estado de arriba: "
+                + "«Conectado · GPS» quiere decir que el mapa de la radio ya te sigue. No hace falta compartir internet.", 14, MUTED, false);
         steps.setPadding(0, dp(6), 0, 0);
         steps.setLineSpacing(dp(3), 1f);
         hp.addView(steps);
