@@ -53,6 +53,10 @@ public class GpsService extends Service {
     static volatile boolean running, connected;
     static volatile String state = "Detenido", detail = "", how = "";
     static volatile Location last;
+    /** 2.1: ubicación aproximada (red / «fused») mientras el GPS todavía no fija; la radio 3.5+ la usa sin velocidad. */
+    static volatile Location approx;
+    /** Versión del saludo de la radio («MAOZ-GPS 3» = MAOZ 3.5). */
+    static volatile int peerVer;
     static volatile int sent;
     static volatile long connectedSince;
     static volatile boolean oldScreen;
@@ -65,6 +69,28 @@ public class GpsService extends Service {
     private volatile long carGoneAt;
     private long notifAt;
     private String notifText = "";
+
+    private final LocationListener approxListener = new LocationListener() {
+        public void onLocationChanged(Location l) { approx = l; }
+        public void onStatusChanged(String p, int st, Bundle e) { }
+        public void onProviderEnabled(String p) { }
+        public void onProviderDisabled(String p) { }
+    };
+
+    /** Edad de una ubicación medida con el reloj del arranque (no le afecta que cambie la hora del celular). */
+    static long ageMs(Location l) {
+        if (l == null) return Long.MAX_VALUE;
+        if (Build.VERSION.SDK_INT >= 17 && l.getElapsedRealtimeNanos() > 0)
+            return (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000L;
+        return Math.abs(System.currentTimeMillis() - l.getTime());
+    }
+
+    static boolean freshGps() { return ageMs(last) < 4000; }
+
+    static int verOf(String h) {
+        if (h == null || !h.startsWith(HELLO)) return 0;
+        try { return Integer.parseInt(h.substring(HELLO.length()).trim()); } catch (Throwable e) { return 1; }
+    }
 
     private final LocationListener listener = new LocationListener() {
         public void onLocationChanged(Location l) { last = l; }
@@ -94,6 +120,12 @@ public class GpsService extends Service {
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         try {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener, Looper.getMainLooper());
+            // mientras el GPS fija (adentro, en el parqueadero) va la ubicación aproximada del propio celular
+            for (String pv : new String[]{"fused", LocationManager.NETWORK_PROVIDER}) {
+                try {
+                    if (lm.getAllProviders().contains(pv)) { lm.requestLocationUpdates(pv, 2000, 0, approxListener, Looper.getMainLooper()); break; }
+                } catch (Throwable ignored) { }
+            }
         } catch (SecurityException e) {
             detail = "Falta el permiso de ubicación";
         } catch (Throwable e) {
@@ -111,6 +143,8 @@ public class GpsService extends Service {
         running = false;
         connected = false;
         try { if (lm != null) lm.removeUpdates(listener); } catch (Throwable ignored) { }
+        try { if (lm != null) lm.removeUpdates(approxListener); } catch (Throwable ignored) { }
+        approx = null;
         try { if (ss != null) ss.close(); } catch (Throwable ignored) { }
         BluetoothSocket in = incoming.getAndSet(null);
         if (in != null) try { in.close(); } catch (Throwable ignored) { }
@@ -136,6 +170,7 @@ public class GpsService extends Service {
                         so = in;
                         how = "la radio llamó al celular";
                         oldScreen = false;
+                        peerVer = verOf(readHello(in, 1500));
                     } else {
                         SharedPreferences p = getSharedPreferences(PREFS, 0);
                         String addr = p.getString(K_DEV, null);
@@ -156,6 +191,7 @@ public class GpsService extends Service {
                         so = a.socket;
                         how = a.method;
                         oldScreen = !a.hello;
+                        peerVer = a.ver;
                         p.edit().putInt(K_METHOD, a.index).apply();
                     }
                     out = so.getOutputStream();
@@ -165,14 +201,20 @@ public class GpsService extends Service {
                     carGoneAt = 0;
                     detail = oldScreen ? "La radio tiene MAOZ 3.3 o anterior: actualízala a 3.4" : "";
                 }
-                Location l = last;
+                Location l = last, ap = approx;
                 String line;
-                if (l != null && System.currentTimeMillis() - l.getTime() < 4000) {
+                if (l != null && ageMs(l) < 4000) {
+                    float kmh = l.hasSpeed() ? Math.max(0, l.getSpeed() * 3.6f) : (peerVer >= 3 ? -1f : 0f);
                     line = String.format(Locale.US, "%.6f,%.6f,%.1f,%.1f,%.1f\n",
-                            l.getLatitude(), l.getLongitude(), Math.max(0, l.getSpeed() * 3.6f),
+                            l.getLatitude(), l.getLongitude(), kmh,
                             l.hasBearing() ? l.getBearing() : 0f, l.hasAccuracy() ? l.getAccuracy() : 0f);
                     sent++;
-                    state = String.format(Locale.US, "Conectado · %.0f km/h", Math.max(0, l.getSpeed() * 3.6f));
+                    state = String.format(Locale.US, "Conectado · GPS · %.0f km/h", Math.max(0, kmh));
+                } else if (peerVer >= 3 && ap != null && ageMs(ap) < 30000 && (!ap.hasAccuracy() || ap.getAccuracy() <= 400)) {
+                    // sin velocidad (-1): la radio solo mueve el mapa, no toca el velocímetro
+                    line = String.format(Locale.US, "%.6f,%.6f,-1,0,%.1f\n", ap.getLatitude(), ap.getLongitude(), ap.hasAccuracy() ? ap.getAccuracy() : 100f);
+                    sent++;
+                    state = "Conectado · ubicación aproximada (esperando señal GPS)";
                 } else {
                     line = "#gps\n";
                     state = "Conectado · buscando señal GPS del celular…";
@@ -230,7 +272,7 @@ public class GpsService extends Service {
     static final class Attempt {
         BluetoothSocket socket;
         String method = "", error = "";
-        int index;
+        int index, ver;
         boolean hello;
     }
 
@@ -243,7 +285,7 @@ public class GpsService extends Service {
             if (stopIf != null && stopIf.get() != null) break;
             Try t = tryOne(d, i);
             if (t.socket != null) {
-                a.socket = t.socket; a.method = METHODS[i]; a.index = i; a.hello = t.hello;
+                a.socket = t.socket; a.method = METHODS[i]; a.index = i; a.hello = t.hello; a.ver = t.ver;
                 return a;
             }
             if (errs.length() > 0) errs.append('\n');
@@ -256,6 +298,7 @@ public class GpsService extends Service {
     static final class Try {
         BluetoothSocket socket;
         boolean hello;
+        int ver;
         String error = "";
         long ms;
     }
@@ -273,6 +316,7 @@ public class GpsService extends Service {
             s.connect();
             String h = readHello(s, i >= 3 ? 3000 : 2000);
             t.hello = h != null && h.startsWith(HELLO);
+            t.ver = verOf(h);
             if (i >= 3 && !t.hello) throw new java.io.IOException("ese canal no es MAOZ");
             t.socket = s;
         } catch (Throwable e) {
@@ -360,8 +404,8 @@ public class GpsService extends Service {
     }
 
     private void notifyState() {
-        String t = connected ? "Conectado a la pantalla · " + (last != null && System.currentTimeMillis() - last.getTime() < 4000
-                ? String.format(Locale.US, "%.0f km/h", Math.max(0, last.getSpeed() * 3.6f)) : "sin señal GPS") : state;
+        String t = connected ? "Conectado a la pantalla · " + (freshGps()
+                ? String.format(Locale.US, "%.0f km/h", Math.max(0, last.getSpeed() * 3.6f)) : "esperando señal GPS") : state;
         long now = SystemClock.elapsedRealtime();
         if (t.equals(notifText) || now - notifAt < 5000) return;
         notifText = t;

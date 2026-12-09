@@ -55,6 +55,9 @@ final class NavPanel {
     private static boolean insertActive, stopMode;
     private static EditText field;
     private static LinearLayout list, side;
+    private static View sideBox;
+    /** Lo que está en la lista ahora (para las sugerencias del teclado). */
+    private static List<Nav.Place> shown;
     private static int seq;
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static Runnable pending;
@@ -100,7 +103,14 @@ final class NavPanel {
         pillBox.setPadding(px(18), 0, px(8), 0);
         ImageView si = icon(a, "search", Main.MUTED);
         pillBox.addView(si, new LinearLayout.LayoutParams(px(30), px(30)));
-        field = new EditText(a);
+        field = new EditText(a) {
+            /** Teclados que tapan toda la pantalla muestran las sugerencias en su barra: al tocar una, se va ahí. */
+            @Override public void onCommitCompletion(android.view.inputmethod.CompletionInfo ci) {
+                List<Nav.Place> l = shown;
+                if (ci != null && l != null && ci.getPosition() >= 0 && ci.getPosition() < l.size()) pick(l.get(ci.getPosition()));
+                else super.onCommitCompletion(ci);
+            }
+        };
         field.setBackground(null);
         field.setSingleLine(true);
         field.setTextColor(Main.TEXT);
@@ -147,11 +157,15 @@ final class NavPanel {
                     final double[] w = a.maozWhere();
                     final boolean mph = a.maozMph();
                     new Thread(new Runnable() { public void run() {
-                        final List<Nav.Place> res = Nav.suggestOffline(q, w[0], w[1], mph);
-                        ui.post(new Runnable() { public void run() { if (my == seq && overlay != null) showTyping(q, res); } });
+                        // MAOZ 3.5: primero la base de lugares (milisegundos), después se suman calles y barrios del mapa
+                        final List<Nav.Place> lug = Nav.lugares(a, q, w[0], w[1], 30);
+                        ui.post(new Runnable() { public void run() { if (my == seq && overlay != null) showTyping(q, Nav.merge(lug, null, 30)); } });
+                        if (my != seq) return;
+                        final List<Nav.Place> map = Nav.suggestOffline(q, w[0], w[1], mph);
+                        ui.post(new Runnable() { public void run() { if (my == seq && overlay != null) showTyping(q, Nav.merge(lug, map, 36)); } });
                     } }).start();
                 } };
-                ui.postDelayed(pending, 300);
+                ui.postDelayed(pending, Lugares.ready() ? 120 : 300);
             }
         });
 
@@ -167,6 +181,7 @@ final class NavPanel {
         ls.addView(list, new FrameLayout.LayoutParams(-1, -2));
         ScrollView rs = new ScrollView(a);
         rs.setVerticalScrollBarEnabled(false);
+        sideBox = rs;
         side = new LinearLayout(a);
         side.setOrientation(LinearLayout.VERTICAL);
         side.setPadding(0, 0, 0, px(24));
@@ -200,7 +215,7 @@ final class NavPanel {
             try { ((InputMethodManager) o.getContext().getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(field.getWindowToken(), 0); } catch (Throwable ignored) { }
         }
         if (o.getParent() instanceof ViewGroup) ((ViewGroup) o.getParent()).removeView(o);
-        field = null; list = null; side = null;
+        field = null; list = null; side = null; sideBox = null; shown = null;
     }
 
     // ───────────────────────── columna derecha ─────────────────────────
@@ -310,6 +325,7 @@ final class NavPanel {
         final Main a = host;
         if (list == null || a == null) return;
         list.removeAllViews();
+        wide(false);
         double[] w = a.maozWhere();
         List<Reco> rec = insertActive ? new ArrayList<Reco>() : recommend(a, w[0], w[1], 4);
         if (!rec.isEmpty()) {
@@ -334,16 +350,36 @@ final class NavPanel {
         for (Nav.Place p : items) list.addView(row(a, ic, Main.LIGHT ? 0xFF8A82A3 : 0xFF5A5275, p.name, p.sub, eta(w, p.lat, p.lon), p));
     }
 
+    /** Mientras se escribe o se ven resultados, la lista usa todo el ancho (la columna de accesos se esconde). */
+    private static void wide(boolean on) {
+        if (sideBox != null) sideBox.setVisibility(on ? View.GONE : View.VISIBLE);
+        if (!on) completions(null);
+    }
+
+    /** Las primeras sugerencias también van a la barra del teclado (si el teclado tapa la pantalla, igual se ven). */
+    private static void completions(List<Nav.Place> l) {
+        shown = l;
+        if (field == null) return;
+        try {
+            android.view.inputmethod.CompletionInfo[] ci = new android.view.inputmethod.CompletionInfo[l == null ? 0 : Math.min(8, l.size())];
+            for (int i = 0; i < ci.length; i++) ci[i] = new android.view.inputmethod.CompletionInfo(i, i, l.get(i).name);
+            ((InputMethodManager) field.getContext().getSystemService(Context.INPUT_METHOD_SERVICE)).displayCompletions(field, ci);
+        } catch (Throwable ignored) { }
+    }
+
     private static void showTyping(final String q, List<Nav.Place> res) {
         final Main a = host;
         if (list == null) return;
         list.removeAllViews();
+        wide(true);
+        List<Nav.Place> forIme = new ArrayList<Nav.Place>();
         double[] w = a.maozWhere();
         // como en Waze, primero los lugares a los que ya fuiste (historial, recientes, favoritos)
         List<Nav.Place> mine = personal(a, q);
         if (!mine.isEmpty()) {
             list.addView(header(a, "TUS LUGARES"));
             for (Nav.Place p : mine) list.addView(row(a, "history", Main.RED, p.name, p.sub, eta(w, p.lat, p.lon), p));
+            forIme.addAll(mine);
         }
         if (res != null && !res.isEmpty()) {
             boolean hdr = false;
@@ -351,13 +387,54 @@ final class NavPanel {
                 boolean dup = false;
                 for (Nav.Place m : mine) if (dist(m.lat, m.lon, p.lat, p.lon) < 150) dup = true;
                 if (dup) continue;
-                if (!hdr) { list.addView(header(a, "SUGERENCIAS")); hdr = true; }
-                list.addView(row(a, "location_on", Main.RED, p.name, p.sub, eta(w, p.lat, p.lon), p));
+                if (!hdr) { list.addView(header(a, "SUGERENCIAS · " + res.size())); hdr = true; }
+                list.addView(row(a, placeIcon(p), placeColor(p), p.name, p.sub, eta(w, p.lat, p.lon), p));
+                forIme.add(p);
             }
+        } else if (mine.isEmpty() && !Lugares.ready()) {
+            TextView t = text(a, "Preparando la lista de lugares (solo la primera vez)…", 18, Main.MUTED, false);
+            t.setPadding(px(6), px(8), px(6), px(8));
+            list.addView(t);
         }
+        completions(forIme);
         View all = row(a, "search", Aviso.BLUE, "Buscar «" + q + "»", "En el mapa y en internet (si hay conexión)", null, null);
         all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { search(q); } });
         list.addView(all);
+    }
+
+    /** Ícono según lo que dice la segunda línea («Farmacia · …», «Gasolinera · …», «Calle · …»). */
+    static String placeIcon(Nav.Place p) {
+        String s = p.sub == null ? "" : Lugares.norm(p.sub);
+        if (s.startsWith("farmacia")) return "local_pharmacy";
+        if (s.startsWith("gasolinera") || s.startsWith("estacion de servicio")) return "local_gas_station";
+        if (s.startsWith("edificio medico") || s.startsWith("hospital") || s.startsWith("emergencias") || s.startsWith("clinica")) return "local_hospital";
+        if (s.startsWith("dentista") || s.startsWith("especialista") || s.startsWith("centro medico") || s.startsWith("salud") || s.startsWith("laboratorio")
+            || s.startsWith("medicina") || s.startsWith("pediatra") || s.startsWith("cirugia") || s.startsWith("ginecologia") || s.startsWith("oftalmologo")
+            || s.startsWith("servicio medico") || s.startsWith("rehabilitacion")) return "medical_services";
+        if (s.startsWith("restaurante") || s.startsWith("comida") || s.startsWith("bar")) return "restaurant";
+        if (s.startsWith("cafeteria")) return "local_cafe";
+        if (s.startsWith("banco") || s.startsWith("cajero") || s.startsWith("finanzas")) return "account_balance";
+        if (s.startsWith("centro comercial") || s.startsWith("supermercado") || s.startsWith("tienda") || s.startsWith("hipermercado")) return "shopping_cart";
+        if (s.startsWith("parqueadero")) return "local_parking";
+        if (s.startsWith("hotel") || s.startsWith("hospedaje") || s.startsWith("hostal")) return "hotel";
+        if (s.startsWith("calle")) return "signpost";
+        if (s.startsWith("edificio")) return "apartment";
+        if (s.startsWith("ciudad") || s.startsWith("pueblo") || s.startsWith("barrio")) return "location_city";
+        return "location_on";
+    }
+
+    static int placeColor(Nav.Place p) {
+        String ic = placeIcon(p);
+        if (ic.equals("local_pharmacy")) return 0xFF2EAD5B;
+        if (ic.equals("local_hospital") || ic.equals("medical_services")) return 0xFFE53935;
+        if (ic.equals("local_gas_station")) return 0xFFF2A007;
+        if (ic.equals("restaurant")) return 0xFFEF6C00;
+        if (ic.equals("local_cafe")) return 0xFF8D6E63;
+        if (ic.equals("account_balance")) return 0xFF2F7CF6;
+        if (ic.equals("shopping_cart")) return 0xFF1E88E5;
+        if (ic.equals("local_parking")) return 0xFF2F7CF6;
+        if (ic.equals("signpost") || ic.equals("location_city")) return Main.LIGHT ? 0xFF8A82A3 : 0xFF7A7295;
+        return Main.RED;
     }
 
     /** Lugares propios cuyo nombre tiene una palabra que empieza con lo escrito (máx. 3, sin repetidos). */
@@ -423,6 +500,7 @@ final class NavPanel {
     private static void showResults(String title, List<Nav.Place> places, String error, String ic, int color) {
         final Main a = host;
         list.removeAllViews();
+        wide(true);
         list.addView(header(a, title));
         if (places == null || places.isEmpty()) {
             TextView t = text(a, error != null ? error : "No encontré resultados. Prueba con otro nombre o un barrio.", 19, Main.MUTED, false);
@@ -430,7 +508,8 @@ final class NavPanel {
             list.addView(t);
         } else {
             double[] w = a.maozWhere();
-            for (Nav.Place p : places) list.addView(row(a, ic, color, p.name, p.sub, eta(w, p.lat, p.lon), p));
+            boolean byName = "location_on".equals(ic);
+            for (Nav.Place p : places) list.addView(row(a, byName ? placeIcon(p) : ic, byName ? placeColor(p) : color, p.name, p.sub, eta(w, p.lat, p.lon), p));
         }
         View back = row(a, "arrow_back", Main.LIGHT ? 0xFF8A82A3 : 0xFF5A5275, "Volver a las recomendaciones", null, null, null);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (field != null) field.setText(""); showHome(); } });

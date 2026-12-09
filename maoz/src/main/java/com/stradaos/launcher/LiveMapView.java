@@ -67,6 +67,8 @@ public class LiveMapView extends View {
     private static final long TRAFFIC_TTL_MS = 240000L; // refresco cada 4 minutos
     static volatile int trafficGen;
     public static void clearTrafficCache() { trafficGen++; mem.evictAll(); }
+    /** MAOZ 3.5: la base de lugares quedó lista: redibujar las teselas para que salgan los puntos. */
+    public static void redrawFileTiles() { try { mem.evictAll(); } catch (Throwable ignored) { } }
 
     // ── mapa sin conexión (archivo .map), compartido entre vistas ──
     static OfflineMap fileMap;
@@ -1220,7 +1222,7 @@ public class LiveMapView extends View {
             else if (!Double.isNaN(dLat)) drawMarker(c, mapX(dLon, fx, cx, ts, n), mapY(dLat, fy, cy, ts, n), false);
             if (ex && pinch != 1f) c.restore();
             if (bd) drawFade(c, w, h);
-            String attr = anyFile ? I18n.t("© colaboradores de OpenStreetMap") + " · mapsforge"
+            String attr = anyFile ? I18n.t("© colaboradores de OpenStreetMap") + " · mapsforge" + (Lugares.ready() ? " · lugares © Overture Maps" : "")
                     : provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap" : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© colaboradores de OpenStreetMap");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
             if (attrY >= 0 && (Nav.active == null || attrCenter)) { ax = attrCenter ? attrX - text.measureText(attr) / 2f : attrX + leftInset; ay = attrY; }

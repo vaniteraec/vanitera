@@ -43,7 +43,9 @@ final class NavFull {
 
     private static Nav.ManeuverView turnIc, nextIc;
     private static TextView distTv, streetTv, nextTv, etaClockTv, etaRestTv, speedTv, speedUnitTv, limitTv;
-    private static LinearLayout nextBox;
+    private static LinearLayout nextBox, elevBox;
+    private static android.widget.ImageView elevIc;
+    private static TextView elevTv;
     private static View speedBubble, recenter;
 
     static boolean isOpen() { return overlay != null; }
@@ -126,6 +128,25 @@ final class NavFull {
         nbl.topMargin = px(16 + 150);
         overlay.addView(nextBox, nbl);
         nextBox.setVisibility(View.GONE);
+
+        // ── MAOZ 3.5: paso elevado (subir / seguir por abajo) ──
+        elevBox = new LinearLayout(a);
+        elevBox.setGravity(Gravity.CENTER_VERTICAL);
+        elevBox.setPadding(px(14), px(10), px(18), px(10));
+        if (android.os.Build.VERSION.SDK_INT >= 21) elevBox.setElevation(px(8));
+        elevIc = new android.widget.ImageView(a);
+        elevBox.addView(elevIc, new LinearLayout.LayoutParams(px(34), px(34)));
+        elevTv = text(a, "", 20, Color.WHITE, true);
+        elevTv.setMaxLines(2);
+        LinearLayout.LayoutParams etl = new LinearLayout.LayoutParams(-2, -2);
+        etl.leftMargin = px(10);
+        elevBox.addView(elevTv, etl);
+        FrameLayout.LayoutParams ebl = new FrameLayout.LayoutParams(narrow ? -1 : px(430), -2, Gravity.TOP | Gravity.LEFT);
+        ebl.leftMargin = px(16);
+        if (narrow) ebl.rightMargin = px(16);
+        ebl.topMargin = px(16 + 150);
+        overlay.addView(elevBox, ebl);
+        elevBox.setVisibility(View.GONE);
 
         // ── barra de abajo ──
         LinearLayout bar = new LinearLayout(a);
@@ -245,7 +266,7 @@ final class NavFull {
         origParent = null; origLp = null;
         if (o.getParent() instanceof ViewGroup) ((ViewGroup) o.getParent()).removeView(o);
         turnIc = nextIc = null; distTv = streetTv = nextTv = etaClockTv = etaRestTv = speedTv = speedUnitTv = limitTv = null;
-        nextBox = null; speedBubble = null; recenter = null;
+        nextBox = null; speedBubble = null; recenter = null; elevBox = null; elevIc = null; elevTv = null;
         a.getSharedPreferences("launcher", 0).edit().putBoolean("navfull_open", false).apply();
     }
 
@@ -278,6 +299,21 @@ final class NavFull {
                 nextTv.setText(nx.street != null && nx.street.length() > 0 ? nx.street : nx.instruction != null ? I18n.t(nx.instruction) : "");
             }
         } else nextBox.setVisibility(View.GONE);
+
+        String ch = Elevados.chip;
+        if (ch != null && !Nav.rerouting && !Nav.offlineOffRoute) {
+            boolean take = Elevados.chipTake;
+            elevBox.setBackground(round(take ? 0xFF2F7CF6 : 0xFFF2A007, 18));
+            android.graphics.Bitmap ib = icon(a, take ? "trending_up" : "alt_route");
+            if (ib != null) elevIc.setImageBitmap(ib);
+            elevTv.setTextColor(take ? Color.WHITE : 0xFF1A1300);
+            elevIc.setColorFilter(take ? Color.WHITE : 0xFF1A1300);
+            elevTv.setText(ch + " · " + Nav.fmtStepDist(Elevados.chipDistM, mph));
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) elevBox.getLayoutParams();
+            int want = px(16 + 150 + (nextBox.getVisibility() == View.VISIBLE ? 60 : 0));
+            if (lp.topMargin != want) { lp.topMargin = want; elevBox.setLayoutParams(lp); }
+            elevBox.setVisibility(View.VISIBLE);
+        } else elevBox.setVisibility(View.GONE);
 
         double rem = Math.max(0, Nav.remDurS);
         Calendar c = Calendar.getInstance();

@@ -76,6 +76,8 @@ public class Nav {
         public String name, sub;
         public double lat, lon;
         public boolean offline;
+        /** MAOZ 3.5: se llama como lo que se buscó (va arriba en la lista). */
+        public boolean strong;
     }
 
     public static class Incident {
@@ -112,6 +114,8 @@ public class Nav {
         public double destLat, destLon;
         public boolean offline;
         public String source;       // "tomtom", "osrm", "map", "cache"
+        /** MAOZ 3.5: pasos elevados de la ruta (subir / no subir), del mapa incluido. */
+        public volatile List<Elevados.Ev> elevados;
     }
 
     public interface SearchCb { void onResult(List<Place> places, String error); }
@@ -144,7 +148,7 @@ public class Nav {
     private static int lastCamIdx = -1;
     private static volatile boolean osrmNoMaxspeed;
     private static volatile boolean osrmNoExclude;
-    private static final Handler UI = new Handler(Looper.getMainLooper());
+    static final Handler UI = new Handler(Looper.getMainLooper());
 
     private static TextToSpeech tts;
     private static boolean ttsReady;
@@ -200,9 +204,11 @@ public class Nav {
                 if (app != null) Net.init(app);
                 List<Place> out = null;
                 String err = null;
-                boolean tryOfflineFirst = !hasNetwork(app) || LiveMapView.isOffline() || LiveMapView.fileMap != null;   // MAOZ: con el mapa incluido, primero sin datos
+                boolean tryOfflineFirst = !hasNetwork(app) || LiveMapView.isOffline() || LiveMapView.fileMap != null || Lugares.ready();   // MAOZ: con el mapa incluido, primero sin datos
                 if (tryOfflineFirst) {
-                    out = searchOfflineMap(q, null, biasLat, biasLon, mph, 10);
+                    // MAOZ 3.5: los 71 mil lugares (consultorios, torres médicas, gasolineras…) y las calles del mapa
+                    List<Place> lug = lugares(app, q, biasLat, biasLon, 25);
+                    out = merge(lug, searchOfflineMap(q, null, biasLat, biasLon, mph, 10), 30);
                 }
                 if (out == null || out.isEmpty()) {
                     try {
@@ -237,7 +243,10 @@ public class Nav {
                                       final boolean mph, final SearchCb cb) {
         new Thread(new Runnable() {
             public void run() {
-                final List<Place> out = searchOfflineMap(null, cat, biasLat, biasLon, mph, 12);
+                List<Place> map = searchOfflineMap(null, cat, biasLat, biasLon, mph, 12);
+                List<Place> lug = new ArrayList<Place>();
+                for (Lugares.Hit h : Lugares.near(null, cat, biasLat, biasLon, 30)) lug.add(Lugares.place(h));
+                final List<Place> out = lug.isEmpty() ? map : byDistance(lug, map, biasLat, biasLon, 30);
                 UI.post(new Runnable() {
                     public void run() { cb.onResult(out, null); }
                 });
@@ -247,8 +256,52 @@ public class Nav {
 
     /** MAOZ 3.1: sugerencias mientras se escribe. Solo el mapa incluido (no gasta datos). */
     public static List<Place> suggestOffline(String q, double lat, double lon, boolean mph) {
-        List<Place> r = searchOfflineMap(q, null, lat, lon, mph, 6);
+        List<Place> r = searchOfflineMap(q, null, lat, lon, mph, 8);
         return r == null ? new ArrayList<Place>() : r;
+    }
+
+    /** MAOZ 3.5: lugares de la base de Overture (instantáneo). Los parecidos de verdad quedan marcados para ir primero. */
+    public static List<Place> lugares(Context c, String q, double lat, double lon, int limit) {
+        List<Place> out = new ArrayList<Place>();
+        for (Lugares.Hit h : Lugares.search(c, q, lat, lon, limit)) {
+            Place p = Lugares.place(h);
+            p.strong = h.score >= 70;
+            out.add(p);
+        }
+        return out;
+    }
+
+    /** Primero los lugares que se llaman como lo escrito, luego calles y barrios del mapa, luego el resto. */
+    public static List<Place> merge(List<Place> lug, List<Place> map, int limit) {
+        List<Place> out = new ArrayList<Place>();
+        if (lug != null) for (Place p : lug) if (p.strong) out.add(p);
+        if (map != null) for (Place p : map) if (!near(out, p) && !near(lug, p)) out.add(p);
+        if (lug != null) for (Place p : lug) if (!p.strong) out.add(p);
+        return out.size() > limit ? new ArrayList<Place>(out.subList(0, limit)) : out;
+    }
+
+    private static List<Place> byDistance(List<Place> a, List<Place> b, final double lat, final double lon, int limit) {
+        List<Place> out = new ArrayList<Place>(a);
+        if (b != null) for (Place p : b) if (!near(out, p)) out.add(p);
+        if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
+            Collections.sort(out, new java.util.Comparator<Place>() {
+                public int compare(Place x, Place y) {
+                    return Double.compare(Lugares.dist(lat, lon, x.lat, x.lon), Lugares.dist(lat, lon, y.lat, y.lon));
+                }
+            });
+        }
+        return out.size() > limit ? new ArrayList<Place>(out.subList(0, limit)) : out;
+    }
+
+    /** ¿Ya está en la lista (mismo nombre a menos de 150 m)? */
+    private static boolean near(List<Place> list, Place p) {
+        if (list == null) return false;
+        String n = Lugares.norm(p.name);
+        for (Place e : list) {
+            if (e == p) continue;
+            if (Lugares.dist(e.lat, e.lon, p.lat, p.lon) < 150 && (Lugares.norm(e.name).equals(n) || Lugares.norm(e.name).contains(n) || n.contains(Lugares.norm(e.name)))) return true;
+        }
+        return false;
     }
 
     private static List<Place> searchOfflineMap(String q, String cat, double lat, double lon, boolean mph, int limit) {
@@ -627,6 +680,7 @@ public class Nav {
         nearbyCameraDistM = 0;
         lastCamIdx = -1;
         spokenMask = r != null ? new int[r.steps.size()] : null;
+        Elevados.chip = null;
         if (c != null && r != null) {
             final Context app = c.getApplicationContext();
             new Thread(new Runnable() {
@@ -635,6 +689,19 @@ public class Nav {
                     if (!"cache".equals(r.source)) cacheDestRoute(app, r);
                 }
             }).start();
+        }
+        if (r != null && r.elevados == null) {
+            new Thread(new Runnable() {
+                public void run() {
+                    try {
+                        long t0 = SystemClock.elapsedRealtime();
+                        r.elevados = Elevados.scan(LiveMapView.fileMap, r);
+                        android.util.Log.i("MaozNav", "pasos elevados en la ruta: " + r.elevados.size() + " (" + (SystemClock.elapsedRealtime() - t0) + " ms)");
+                    } catch (Throwable e) {
+                        android.util.Log.w("MaozNav", "pasos elevados: " + e);
+                    }
+                }
+            }, "MaozElevados").start();
         }
     }
 
@@ -649,6 +716,7 @@ public class Nav {
     public static void stop(Context c) {
         routeGen++;
         active = null;
+        Elevados.chip = null;
         altRoutes = null;
         curPtIdx = 0;
         curStepIdx = 0;
@@ -2205,6 +2273,9 @@ public class Nav {
                 speakStep(c, st, nextStep, true, mph ? "un cuarto de milla" : "500 metros");
             }
         }
+
+        // MAOZ 3.5: paso elevado adelante (subir o seguir por abajo), como en Waze
+        Elevados.check(c, r, alongM, mph);
 
         // límite de velocidad y radar de velocidad cercano
         SharedPreferences sp = c != null ? c.getSharedPreferences("launcher", 0) : null;

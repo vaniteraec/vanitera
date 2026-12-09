@@ -596,16 +596,18 @@ public class OfflineMap {
     static Palette palette(boolean light, int bright) {
         Palette p = new Palette();
         if (light) {
-            p.land = 0xFFF2EFE9; p.sea = 0xFFAAD3DF; p.urban = 0xFFE9E5DF; p.green = 0xFFCDEBC0; p.forest = 0xFFB5D9A4;
-            p.building = 0xFFDCD3CC; p.rail = 0xFF9A9A9A; p.text = 0xFF2B2E34; p.halo = 0xF0FFFFFF; p.casing = 0xFFC4BCB2;
+            // MAOZ 3.5: colores como Google Maps (fondo casi blanco, parques verdes, agua celeste, avenidas grandes amarillas)
+            p.land = 0xFFF8F7F4; p.sea = 0xFF9FCDF5; p.urban = 0xFFF1F0EC; p.green = 0xFFC5E8C5; p.forest = 0xFFB4DDB0;
+            p.building = 0xFFE4E2DE; p.rail = 0xFFA9ADB3; p.text = 0xFF3C4043; p.halo = 0xF2FFFFFF; p.casing = 0xFFD3D6DB;
             int[] r = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF,
-                    0xFFFFFFFF, 0xFFF7FABF, 0xFFFCD6A4, 0xFFF9B29C, 0xFFE892A2};
+                    0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFF2C4, 0xFFFDE293, 0xFFFCD36B};
             p.road = r;
         } else {
-            p.land = 0xFF1C1F25; p.sea = 0xFF15293B; p.urban = 0xFF20232A; p.green = 0xFF1C2B23; p.forest = 0xFF1A2A21;
-            p.building = 0xFF2A2E36; p.rail = 0xFF4E545F; p.text = 0xFFD5D9E0; p.halo = 0xE0101216; p.casing = 0xFF111317;
-            int[] r = {0xFF353A44, 0xFF3A3F49, 0xFF3F4550, 0xFF444A56, 0xFF444A56, 0xFF444A56,
-                    0xFF59606D, 0xFF6A7180, 0xFF8A6D45, 0xFFA2703F, 0xFFB8773E};
+            // MAOZ 3.5: modo noche como el de Google Maps (azul pizarra, avenidas grandes doradas)
+            p.land = 0xFF242F3E; p.sea = 0xFF17263C; p.urban = 0xFF27323F; p.green = 0xFF233A3B; p.forest = 0xFF20373A;
+            p.building = 0xFF2E3A4A; p.rail = 0xFF4E5A6B; p.text = 0xFFC9CFD8; p.halo = 0xE0172130; p.casing = 0xFF1B2330;
+            int[] r = {0xFF333D4B, 0xFF37414F, 0xFF3B4554, 0xFF3F4A5A, 0xFF3F4A5A, 0xFF3F4A5A,
+                    0xFF4A5567, 0xFF566275, 0xFF6B6656, 0xFF7E7258, 0xFF94805A};
             p.road = r;
             float lift = bright <= 0 ? 0f : bright == 1 ? 0.06f : 0.13f;
             if (lift > 0) {
@@ -707,10 +709,78 @@ public class OfflineMap {
         }
         line.setAlpha(255);
 
-        drawLabels(c, d, z, size, k, pal);
+        drawLabels(c, d, z, x, y, size, k, pal);
         rendered++;
         renderMs += System.currentTimeMillis() - t0;
         return bmp;
+    }
+
+    static int poiColor(int g) {
+        switch (g) {
+            case 1: return 0xFFE53935;   // salud
+            case 2: return 0xFF1E9E52;   // farmacia
+            case 3: return 0xFFF29900;   // gasolinera
+            case 4: return 0xFFEF6C00;   // comida
+            case 5: return 0xFF1A73E8;   // compras
+            case 6: return 0xFF5C6BC0;   // banco
+            case 11: return 0xFF4285F4;  // parqueo
+            default: return 0xFF7B8794;
+        }
+    }
+
+    private void drawPois(Canvas c, int z, int tx, int ty, int size, float k, Palette pal, ArrayList<RectF> used) {
+        double w = (double) tx / (1L << z) * 360 - 180, e = (double) (tx + 1) / (1L << z) * 360 - 180;
+        double n = tileLat(ty, z), s = tileLat(ty + 1, z);
+        double mw = (e - w) * 0.04, mh = (n - s) * 0.04;
+        java.util.List<Lugares.Hit> hs = Lugares.inBox(s - mh, w - mw, n + mh, e + mw, z >= 18 ? 60 : z >= 17 ? 36 : 18);
+        if (hs.isEmpty()) return;
+        Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        ring.setColor(0xFFFFFFFF);
+        Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        txt.setTextSize(10.5f * k);
+        txt.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        Paint halo = new Paint(txt);
+        halo.setColor(pal.halo);
+        halo.setStyle(Paint.Style.STROKE);
+        halo.setStrokeWidth(3f * k);
+        float r = (z >= 17 ? 5.5f : 4f) * k;
+        for (Lugares.Hit h : hs) {
+            float px = (float) ((lonX(h.lon, z) - tx) * size), py = (float) ((latY(h.lat, z) - ty) * size);
+            float rr = r + 1.5f * k;
+            if (px < rr || py < rr || px > size - rr || py > size - rr) continue;   // en el borde quedaría cortado por la tesela vecina
+            RectF dotBox = new RectF(px - r - k, py - r - k, px + r + k, py + r + k);
+            boolean hit = false;
+            for (RectF u : used) if (RectF.intersects(u, dotBox)) { hit = true; break; }
+            if (hit) continue;
+            int col = poiColor(h.group);
+            c.drawCircle(px, py, r + 1.3f * k, ring);
+            dot.setColor(col);
+            c.drawCircle(px, py, r, dot);
+            used.add(dotBox);
+            if (z < 17 || h.name == null) continue;
+            String name = h.name.length() > 22 ? h.name.substring(0, 21) + "…" : h.name;
+            float tw = txt.measureText(name);
+            float lx = px + r + 3 * k, ly = py + txt.getTextSize() * 0.35f;
+            RectF tb = new RectF(lx - k, py - txt.getTextSize() * 0.7f, lx + tw + k, py + txt.getTextSize() * 0.7f);
+            if (tb.right > size - 2 * k || tb.top < 2 * k || tb.bottom > size - 2 * k) continue;   // que no quede cortado en el borde
+            hit = false;
+            for (RectF u : used) if (RectF.intersects(u, tb)) { hit = true; break; }
+            if (hit) continue;
+            txt.setColor(pal.land == 0xFFF8F7F4 || (pal.land & 0xFF) > 0xA0 ? FullDark.darken(col) : FullDark.lighten(col));
+            c.drawText(name, lx, ly, halo);
+            c.drawText(name, lx, ly, txt);
+            used.add(tb);
+        }
+    }
+
+    /** Variantes del color del punto para el nombre (más oscuro de día, más claro de noche). */
+    static final class FullDark {
+        static int darken(int c) { return 0xFF000000 | ((int) (((c >> 16) & 0xff) * 0.72f) << 16) | ((int) (((c >> 8) & 0xff) * 0.72f) << 8) | (int) ((c & 0xff) * 0.72f); }
+        static int lighten(int c) {
+            int r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+            return 0xFF000000 | ((r + (255 - r) * 2 / 5) << 16) | ((g + (255 - g) * 2 / 5) << 8) | (b + (255 - b) * 2 / 5);
+        }
     }
 
     private static void addPoly(Path path, float[] p, boolean close) {
@@ -719,7 +789,7 @@ public class OfflineMap {
         if (close) path.close();
     }
 
-    private void drawLabels(Canvas c, Data d, int z, int size, float k, Palette pal) {
+    private void drawLabels(Canvas c, Data d, int z, int tx, int ty, int size, float k, Palette pal) {
         Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
         txt.setColor(pal.text);
         Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -786,6 +856,9 @@ public class OfflineMap {
                 }
             }
         }
+
+        // MAOZ 3.5: lugares (farmacias, clínicas, gasolineras…) de cerca, como los puntos de Google Maps
+        if (z >= 16 && Lugares.ready()) drawPois(c, z, tx, ty, size, k, pal, used);
 
         // ciudades, pueblos y barrios
         java.util.Collections.sort(d.places, new java.util.Comparator<Object[]>() {
@@ -1569,6 +1642,109 @@ public class OfflineMap {
     }
 
     /** Escanea POIs de radares («highway=speed_camera» / «enforcement=maxspeed») dentro de una caja geográfica. */
+    /** MAOZ 3.5: vías para carro a lo largo de una ruta (para saber dónde hay pasos elevados). */
+    interface RoadSink { void way(int rank, boolean bridge, int oneway, String name, double[] latlon); }
+
+    /** Lee las vías de los bloques por donde pasa la ruta (y los vecinos si la ruta va pegada al borde). */
+    void roadsAlong(double[] pts, RoadSink sink) {
+        if (subs == null || zMax < 0 || zMax >= subs.length || pts == null || pts.length < 4) return;
+        Sub detail = subs[zMax];
+        if (detail == null) return;
+        java.util.LinkedHashSet<Long> blocks = new java.util.LinkedHashSet<Long>();
+        int n = pts.length / 2;
+        for (int i = 0; i < n; i++) {
+            double la0 = pts[i * 2], lo0 = pts[i * 2 + 1];
+            double la1 = i + 1 < n ? pts[i * 2 + 2] : la0, lo1 = i + 1 < n ? pts[i * 2 + 3] : lo0;
+            int steps = Math.max(1, (int) (distM(la0, lo0, la1, lo1) / 150));
+            for (int k = 0; k < steps; k++) {
+                double la = la0 + (la1 - la0) * k / steps, lo = lo0 + (lo1 - lo0) * k / steps;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+                    double qa = la + dy * 0.0006, qo = lo + dx * 0.0006;
+                    if (!contains(qa, qo)) continue;
+                    long col = tileX(qo, detail.base) - detail.left, row = tileY(qa, detail.base) - detail.top;
+                    if (col < 0 || row < 0 || col >= detail.w || row >= detail.h) continue;
+                    blocks.add(row * detail.w + col);
+                }
+            }
+            if (blocks.size() > 400) break;
+        }
+        int[] tagIds = new int[16];
+        for (long bn : blocks) {
+            byte[] data;
+            try { data = blockRaw(detail, bn); } catch (Throwable e) { continue; }
+            if (data == null) continue;
+            long row = bn / detail.w, col = bn % detail.w;
+            double tLat = tileLat(detail.top + row, detail.base);
+            double tLon = (double) (detail.left + col) / (1L << detail.base) * 360 - 180;
+            Buf b = new Buf(data);
+            try {
+                if (debug) b.str(32);
+                int rows = detail.zMax - detail.zMin + 1;
+                int maxWays = 0;
+                for (int z = 0; z < rows; z++) { b.uvar(); maxWays += b.uvar(); }
+                int firstWay = b.uvar() + b.p;
+                if (firstWay > data.length) continue;
+                b.p = firstWay;
+                for (int i = 0; i < maxWays; i++) {
+                    if (debug) b.str(32);
+                    int sz = b.uvar();
+                    if (sz < 0) break;
+                    int end = b.p + sz;
+                    b.p += 2;
+                    int sp = b.byte8();
+                    int nt = sp & 0x0f;
+                    boolean bad = false;
+                    for (int t = 0; t < nt; t++) {
+                        int id = b.uvar();
+                        if (id < 0 || id >= wayK.length) { bad = true; break; }
+                        tagIds[t] = id;
+                    }
+                    if (bad) break;
+                    String hw = null; int ow = 0; boolean bridge = false, blocked = false;
+                    for (int t = 0; t < nt; t++) {
+                        int tid = tagIds[t];
+                        String k = wayK[tid], v = wayV[tid];
+                        readTagVar(b, v, k, false);
+                        if ("highway".equals(k)) hw = v;
+                        else if ("bridge".equals(k) && v != null && !"no".equals(v)) bridge = true;
+                        else if ("oneway".equals(k)) ow = "-1".equals(v) ? -1 : "yes".equals(v) ? 1 : 0;
+                        else if (("motor_vehicle".equals(k) || "access".equals(k)) && ("no".equals(v) || "private".equals(v))) blocked = true;
+                    }
+                    int rank = roadRank(hw);
+                    if (rank < 2 || blocked) { b.p = end; continue; }
+                    int fb = b.byte8();
+                    String nm = (fb & 0x80) != 0 ? local(b.str()) : null;
+                    if ((fb & 0x40) != 0) b.str();
+                    String ref = (fb & 0x20) != 0 ? b.str() : null;
+                    if ((nm == null || nm.length() == 0) && ref != null) nm = ref.trim();
+                    if ((fb & 0x10) != 0) { b.svar(); b.svar(); }
+                    int bc = (fb & 0x08) != 0 ? b.uvar() : 1;
+                    boolean dd = (fb & 0x04) != 0;
+                    geo:
+                    for (int k = 0; k < bc; k++) {
+                        int nc = b.uvar();
+                        for (int c = 0; c < nc; c++) {
+                            int nn = b.uvar();
+                            if (nn < 1 || nn > Short.MAX_VALUE) break geo;
+                            double[] ll = new double[nn * 2];
+                            double la = tLat + b.svar() / 1e6, lo = tLon + b.svar() / 1e6;
+                            double dla = 0, dlo = 0;
+                            for (int q = 0; q < nn; q++) {
+                                if (q > 0) {
+                                    double a = b.svar() / 1e6, o = b.svar() / 1e6;
+                                    if (dd) { dla += a; dlo += o; la += dla; lo += dlo; } else { la += a; lo += o; }
+                                }
+                                ll[q * 2] = la; ll[q * 2 + 1] = lo;
+                            }
+                            if (c == 0 && nn >= 2) sink.way(rank, bridge, ow, nm, ll);
+                        }
+                    }
+                    b.p = end;
+                }
+            } catch (Throwable ignored) { }
+        }
+    }
+
     ArrayList<double[]> findSpeedCameras(double minLa, double minLo, double maxLa, double maxLo) {
         ArrayList<double[]> out = new ArrayList<double[]>();
         if (subs == null || zMax < 0 || zMax >= subs.length) return out;

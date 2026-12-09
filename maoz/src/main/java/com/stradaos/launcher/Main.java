@@ -517,6 +517,7 @@ public class Main extends Activity {
         Jarvis.resume(this);
         Guia.resume(this);
         if (prefs.getBoolean("bt_gps", true)) BtGps.start(this);   // MAOZ 3.2: GPS del celular por Bluetooth
+        Lugares.warm(this);   // MAOZ 3.5: copia la base de lugares en segundo plano (una sola vez)
         h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) NavPanel.suggestOnStart(Main.this); } }, 12000);   // MAOZ 3.3
         h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) try { refreshHomeReco(); } catch (Throwable ignored) { } } }, 1500);
         if (videoCard != null) videoCard.onResume();
@@ -3894,7 +3895,7 @@ public class Main extends Activity {
         if (l != null && !validLoc(l)) return;
         if (l != null) {
             wLat = l.getLatitude(); wLon = l.getLongitude();
-            if (Nav.active != null) {
+            if (Nav.active != null && !"btgps-aprox".equals(l.getProvider())) {   // la aproximada no guía (podría «salirse» de la ruta)
                 final Nav.Route navWas = Nav.active;
                 Nav.onLocation(this, l, useMph(), new Runnable() {
                     public void run() {
@@ -9917,7 +9918,7 @@ public class Main extends Activity {
                 final int my = ++suggSeq[0];
                 pendingSugg[0] = new Runnable() { public void run() {
                     new Thread(new Runnable() { public void run() {
-                        final List<Nav.Place> res = Nav.suggestOffline(q, wLat, wLon, useMph());
+                        final List<Nav.Place> res = Nav.merge(Nav.lugares(Main.this, q, wLat, wLon, 20), Nav.suggestOffline(q, wLat, wLon, useMph()), 24);
                         h.post(new Runnable() { public void run() {
                             if (my != suggSeq[0] || isFinishing()) return;
                             showSuggestions(sugg, res, q, dref, insertActive, addStopMode[0]);
@@ -13729,6 +13730,8 @@ public class Main extends Activity {
             prefs.edit().putBoolean("aviso_trip", i == 1).apply(); }});
         toggle(av, "GPS del celular conectado o perdido", "Cuando la app MAOZ GPS del Android se conecta o se desconecta", prefs.getBoolean("aviso_btgps", true), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("aviso_btgps", i == 1).apply(); }});
+        toggle(av, "Pasos elevados en la ruta", "Como en Waze: «sube al paso elevado» o «no subas, sigue por la derecha» (voz y letrero)", prefs.getBoolean("nav_elevados", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("nav_elevados", i == 1).apply(); }});
         toggle(av, "Proponer destinos al encender", "«¿Vamos a …? Sueles ir a esta hora»: toca el aviso y arranca la ruta", prefs.getBoolean("aviso_reco", true), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("aviso_reco", i == 1).apply(); }});
         row(av, "Historial de avisos", "Los últimos 20", null, new Runnable() { public void run() {
@@ -15316,6 +15319,7 @@ public class Main extends Activity {
         LinearLayout l = section(body, "Créditos y licencias");
         row(l, "Licencia", "GNU General Public License v3.0", null, null);
         row(l, "Mapas", "© colaboradores de OpenStreetMap, OpenTopoMap, Esri", null, null);
+        row(l, "Lugares sin internet", "© Overture Maps Foundation (overturemaps.org) · licencia CDLA Permissive 2.0", null, null);
         row(l, "Clima", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto es marca de Google", null, null);
         row(l, "Códigos QR", "QR Code generator library · Project Nayuki (MIT)", null, null);
@@ -16103,6 +16107,13 @@ public class Main extends Activity {
     /** MAOZ 3.2: posición del celular por Bluetooth, con el mismo camino que el GPS de la pantalla. */
     void maozBtFix(Location l) {
         if (!validLoc(l)) return;
+        if (!l.hasSpeed()) {
+            // MAOZ 3.5: ubicación aproximada del celular (todavía sin GPS): solo mueve el mapa; el velocímetro no se toca
+            if (lastFix != 0 && SystemClock.elapsedRealtime() - lastFix < 10000) return;   // hay GPS de verdad
+            feedMap(l);
+            saveLoc(l);
+            return;
+        }
         lastFix = SystemClock.elapsedRealtime();
         lastFixAny = lastFix;
         float kmh = l.getSpeed() * 3.6f;
@@ -16189,7 +16200,7 @@ public class Main extends Activity {
             }
         };
         if (category != null) {
-            if (LiveMapView.fileMap == null) { done.on("El mapa sin conexión todavía no está listo."); return; }
+            if (LiveMapView.fileMap == null && !Lugares.ready()) { done.on("El mapa sin conexión todavía no está listo."); return; }
             Nav.searchCategory(category, lat, lon, false, cb);
         } else Nav.search(this, query, lat, lon, false, cb);
     }

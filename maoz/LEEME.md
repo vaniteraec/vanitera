@@ -1,4 +1,4 @@
-# MAOZ 3.4: launcher para Chevrolet Sail 1.4
+# MAOZ 3.5: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -24,6 +24,51 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.5: todos los lugares, pasos elevados como en Waze y mapa tipo Google
+### Todos los lugares, sin internet
+- **71.547 lugares de Guayas y Manabí** dentro de la APK: consultorios, clínicas, torres médicas, farmacias, gasolineras,
+  restaurantes, bancos, tiendas… (datos de **Overture Maps**, gratis). Antes solo salían los pocos que tiene OpenStreetMap.
+- Salen las **torres médicas y edificios** que aparecen en las direcciones: «Omni Hospital Torre 1», «Torre Médica Xima»,
+  «Clínica Kennedy Alborada, Torre Sur», «Edificio Ágora Medical Center»… con cuántos consultorios hay adentro.
+- Busca por **nombre o dirección**: «primax juan tanca» → la Primax de la Av. Juan Tanca Marengo; «uraga» o
+  «centro dermatológico uraga» → Clínica Úraga. Las palabras como «centro», «clínica» o «dr.» pesan menos.
+- **La lista sale mientras escribes**, debajo del buscador, a todo el ancho y con **hasta 36 sugerencias** (antes 6).
+  Primero lo que se llama como lo que escribes, luego calles y barrios del mapa, luego el resto, del más cerca al más lejos.
+  Si el teclado de la radio tapa toda la pantalla, las primeras sugerencias salen en la barra del teclado.
+- Las categorías (Farmacias, Hospitales, Gasolina, Comida, Parqueo, Café) también usan los 71 mil lugares.
+- Buscar tarda milisegundos. La primera vez que abres la 3.5, la radio copia la base (19 MB) en segundo plano.
+
+![Buscar «omni torre 1»](capturas/buscar_omni_torre1.png)
+![Buscar «centro dermatológico uraga»](capturas/buscar_uraga.png)
+
+### Pasos elevados, como en Waze
+Con una ruta activa, MAOZ revisa los puentes y pasos a desnivel del mapa a lo largo de la ruta y avisa con voz y un letrero:
+- **«Sube al paso elevado»** cuando la ruta sigue por encima (y abajo hay otra vía que te sacaría de la ruta).
+- **«No subas al paso elevado: sigue por la derecha (o izquierda)»** cuando tienes que quedarte abajo, por ejemplo para girar en el cruce.
+- Avisa a unos 300 m y otra vez al llegar a la rampa. Los puentes sobre ríos (sin vía al lado) no avisan nada.
+- Se apaga en Ajustes → Avisos de MAOZ → «Pasos elevados en la ruta».
+
+![Sube al paso elevado](capturas/guia_paso_elevado.png)
+
+### Mapa como Google Maps
+- Colores nuevos: fondo casi blanco, parques verdes, agua celeste y avenidas grandes en amarillo; de noche, el azul pizarra de Google.
+- Al acercar (zoom 16+) salen los **puntos de colores** de los lugares: rojo salud, verde farmacia, naranja comida,
+  amarillo gasolina, azul tiendas; y desde zoom 17, sus nombres.
+
+| Día | Noche |
+|---|---|
+| ![Mapa de día](capturas/mapa_google_claro.png) | ![Mapa de noche](capturas/mapa_google_oscuro.png) |
+
+### Velocidad del celular y MAOZ GPS 2.1
+- El velocímetro de la tarjeta del carro ya usa la velocidad del celular cuando llega por Bluetooth (dice **«GPS celular»**).
+  Necesita que el celular tenga señal GPS: al aire libre, con el carro andando.
+- **MAOZ GPS 2.1** (celular): mientras el GPS todavía no fija (adentro, en el parqueadero), manda la **ubicación aproximada**
+  del propio celular para que el mapa ya esté en su sitio; esa no toca el velocímetro ni la guía. El reloj del celular ya no
+  afecta (antes, con la hora mal puesta, podía quedarse en «buscando señal GPS»).
+- Las dos apps se entienden con las versiones anteriores, pero conviene actualizar ambas.
+
+Datos de lugares: © Overture Maps Foundation, licencia CDLA Permissive 2.0. Para rehacer la base: `tools/lugares_bajar.py` y `tools/lugares_db.py`.
 
 ## Novedades 3.4: GPS del celular que sí se conecta
 ### Qué fallaba

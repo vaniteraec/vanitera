@@ -45,12 +45,12 @@ final class BtGps {
     static final UUID UUID_PHONE = UUID.fromString("6f1c2b7e-3a4d-4c8e-9b21-7d5a0e9f4c12");
     /** Canales RFCOMM fijos (sin SDP), por si la radio no publica el servicio. El celular los prueba en este orden. */
     static final int[] CHANNELS = {23, 24, 25};
-    static final String HELLO = "MAOZ-GPS 2";
+    static final String HELLO = "MAOZ-GPS 3";   // 3 = MAOZ 3.5: entiende ubicaciones sin velocidad (kmh -1)
 
     private static final Handler ui = new Handler(Looper.getMainLooper());
 
     /** Última posición llegada por Bluetooth (elapsedRealtime), 0 si nunca. */
-    static volatile long lastFix;
+    static volatile long lastFix, lastApprox;
     /** Texto de estado corto (diagnóstico del mapa y ajustes). */
     static volatile String status = "apagado";
     /** Por dónde está escuchando la radio, p. ej. «seguro, abierto, canal 23». */
@@ -347,7 +347,8 @@ final class BtGps {
             final Location l = parse(line);
             if (l == null) continue;
             lines++;
-            lastFix = SystemClock.elapsedRealtime();
+            if (l.hasSpeed()) lastFix = SystemClock.elapsedRealtime();   // la aproximada (sin velocidad) no cuenta como GPS
+            else lastApprox = SystemClock.elapsedRealtime();
             ui.post(new Runnable() { public void run() { Main a = main; if (a != null) a.maozBtFix(l); } });
         }
     }
@@ -363,7 +364,8 @@ final class BtGps {
             Location l = new Location("btgps");
             l.setLatitude(la);
             l.setLongitude(lo);
-            l.setSpeed(Math.max(0, kmh) / 3.6f);
+            if (kmh >= 0) l.setSpeed(kmh / 3.6f);
+            else l.setProvider("btgps-aprox");   // aproximada (red del celular): sin velocidad
             l.setBearing(rumbo);
             l.setAccuracy(acc);
             l.setTime(System.currentTimeMillis());
@@ -425,6 +427,7 @@ final class BtGps {
         sb.append("\nEscuchando por: ").append(listening.length() > 0 ? listening : "nada");
         sb.append("\nCelulares emparejados con la radio: ").append(bonded());
         if (lastFix > 0) sb.append("\nÚltima ubicación del celular: hace ").append((now - lastFix) / 1000).append(" s · ").append(lines).append(" recibidas");
+        if (lastApprox > 0 && (lastFix == 0 || lastApprox > lastFix)) sb.append("\nUbicación aproximada del celular (sin GPS todavía): hace ").append((now - lastApprox) / 1000).append(" s");
         if (sessions > 0) sb.append("\nConexiones desde que se abrió MAOZ: ").append(sessions);
         if (lastOutTry > 0 && lastOutResult.length() > 0) sb.append("\nLa radio llamó al celular: ").append(lastOutResult);
         if (lastErr.length() > 0) sb.append("\nÚltimo problema: ").append(lastErr);
