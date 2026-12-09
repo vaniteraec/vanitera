@@ -109,6 +109,19 @@ final class Maoz {
         copyAsset(c, CAR_ASSET, f);
     }
 
+    private static boolean speedAlerted;
+
+    /** MAOZ 3.2: aviso en pantalla y por voz al pasar el límite (110 por defecto; 0 = apagado). Se rearma al bajar 5. */
+    static void speedCheck(Main a, float kmh) {
+        int lim = a.getSharedPreferences("launcher", 0).getInt("speed_alert", 110);
+        if (lim <= 0) { speedAlerted = false; return; }
+        if (kmh >= lim && !speedAlerted) {
+            speedAlerted = true;
+            a.maozToast("Vas a " + Math.round(kmh) + " km/h · límite " + lim);
+            Jarvis.say(a, "Vas a " + Math.round(kmh) + " kilómetros por hora. Baja un poco.");
+        } else if (kmh < lim - 5) speedAlerted = false;
+    }
+
     /** Copia el mapa incluido a la carpeta de mapas (una vez) y lo deja como mapa sin conexión. */
     static void installMap(final Context ctx, final SharedPreferences p) {
         final Context c = ctx.getApplicationContext();

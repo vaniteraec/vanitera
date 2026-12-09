@@ -515,6 +515,7 @@ public class Main extends Activity {
         resumed = true;
         Jarvis.resume(this);
         Guia.resume(this);
+        if (prefs.getBoolean("bt_gps", true)) BtGps.start(this);   // MAOZ 3.2: GPS del celular por Bluetooth
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -3893,6 +3894,7 @@ public class Main extends Activity {
         String head = "Permiso de ubicación: " + (st == 1 ? "NO (toca el letrero del mapa)" : "sí")
             + "\nGPS del equipo: " + (!hasGps ? "no encontrado" : gpsOn ? "encendido" : "apagado")
             + " · ubicación por red: " + (netOn ? "encendida" : "apagada")
+            + "\nGPS por Bluetooth (celular): " + BtGps.status
             + "\nÚltima señal: " + (ago < 0 ? "ninguna desde que abrió StradaOS" : ago < 120 ? "hace " + ago + " s" : "hace " + (ago / 60) + " min")
             + (gpsStartAt > 0 ? "\nBuscando desde hace " + ((SystemClock.elapsedRealtime() - gpsStartAt) / 60000) + " min" : "");
         return I18n.lines(head + "\n\n" + (liveMap != null ? liveMap.diag() : "Mapa en vivo apagado"));
@@ -10632,6 +10634,7 @@ public class Main extends Activity {
     private final LocationListener gpsListener = new LocationListener() {
         public void onLocationChanged(Location l) {
             if (!validLoc(l)) return;   // 0,0 sin señal (#37): cuenta como «sin GPS»
+            if (BtGps.fresh()) return;  // MAOZ 3.2: manda el celular por Bluetooth
             lastFix = SystemClock.elapsedRealtime();
             lastFixAny = lastFix;
             setGps(true, l.hasSpeed() ? l.getSpeed() * 3.6f : 0);
@@ -10674,6 +10677,7 @@ public class Main extends Activity {
     private void setGps(boolean ok, float kmh) {
         lastKmh = kmh;
         lastOk = ok;
+        if (ok) Maoz.speedCheck(this, kmh);   // MAOZ 3.2: aviso al pasar el límite
         if (!ok && speedTv != null) lastFix = 0;
         showSpeed();
     }
@@ -15867,6 +15871,19 @@ public class Main extends Activity {
     static Bitmap maozQr(String text, int size) { return qrBitmap(text, size); }
 
     /** Velocidad actual en km/h (escáner o GPS), NaN sin señal. */
+    /** MAOZ 3.2: posición del celular por Bluetooth, con el mismo camino que el GPS de la pantalla. */
+    void maozBtFix(Location l) {
+        if (!validLoc(l)) return;
+        lastFix = SystemClock.elapsedRealtime();
+        lastFixAny = lastFix;
+        float kmh = l.getSpeed() * 3.6f;
+        setGps(true, kmh);
+        feedMap(l);
+        sunSpot(l.getLatitude(), l.getLongitude());
+        saveLoc(l);
+        if (Maoz.tripStep(this, l)) maozTripTick();
+    }
+
     float maozSpeedKmh() { return lastOk && lastFix != 0 ? lastKmh : Float.NaN; }
 
     /** Guía directo a unas coordenadas (ubicación que llegó del celular). */

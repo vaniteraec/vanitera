@@ -1,4 +1,4 @@
-# MAOZ 3.1: launcher para Chevrolet Sail 1.4
+# MAOZ 3.2: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -23,6 +23,18 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.2
+### GPS del celular por Bluetooth (en tiempo real)
+Si emparejas un celular Android con la pantalla y abres **MAOZ GPS** en ese celular, MAOZ usa su ubicación en vivo:
+la flecha se mueve, la velocidad y el kilometraje se actualizan, y la navegación guía con el mapa sin conexión.
+Pasos: 1) empareja el celular con la pantalla en Bluetooth; 2) abre MAOZ GPS en el celular, toca **Elegir la pantalla del carro**
+y luego **Iniciar envío**; 3) deja el celular en el tablero con el GPS encendido. El envío no usa internet ni datos.
+Si no llega señal del celular, MAOZ vuelve a usar el GPS de la pantalla.
+
+### Aviso de velocidad
+Al pasar **110 km/h** (por defecto) MAOZ avisa en pantalla y por voz. Puedes cambiarlo diciendo
+**«avísame a 100»** o apagarlo con **«apaga la alerta de velocidad»**.
 
 ## Novedades 3.1
 ### Guía paso a paso

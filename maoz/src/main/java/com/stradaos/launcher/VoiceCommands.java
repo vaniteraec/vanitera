@@ -99,6 +99,17 @@ final class VoiceCommands {
             if (h == 0) h = 12;
             return reply(a, "Son las " + h + (m > 0 ? " y " + m : "") + (c.get(Calendar.AM_PM) == Calendar.AM ? " de la mañana." : c.get(Calendar.HOUR_OF_DAY) < 19 ? " de la tarde." : " de la noche."), false);
         }
+        Matcher sa = Pattern.compile("^(avisame|avisa|alerta)( de velocidad)? (a|en) (\\d{2,3})( km| kilometros| por hora)*$").matcher(t);
+        if (sa.matches()) {
+            int v = Integer.parseInt(sa.group(4));
+            a.getSharedPreferences("launcher", 0).edit().putInt("speed_alert", v).apply();
+            return reply(a, "Te aviso al pasar " + v + " kilómetros por hora.", true);
+        }
+        if (t.matches("^(apaga|quita|desactiva) (la )?alerta de velocidad$")) {
+            a.getSharedPreferences("launcher", 0).edit().putInt("speed_alert", 0).apply();
+            return reply(a, "Alerta de velocidad apagada.", true);
+        }
+
         if (t.matches(".*\\b(velocidad|que tan rapido|a cuanto voy)\\b.*")) {
             float v = a.maozSpeedKmh();
             return reply(a, Float.isNaN(v) ? "Todavía no tengo señal de GPS." : v < 2 ? "Estamos detenidos." : "Vamos a " + Math.round(v) + " kilómetros por hora.", false);
