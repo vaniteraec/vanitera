@@ -516,6 +516,8 @@ public class Main extends Activity {
         Jarvis.resume(this);
         Guia.resume(this);
         if (prefs.getBoolean("bt_gps", true)) BtGps.start(this);   // MAOZ 3.2: GPS del celular por Bluetooth
+        h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) NavPanel.suggestOnStart(Main.this); } }, 12000);   // MAOZ 3.3
+        h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) try { refreshHomeReco(); } catch (Throwable ignored) { } } }, 1500);
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -1290,6 +1292,9 @@ public class Main extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (NavPanel.isOpen()) { NavPanel.close(); return; }   // MAOZ 3.3
+        if (Jarvis.isOpen()) { Jarvis.close(); return; }
+        if (NavFull.isOpen()) { NavFull.close(this); return; }
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
         if (mirageWallOpen()) { closeMirageWall(); return; }   // 2.46: la ventana del fondo de Mirage Glass
         if (videoBig != null && videoCard != null) { videoMode(videoCard, 0); return; }
@@ -1452,9 +1457,13 @@ public class Main extends Activity {
     // ───────────────────────── construcción de la UI ─────────────────────────
 
     private void build(int W, int H) {
+        // MAOZ 3.3: el mapa a pantalla completa es el del inicio: vuelve a su tarjeta y se abre otra vez con el nuevo
+        boolean navFull = NavFull.isOpen();
+        NavFull.close(this);
         build0(W, H);
         attachVehicle();
         attachPhone();
+        if (navFull && Nav.active != null) NavFull.open(this);
     }
 
     private void build0(int W, int H) {
@@ -3339,7 +3348,7 @@ public class Main extends Activity {
             public void onClick(View v) { stopInternalNav(); }
         });
         hud.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openNavMenu(); }
+            public void onClick(View v) { if (prefs.getBoolean("nav_full", true)) NavFull.open(Main.this); else openNavMenu(); }
         });
         navHud = hud;
         place(card, hud, 12, 12, mapW - 24, 72);
@@ -3352,7 +3361,15 @@ public class Main extends Activity {
         int nBtn = (showAa ? 1 : 0) + (showCp ? 1 : 0);
         // Aurora con su cabecera: el clima ya tiene su tarjeta arriba (con «Solo mapa» vuelve al panel)
         boolean wx = nBtn < 2 && prefs.getBoolean("weather_on", true) && !(premium && !mapOnly);
-        boolean hasPanel = nBtn > 0 || wx;
+        // MAOZ 3.3: recomendación tipo Waze en el panel del mapa (junto a Android Auto), sin ruta activa
+        NavPanel.Reco homeReco = null;
+        if (!carbT && !faroT && !wx && nBtn < 2 && prefs.getBoolean("map_reco", true) && "internal".equals(prefs.getString("nav_app", null))) {
+            double[] w0 = maozWhere();
+            List<NavPanel.Reco> rl = NavPanel.recommend(this, w0[0], w0[1], 1);
+            if (!rl.isEmpty()) homeReco = rl.get(0);
+        }
+        recoView = null;
+        boolean hasPanel = nBtn > 0 || wx || homeReco != null;
         final float panelY = hasPanel ? mapH - 96 : mapH, panelW = mapW - 24 - insL - insR;
         final FrameLayout panel = new FrameLayout(this);
         panel.setBackground(round(faroT ? Faro.glass(LIGHT) : (CARD & 0x00FFFFFF) | 0xEB000000, 16));
@@ -3449,11 +3466,17 @@ public class Main extends Activity {
         View aa = null, cp = null;
         if (!carbT) { aaBtnTv = null; aaSubTv = null; cpSubTv = null; }
         float x = 10;
+        if (homeReco != null) {
+            float w = nBtn == 1 ? slotW : fullW;
+            recoView = recoCard(homeReco);
+            place(panel, recoView, x, 10, w, 64);
+            x += w + 8;
+        }
         if (showAa) {
             aa = projButton("navigation", "Android Auto", faroT ? Faro.tile(LIGHT) : RED, !faroT);
             if (faroT) faroProj(aa, true);
             aaBtnTv = (TextView) aa.getTag();
-            float w = nBtn == 2 || wx ? slotW : fullW;
+            float w = nBtn == 2 || wx || homeReco != null ? slotW : fullW;
             place(panel, aa, x, 10, w, 64);
             x += w + 8;
         }
@@ -3461,7 +3484,7 @@ public class Main extends Activity {
             cp = projButton("phone_iphone", "CarPlay", faroT ? Faro.tile(LIGHT) : BTN, false);
             if (faroT) faroProj(cp, false);
             cpSubTv = (TextView) cp.getTag();
-            float w = nBtn == 2 || wx ? slotW : fullW;
+            float w = nBtn == 2 || wx || homeReco != null ? slotW : fullW;
             place(panel, cp, x, 10, w, 64);
             x += w + 8;
         }
@@ -3731,6 +3754,66 @@ public class Main extends Activity {
     }
 
     /** Botón de proyección: ícono + título + subtítulo (el subtítulo se guarda en getTag()). */
+    /** MAOZ 3.3: la tarjeta «¿Vamos a…?» del panel del mapa. */
+    private View recoView;
+    private TextView recoTitleTv, recoSubTv;
+    private ImageView recoIc;
+    private NavPanel.Reco recoNow;
+
+    private View recoCard(NavPanel.Reco r) {
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(round(BTN, 14));
+        b.setPadding((int) (10 * s), 0, (int) (8 * s), 0);
+        FrameLayout ci = circleIcon("auto_awesome", 40, 22, RED);
+        recoIc = (ImageView) ci.getChildAt(0);
+        b.addView(ci, new LinearLayout.LayoutParams((int) (40 * s), (int) (40 * s)));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding((int) (10 * s), 0, 0, 0);
+        recoTitleTv = tv("", 15, TEXT, true);
+        col.addView(recoTitleTv);
+        recoSubTv = tv("", 11, MUTED, false);
+        recoSubTv.setPadding(0, (int) (3 * s), 0, 0);
+        col.addView(recoSubTv);
+        b.addView(col, new LinearLayout.LayoutParams(-1, -2));
+        setReco(r);
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (Nav.active != null) NavFull.open(Main.this);   // con ruta: el mismo lugar abre la guía a pantalla completa
+            else if (recoNow != null) handlePickedPlace(recoNow.place, false, false);
+        } });
+        b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { openNavSearch(); return true; } });
+        return b;
+    }
+
+    private void setReco(NavPanel.Reco r) {
+        recoNow = r;
+        if (recoTitleTv == null) return;
+        Nav.Route nav = Nav.active;
+        if (nav != null) {
+            recoIc.setImageBitmap(asset("ic/navigation.png"));
+            recoTitleTv.setText("Pantalla completa");
+            recoSubTv.setText(nav.destName != null && nav.destName.length() > 0 ? nav.destName : "Ver la guía en grande");
+            return;
+        }
+        recoIc.setImageBitmap(asset("ic/auto_awesome.png"));
+        if (r == null) return;
+        recoTitleTv.setText("¿Vamos a " + r.place.name + "?");
+        String e = NavPanel.eta(maozWhere(), r.place.lat, r.place.lon);
+        int dot = e == null ? -1 : e.indexOf(" · ");
+        recoSubTv.setText((dot > 0 ? e.substring(dot + 3) + " · " : "") + r.why);
+    }
+
+    /** Al volver al inicio: la recomendación cambia con la hora (si aparece o desaparece, se rearma la vista). */
+    private void refreshHomeReco() {
+        if (!showMap || board == null) return;
+        double[] w0 = maozWhere();
+        List<NavPanel.Reco> rl = Nav.active != null ? new ArrayList<NavPanel.Reco>() : NavPanel.recommend(this, w0[0], w0[1], 1);
+        boolean want = !rl.isEmpty() && prefs.getBoolean("map_reco", true);
+        if (recoView != null && (want || Nav.active != null)) setReco(want ? rl.get(0) : recoNow);
+        else if ((recoView != null) != want && Nav.active == null) rebuild();
+    }
+
     private View projButton(String ic, String title, int color, boolean filled) {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
@@ -3811,11 +3894,15 @@ public class Main extends Activity {
         if (l != null) {
             wLat = l.getLatitude(); wLon = l.getLongitude();
             if (Nav.active != null) {
+                final Nav.Route navWas = Nav.active;
                 Nav.onLocation(this, l, useMph(), new Runnable() {
                     public void run() {
                         if (Nav.active == null) {
                             LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
-                            toast("Llegaste a tu destino");
+                            // MAOZ 3.3: aviso arriba (antes un mensajito abajo que casi no se veía)
+                            String dn = navWas != null && navWas.destName != null ? navWas.destName : "";
+                            Aviso.show(Main.this, "flag", Aviso.GREEN, "Llegaste a tu destino", dn, 8000, null);
+                            NavFull.close(Main.this);
                         }
                         updateNavHud();
                         if (liveMap != null) liveMap.invalidate();
@@ -3895,7 +3982,7 @@ public class Main extends Activity {
             + "\nGPS del equipo: " + (!hasGps ? "no encontrado" : gpsOn ? "encendido" : "apagado")
             + " · ubicación por red: " + (netOn ? "encendida" : "apagada")
             + "\nGPS por Bluetooth (celular): " + BtGps.status
-            + "\nÚltima señal: " + (ago < 0 ? "ninguna desde que abrió StradaOS" : ago < 120 ? "hace " + ago + " s" : "hace " + (ago / 60) + " min")
+            + "\nÚltima señal: " + (ago < 0 ? "ninguna desde que se abrió MAOZ" : ago < 120 ? "hace " + ago + " s" : "hace " + (ago / 60) + " min")
             + (gpsStartAt > 0 ? "\nBuscando desde hace " + ((SystemClock.elapsedRealtime() - gpsStartAt) / 60000) + " min" : "");
         return I18n.lines(head + "\n\n" + (liveMap != null ? liveMap.diag() : "Mapa en vivo apagado"));
     }
@@ -3978,6 +4065,8 @@ public class Main extends Activity {
     }
 
     private void updateNavHud() {
+        NavFull.update();
+        if (recoView != null && (Nav.active != null) != recoTitleTv.getText().toString().equals("Pantalla completa")) setReco(recoNow);
         Nav.Route r = Nav.active;
         boolean mph = useMph();
         Nav.Step st = Nav.currentStep();
@@ -9785,6 +9874,8 @@ public class Main extends Activity {
 
     private void openNavSearch(final boolean insertActive) {
         if (!prefs.getBoolean("map_live", true)) { toast("Activa el mapa en vivo en Ajustes → Mapa y clima"); return; }
+        // MAOZ 3.3: buscador a pantalla completa (tipo Waze) en lugar de la ventanita
+        if (prefs.getBoolean("nav_panel", true)) { NavFull.close(this); NavPanel.open(this, insertActive); return; }
         final android.app.AlertDialog[] dref = new android.app.AlertDialog[1];
         final boolean[] addStopMode = {false};
         LinearLayout wrap = new LinearLayout(this);
@@ -10248,6 +10339,7 @@ public class Main extends Activity {
             return;
         }
         Nav.saveRecent(this, dest);
+        NavPanel.remember(this, dest);   // MAOZ 3.3: historial con hora y día para «Recomendado para ti»
         if (Nav.active == null) Nav.savedHeadingUp = prefs.getBoolean("map_heading", false);
         toast("Calculando ruta…");
         Nav.fetchRoutes(this, wLat, wLon, stops, wantAlt && stops.size() == 1, new Nav.RoutesCb() {
@@ -10285,6 +10377,9 @@ public class Main extends Activity {
                 }}, 700);
             } else liveMap.holdLow(false);
         }
+        if (prefs.getBoolean("nav_full", true)) h.postDelayed(new Runnable() { public void run() {
+            if (Nav.active == r && !isFinishing()) NavFull.open(Main.this);
+        }}, 350);
         if (!r.incidents.isEmpty()) {
             toast(r.incidents.size() + " " + I18n.t(r.incidents.size() == 1 ? "incidente en la ruta" : "incidentes en la ruta"));
         } else if ("cache".equals(r.source)) {
@@ -10393,6 +10488,7 @@ public class Main extends Activity {
     }
 
     private void stopInternalNav() {
+        NavFull.close(this);
         Nav.stop(this);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         updateNavHud();
@@ -10414,6 +10510,10 @@ public class Main extends Activity {
 
         final java.util.List<String> labels = new java.util.ArrayList<String>();
         final java.util.List<Runnable> actions = new java.util.ArrayList<Runnable>();
+        if (!NavFull.isOpen()) {
+            labels.add(I18n.t("Ver a pantalla completa"));
+            actions.add(new Runnable() { public void run() { NavFull.open(Main.this); } });
+        }
         if (!r.incidents.isEmpty()) {
             labels.add(I18n.t("Incidentes en la ruta") + " (" + r.incidents.size() + ")");
             actions.add(new Runnable() { public void run() { showIncidentsDialog(r); } });
@@ -10595,8 +10695,31 @@ public class Main extends Activity {
         return b;
     }
 
+    /** 3.3: mensaje con la tarjeta opaca del tema y letra grande (el del sistema era chico y gris sobre el fondo). */
     private void toast(String m) {
-        Toast.makeText(this, I18n.t(m), Toast.LENGTH_LONG).show();
+        String t = I18n.t(m);
+        if (SDK >= 30 || prefs == null) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); return; }
+        try {
+            TextView v = new TextView(this);
+            v.setText(t);
+            v.setTextColor(TEXT);
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX, 19 * s * FONT);
+            v.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            v.setGravity(Gravity.CENTER);
+            v.setPadding((int) (26 * s), (int) (14 * s), (int) (26 * s), (int) (14 * s));
+            GradientDrawable g = new GradientDrawable();
+            g.setColor(solidCard());
+            g.setCornerRadius(28 * s);
+            g.setStroke(Math.max(2, (int) (2 * s)), RED);
+            v.setBackground(g);
+            Toast to = new Toast(getApplicationContext());
+            to.setView(v);
+            to.setDuration(Toast.LENGTH_LONG);
+            to.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, (int) (130 * s));
+            to.show();
+        } catch (Throwable e) {
+            Toast.makeText(this, t, Toast.LENGTH_LONG).show();
+        }
     }
 
     // ───────────────────────── reloj, GPS, audio ─────────────────────────
@@ -11833,6 +11956,7 @@ public class Main extends Activity {
         super.onActivityResult(req, res, data);
         if (req == REQ_HOME) { homeResult(); Guia.refresh(this); return; }
         if (req == Fotos.REQ_PICK) { if (res == RESULT_OK && data != null) Fotos.picked(this, data); return; }
+        if (req == Jarvis.REQ_VOICE) { Jarvis.onVoiceResult(this, res == RESULT_OK ? data : null); return; }
         if (Canal.PLAY && (req == REQ_MAP_DOC || req == REQ_VIDEO_TREE)) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 if (req == REQ_MAP_DOC) mapDocumentPicked(data.getData()); else videoTreePicked(data.getData());
@@ -12115,6 +12239,9 @@ public class Main extends Activity {
     }
 
     // ───────────────────────── tema (oscuro / claro / automático) ─────────────────────────
+
+    /** La tarjeta del tema sin transparencia (ventanas, paneles a pantalla completa). */
+    static int solidCard() { return Maoz.solid(CARD, BG); }
 
     static int dlg() { return LIGHT ? AlertDialog.THEME_DEVICE_DEFAULT_LIGHT : AlertDialog.THEME_DEVICE_DEFAULT_DARK; }
 
@@ -12568,7 +12695,7 @@ public class Main extends Activity {
     // 2.42 (Bloque 28): en tres grupos: Pantalla · Tu carro · StradaOS
     static final int[] CAT_ORDER = {0, C_STYLE, C_LOOK, C_HOME, C_DOCK, C_VEHICLE, C_MAINT, C_MAP, C_MUSIC, C_CONN, C_SYS, C_ABOUT};
     /** Título del grupo que empieza en esta categoría (barra lateral de Ajustes), o null. */
-    static String catGroup(int c) { return c == C_STYLE ? "Pantalla" : c == C_VEHICLE ? "Tu carro" : c == C_SYS ? "StradaOS" : null; }
+    static String catGroup(int c) { return c == C_STYLE ? "Pantalla" : c == C_VEHICLE ? "Tu carro" : c == C_SYS ? "MAOZ" : null; }
 
     private android.widget.ScrollView settingsScroll;
     private int settingsScrollCat = -1;
@@ -13582,6 +13709,49 @@ public class Main extends Activity {
         }
     }
 
+    /** MAOZ 3.3: avisos arriba de la pantalla, navegación tipo Waze y voz. */
+    private void secMaozAvisos(LinearLayout body) {
+        LinearLayout av = section(body, "Avisos de MAOZ");
+        final int[] lims = {0, 80, 90, 100, 110, 120};
+        int cur = prefs.getInt("speed_alert", 110), sel = 4;
+        for (int i = 0; i < lims.length; i++) if (lims[i] == cur) sel = i;
+        choice(av, "Aviso de velocidad", "Un aviso rojo arriba (y Jarvis lo dice) al pasar este límite. También por voz: «avísame a 100»",
+            new String[]{"Apagado", "80 km/h", "90 km/h", "100 km/h", "110 km/h", "120 km/h"}, sel, new IntCb() { public void on(int i) {
+                prefs.edit().putInt("speed_alert", lims[i]).apply(); showSettings(settingsCat);
+            }});
+        toggle(av, "Decir el aviso de velocidad en voz alta", null, prefs.getBoolean("aviso_voice", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("aviso_voice", i == 1).apply(); }});
+        toggle(av, "Recordar un descanso", "Tras 2 horas de manejo seguido", prefs.getBoolean("aviso_break", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("aviso_break", i == 1).apply(); }});
+        toggle(av, "Resumen del viaje al estacionar", "Kilómetros y minutos del viaje, y lo que llevas en el día", prefs.getBoolean("aviso_trip", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("aviso_trip", i == 1).apply(); }});
+        toggle(av, "GPS del celular conectado o perdido", "Cuando la app MAOZ GPS del Android se conecta o se desconecta", prefs.getBoolean("aviso_btgps", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("aviso_btgps", i == 1).apply(); }});
+        toggle(av, "Proponer destinos al encender", "«¿Vamos a …? Sueles ir a esta hora»: toca el aviso y arranca la ruta", prefs.getBoolean("aviso_reco", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("aviso_reco", i == 1).apply(); }});
+        row(av, "Historial de avisos", "Los últimos 20", null, new Runnable() { public void run() {
+            String hst = Aviso.history(Main.this);
+            new TB(Main.this, dlg()).wide().setTitle("Historial de avisos").setMessage(hst.length() == 0 ? "Todavía no hay avisos." : hst)
+                .setPositiveButton("Cerrar", null).setNeutralButton("Probar un aviso", new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) { Aviso.show(Main.this, "notifications", Maoz.PURPLE, "Así se ven los avisos", "Tócalo para cerrarlo"); }
+                }).show();
+        }});
+        LinearLayout nv = section(body, "Navegación tipo Waze");
+        toggle(nv, "Buscador a pantalla completa", "Recomendaciones, Casa y Trabajo, categorías y sugerencias mientras escribes", prefs.getBoolean("nav_panel", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("nav_panel", i == 1).apply(); }});
+        toggle(nv, "Guía a pantalla completa", "Al empezar una ruta, el mapa ocupa toda la pantalla con la flecha grande", prefs.getBoolean("nav_full", true), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("nav_full", i == 1).apply(); }});
+        row(nv, "Borrar el historial de destinos", "Las recomendaciones empiezan de cero", null, new Runnable() { public void run() {
+            new TB(Main.this, dlg()).setTitle("¿Borrar el historial de destinos?").setMessage("Se borran las recomendaciones aprendidas. Favoritos, Casa y Trabajo se quedan.")
+                .setPositiveButton("Borrar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                    prefs.edit().remove("maoz_hist").apply(); toast("Historial borrado"); }})
+                .setNegativeButton("Cancelar", null).show();
+        }});
+        LinearLayout vz = section(body, "Voz (Jarvis)");
+        row(vz, "Reconocimiento de voz y micrófono", Jarvis.voiceDiag(this).replace('\n', ' ').replace("✓", "·").replace("✗", "·").replace("•", "·").trim(), null,
+            new Runnable() { public void run() { Jarvis.settings(Main.this); } });
+    }
+
     /** Botones del mapa del inicio (conexión, navegador, velocímetro sobre el mapa). Desde la 2.42 están en Mapa y clima. */
     private void secMapButtons(LinearLayout body) {
         LinearLayout mp = section(body, "Botones del mapa");
@@ -13806,6 +13976,7 @@ public class Main extends Activity {
     }
 
     private void catMapWeather(LinearLayout body) {
+        secMaozAvisos(body);   // MAOZ 3.3
         secMapButtons(body);   // 2.42: antes en Pantalla de inicio
         LinearLayout w = section(body, "Clima");
         toggle(w, "Mostrar el clima", "Arriba, junto al saludo (necesita internet)", prefs.getBoolean("weather_on", true), new IntCb() { public void on(int i) {
@@ -15916,6 +16087,20 @@ public class Main extends Activity {
     void maozAskOdo(Runnable after) { askOdo(after); }
     void maozAskNotif() { askNotifAccess(); }
     void maozStopNav() { try { stopInternalNav(); } catch (Throwable ignored) { } }
+
+    // MAOZ 3.3: puentes del buscador (NavPanel) y de la navegación a pantalla completa (NavFull)
+    LiveMapView maozLiveMap() { return liveMap; }
+    boolean maozResumed() { return resumed; }
+    void maozNavMenu() { openNavMenu(); }
+    boolean maozMph() { return useMph(); }
+    double[] maozWhere() {
+        if (Double.isNaN(wLat) || Double.isNaN(wLon)) seedLastLocation();
+        return new double[]{wLat, wLon};
+    }
+    List<Nav.Place> maozStops() { return pendingStops; }
+    void maozPick(Nav.Place p, boolean insertActive, boolean asStop) { handlePickedPlace(p, insertActive, asStop); }
+    boolean maozSaveGps(String key, String label) { return saveCurrentGpsAs(key, label); }
+    void maozPlaceOptions(Nav.Place p) { openPlaceOptions(p); }
 
     void maozTheme(boolean light) {
         prefs.edit().putString("theme", light ? "light" : "dark").apply();

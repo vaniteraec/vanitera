@@ -48,9 +48,14 @@ final class BtGps {
             while (running) {
                 try {
                     BluetoothSocket so = server.accept();
-                    status = "conectado a " + so.getRemoteDevice().getName();
+                    final String who = so.getRemoteDevice().getName();
+                    status = "conectado a " + who;
+                    if (Aviso.on(a, "aviso_btgps"))
+                        Aviso.show(a, "bluetooth_connected", Aviso.BLUE, "GPS del celular conectado", who == null ? "Ubicación en tiempo real por Bluetooth" : who + " · ubicación en tiempo real", 5000, null);
                     read(a, so);
                     status = "esperando el celular";
+                    if (running && Aviso.on(a, "aviso_btgps"))
+                        Aviso.show(a, "bluetooth_disabled", Aviso.AMBER, "Se desconectó el GPS del celular", "Abre «MAOZ GPS» en el Android y toca Iniciar", 6000, null);
                 } catch (Throwable e) {
                     if (!running) break;
                     try { Thread.sleep(2000); } catch (InterruptedException ignored) { }

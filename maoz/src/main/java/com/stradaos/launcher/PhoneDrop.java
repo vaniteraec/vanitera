@@ -107,7 +107,7 @@ final class PhoneDrop {
         col.addView(t);
         box.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         box.setGravity(Gravity.CENTER_VERTICAL);
-        new AlertDialog.Builder(a, Main.dlg()).setTitle("Recibir ubicación del celular").setView(box).setPositiveButton("Listo", null).show();
+        new TB(a, Main.dlg()).setTitle("Recibir ubicación del celular").setView(box).setPositiveButton("Listo", null).show();
     }
 
     // ───────────────────────── servidor ─────────────────────────
@@ -223,7 +223,7 @@ final class PhoneDrop {
         col.addView(t);
         box.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
         box.setGravity(Gravity.CENTER_VERTICAL);
-        new AlertDialog.Builder(a, Main.dlg()).setTitle("Pasar fotos del iPhone").setView(box).setPositiveButton("Listo", null).show();
+        new TB(a, Main.dlg()).setTitle("Pasar fotos del iPhone").setView(box).setPositiveButton("Listo", null).show();
     }
 
     private static String fotosPage() {

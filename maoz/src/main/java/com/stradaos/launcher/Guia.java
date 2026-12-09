@@ -331,7 +331,7 @@ final class Guia {
                 FrameLayout f = new FrameLayout(a);
                 f.setPadding((int) (22 * s), (int) (8 * s), (int) (22 * s), 0);
                 f.addView(e);
-                new AlertDialog.Builder(a, Main.dlg()).setTitle("Tu nombre").setView(f)
+                new TB(a, Main.dlg()).setTitle("Tu nombre").setView(f)
                     .setPositiveButton("Guardar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                         String n = e.getText().toString().trim();
                         if (n.length() > 0) { prefs(a).edit().putString("user_name", n).apply(); a.maozRebuild(); show(a, 0); }

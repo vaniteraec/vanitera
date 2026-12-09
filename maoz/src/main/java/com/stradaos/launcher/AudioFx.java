@@ -221,7 +221,7 @@ final class AudioFx {
                 13, Main.RED, false), lp(s, 14));
         }
         sync(p, s);
-        AlertDialog d = new AlertDialog.Builder(a, Main.dlg()).setTitle("Sonido").setView(sv).setPositiveButton("Listo", null).create();
+        AlertDialog d = new TB(a, Main.dlg()).setTitle("Sonido").setView(sv).setPositiveButton("Listo", null).create();
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             public void onDismiss(android.content.DialogInterface di) { chips = null; sBass = sVoice = sTreble = null; }
         });

@@ -287,6 +287,12 @@ public class Nav {
         if ("hotel".equals(tag)) return I18n.t("Hotel");
         if ("aerodrome".equals(tag) || "airport".equals(tag)) return I18n.t("Aeropuerto");
         if ("station".equals(tag)) return I18n.t("Estación");
+        if ("dentist".equals(tag)) return I18n.t("Dentista");
+        if ("mall".equals(tag) || "department_store".equals(tag)) return I18n.t("Centro comercial");
+        if ("bank".equals(tag)) return I18n.t("Banco");
+        if ("atm".equals(tag)) return I18n.t("Cajero");
+        if ("chemist".equals(tag)) return I18n.t("Farmacia");
+        if ("ice_cream".equals(tag)) return I18n.t("Heladería");
         return I18n.t("Lugar");
     }
 

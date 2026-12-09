@@ -1,4 +1,4 @@
-# MAOZ 3.2: launcher para Chevrolet Sail 1.4
+# MAOZ 3.3: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -16,13 +16,69 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
 - **Mapa dentro de la APK**: OpenStreetMap de Guayas, Santa Elena y Manabí (Guayaquil, Manta, Puerto Viejo, Montecristi, Portoviejo…),
   unos 35 MB. Se copia la primera vez que abres MAOZ y funciona **sin internet**. Si quieres todo Ecuador (130 MB),
   descárgalo una vez desde Ajustes → Mapa.
-- En el centro, el mapa siempre activo con los botones **Android Auto** y **CarPlay** (abren T-Link 5; mantén presionado para elegir otra app).
+- En el centro, el mapa siempre activo con el botón **Android Auto** (desde la 3.3 ya no sale CarPlay; si algún día lo quieres:
+  Ajustes → Mapa y clima → Botones de conexión) y, al lado, la **recomendación del momento** («¿Vamos a…?»).
   La navegación integrada guía sin cerrar el mapa y la música sigue sonando.
 - Tarjeta del carro: foto de tu Sail con sombra debajo y el nombre **"Chevrolet Sail 1.4"**, sin año. Velocímetro en km/h y, al lado, los **kilómetros de hoy** que se actualizan con el GPS. Sin clima ni temperatura.
 - Barra inferior: **Bluetooth, Cámara, Navegador, Archivos, Spotify, Jarvis, Sonido, Ajustes y Apps** (sin Radio).
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.3
+### Se lee todo
+Las tarjetas, las ventanas (como «Diagnóstico del mapa») y los mensajes ya **no son transparentes**: antes el texto se mezclaba
+con las manchas moradas del fondo. Queda el brillo del vidrio, pero con fondo casi sólido y letras más claras.
+
+| Ventana | Inicio |
+|---|---|
+| ![Ventana](capturas/dialogo.png) | ![Inicio](capturas/inicio_oscuro.png) |
+
+### Buscador tipo Waze, con recomendaciones
+Toca **Ir a…** (o di «abre el mapa»). Se abre a pantalla completa:
+- **Recomendado para ti**: MAOZ aprende a dónde vas según **el día y la hora** (sin internet, solo en la pantalla). Ejemplo:
+  «Clínica Kennedy · Sueles ir los miércoles a esta hora · ~14 min». Por la tarde propone **Casa** y por la mañana **Trabajo**.
+- **Casa y Trabajo** con el tiempo estimado; mantén presionado para guardarlos con tu ubicación actual.
+- **Cerca de ti**: Farmacias, Hospitales y clínicas, Gasolina, Comida, Parqueo y Café, con distancia y minutos.
+- Mientras escribes, **tus lugares primero** (los que ya visitaste) y después las sugerencias del mapa: «mal» → Mall del Sol.
+- El **micrófono** de arriba dicta el destino.
+- Al encender, si hay un destino muy probable, sale un aviso **«¿Vamos a …?»**: tócalo y arranca la ruta.
+
+| Recomendaciones | Escribiendo | Farmacias cerca |
+|---|---|---|
+| ![Buscador](capturas/buscador.png) | ![Escribiendo](capturas/buscador_mal.png) | ![Farmacias](capturas/farmacias.png) |
+
+### Guía a pantalla completa
+Al empezar una ruta, el mapa ocupa toda la pantalla: **flecha grande** con la distancia y la calle, «luego…» cuando dos giros
+vienen seguidos, **hora de llegada**, minutos y kilómetros, tu **velocidad** (se pone roja al pasar el límite), centrar y Jarvis.
+**←** vuelve al inicio sin cortar la ruta (toca la barra de la ruta en el mapa para volver a pantalla completa); **Terminar** la corta.
+
+![Navegación](capturas/navegacion.png)
+
+### Avisos
+Arriba de la pantalla, grandes y opacos, se cierran solos o al tocarlos:
+- **Velocidad**: al pasar el límite (110 por defecto), rojo y por voz. Si estás en otra app, sale como notificación del sistema.
+- **Descanso** tras 2 horas de manejo seguido.
+- **Resumen del viaje** al estacionar: «Viaje: 12,4 km en 25 min · Hoy llevas 48 km».
+- **GPS del celular** conectado o perdido (app MAOZ GPS).
+- **Llegaste a tu destino**.
+- **¿Vamos a …?** (recomendación al encender).
+Todo se ajusta en **Ajustes → Mapa y clima → Avisos de MAOZ** (límite: apagado, 80, 90, 100, 110 o 120; historial de avisos).
+
+| Aviso | Ajustes |
+|---|---|
+| ![Aviso](capturas/aviso_velocidad.png) | ![Ajustes](capturas/ajustes_avisos.png) |
+
+### Voz que funciona sin internet
+Los comandos no funcionaban porque la pantalla **no trae reconocimiento de voz** (o no tiene datos en el carro).
+Ahora Jarvis usa, en este orden: la voz de Google si hay internet; si no, la **voz sin internet** (Vosk, español, 39 MB que se
+descargan **una sola vez con Wi-Fi**: botón «Descargar voz sin internet» en Jarvis o en Ajustes de Jarvis); y si no, el reconocedor
+del sistema. Si algo falta, Jarvis dice **qué** falta y muestra el botón para arreglarlo. En **Ajustes de Jarvis** hay **Probar el
+micrófono** (dice si llega sonido) y el estado de cada pieza.
+También entiende más formas: «avísame a ciento diez», «pon la alerta en noventa», «más alto», «¿cuánto falta?», «pantalla completa»,
+«recomiéndame», «farmacia cercana», «hospital más cercano», «pon Spotify».
+
+![Jarvis](capturas/jarvis.png)
 
 ## Novedades 3.2
 ### GPS del celular por Bluetooth (en tiempo real)

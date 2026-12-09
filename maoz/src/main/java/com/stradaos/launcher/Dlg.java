@@ -112,7 +112,7 @@ class Dlg extends AlertDialog {
     private View card(int maxH) {
         Context c = getContext();
         Card card = new Card(c, maxH);
-        GradientDrawable bg = round(Main.CARD, 28);
+        GradientDrawable bg = round(Main.solidCard(), 28);   // 3.3: siempre opaca (con Liquid Glass era casi transparente)
         bg.setStroke(Math.max(1, px(1)), Main.LIGHT ? 0x1A000000 : 0x26FFFFFF);
         card.setBackground(bg);
 

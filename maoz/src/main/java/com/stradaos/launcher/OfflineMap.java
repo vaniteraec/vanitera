@@ -1106,6 +1106,7 @@ public class OfflineMap {
         if (nf.length() == 0) return 0;
         if (nf.equals(qFold)) return 140;
         if (nf.startsWith(qFold)) return 115;
+        if ((" " + nf).contains(" " + qFold)) return 105;   // 3.3: empieza una palabra («mal» → «Centro Comercial Mall…»)
         if (nf.contains(qFold)) return 95;
         for (String t : tokens) if (!nf.contains(t)) return 0;
         return 80;
@@ -1117,6 +1118,12 @@ public class OfflineMap {
         if ("parking".equals(cat)) return "amenity".equals(k) && "parking".equals(v);
         if ("food".equals(cat)) return ("amenity".equals(k) && ("restaurant".equals(v) || "cafe".equals(v) || "fast_food".equals(v)))
                 || ("shop".equals(k) && ("supermarket".equals(v) || "convenience".equals(v)));
+        // MAOZ 3.3: categorías del buscador tipo Waze
+        if ("pharmacy".equals(cat)) return ("amenity".equals(k) && "pharmacy".equals(v)) || ("shop".equals(k) && "chemist".equals(v));
+        if ("hospital".equals(cat)) return "amenity".equals(k) && ("hospital".equals(v) || "clinic".equals(v) || "doctors".equals(v) || "dentist".equals(v));
+        if ("cafe".equals(cat)) return "amenity".equals(k) && ("cafe".equals(v) || "fast_food".equals(v) || "ice_cream".equals(v));
+        if ("market".equals(cat)) return "shop".equals(k) && ("supermarket".equals(v) || "convenience".equals(v) || "mall".equals(v) || "department_store".equals(v));
+        if ("bank".equals(cat)) return "amenity".equals(k) && ("bank".equals(v) || "atm".equals(v));
         return false;
     }
 
@@ -1128,6 +1135,15 @@ public class OfflineMap {
         if ("parking".equals(v)) return "Parqueadero";
         if ("restaurant".equals(v)) return "Restaurante";
         if ("supermarket".equals(v)) return "Supermercado";
+        if ("doctors".equals(v)) return "Consultorio";
+        if ("dentist".equals(v)) return "Dentista";
+        if ("cafe".equals(v)) return "Cafetería";
+        if ("fast_food".equals(v)) return "Comida rápida";
+        if ("convenience".equals(v)) return "Tienda";
+        if ("mall".equals(v)) return "Centro comercial";
+        if ("bank".equals(v)) return "Banco";
+        if ("atm".equals(v)) return "Cajero";
+        if ("chemist".equals(v)) return "Farmacia";
         return v != null ? v : "Lugar";
     }
 

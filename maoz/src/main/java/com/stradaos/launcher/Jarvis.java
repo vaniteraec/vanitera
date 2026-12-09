@@ -49,7 +49,25 @@ import java.util.Locale;
 final class Jarvis {
     private Jarvis() { }
 
-    static final int REQ_MIC = 4207;
+    static final int REQ_MIC = 4207, REQ_VOICE = 4208;
+    static final String P_ENGINE = "voice_engine";
+    /** 3.3: la voz de Google falló hace poco (sin internet, sin permiso…): se usa la voz sin internet un rato. */
+    private static long googleFailedAt;
+    private static TextView fix;
+
+    /** 3.3: dictado para el buscador (el micrófono de «¿A dónde vamos?»): lo dicho va al campo, no a las órdenes. */
+    interface Dictate { void on(String text); }
+    private static Dictate dictateCb;
+
+    static void dictate(Main a, Dictate cb) {
+        boolean was = isOpen();
+        dictateCb = cb;
+        open(a, false);
+        if (was || isOpen()) {
+            setStatus("Di el lugar");
+            if (said != null) said.setText("Por ejemplo: «Clínica Kennedy» o «Mall del Sol»");
+        }
+    }
     static final String P_WAKE = "jarvis_wake", P_VOICE = "jarvis_voice", P_DEEP = "jarvis_deep", P_SENS = "jarvis_sens";
     private static final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -155,6 +173,13 @@ final class Jarvis {
         row.addView(pill(a, s, "Ajustes", false, new Runnable() { public void run() { close(); settings(a); } }));
         row.addView(pill(a, s, "Cerrar", false, new Runnable() { public void run() { close(); } }));
         col.addView(row);
+        // 3.3: botón para arreglar lo que falte (descargar la voz sin internet, dar permiso…); oculto si todo está bien
+        fix = pill(a, s, "", true, null);
+        fix.setVisibility(View.GONE);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(-2, -2);
+        fl.gravity = Gravity.CENTER_HORIZONTAL;
+        fl.topMargin = (int) (14 * s);
+        col.addView(fix, fl);
 
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER);
         overlay.addView(col, cl);
@@ -173,6 +198,9 @@ final class Jarvis {
 
     static void close() {
         stopRec();
+        VozLocal.stop();
+        fix = null;
+        dictateCb = null;
         if (tts != null) tts.stop();
         final FrameLayout o = overlay;
         overlay = null;
@@ -208,18 +236,98 @@ final class Jarvis {
         if (rec != null) { try { rec.destroy(); } catch (Throwable ignored) { } rec = null; }
     }
 
+    /**
+     * 3.3: qué motor usar. «auto»: Google si hay internet y no falló hace poco; si no, la voz sin internet (Vosk);
+     * si no está descargada, el reconocedor del sistema (otra app) o, en último caso, nada (con un botón para arreglarlo).
+     */
+    static String engine(Context a) {
+        String pref = a.getSharedPreferences("launcher", 0).getString(P_ENGINE, "auto");
+        boolean g = googleOk(a), v = VozLocal.ready(a) && VozLocal.libOk();
+        if ("vosk".equals(pref)) return v ? "vosk" : g ? "google" : intentOk(a) ? "intent" : "none";
+        if ("google".equals(pref)) return g ? "google" : v ? "vosk" : intentOk(a) ? "intent" : "none";
+        boolean recentFail = googleFailedAt > 0 && SystemClock.elapsedRealtime() - googleFailedAt < 10 * 60_000L;
+        if (g && online(a) && !recentFail) return "google";
+        if (v) return "vosk";
+        if (g) return "google";
+        return intentOk(a) ? "intent" : "none";
+    }
+
+    static boolean googleOk(Context a) {
+        try { return SpeechRecognizer.isRecognitionAvailable(a); } catch (Throwable e) { return false; }
+    }
+
+    static boolean intentOk(Context a) {
+        try {
+            return !a.getPackageManager().queryIntentActivities(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH), 0).isEmpty();
+        } catch (Throwable e) { return false; }
+    }
+
+    @SuppressWarnings("deprecation")
+    static boolean online(Context a) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) a.getSystemService(Context.CONNECTIVITY_SERVICE);
+            android.net.NetworkInfo ni = cm == null ? null : cm.getActiveNetworkInfo();
+            return ni != null && ni.isConnected();
+        } catch (Throwable e) { return true; }
+    }
+
+    /** Muestra (o esconde, con null) el botón para arreglar el problema de voz. */
+    private static void showFix(String label, final Runnable r) {
+        if (fix == null) return;
+        if (label == null) { fix.setVisibility(View.GONE); return; }
+        fix.setText(label);
+        fix.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { r.run(); } });
+        fix.setVisibility(View.VISIBLE);
+    }
+
+    private static void offerDownload(final Main a) {
+        if (!VozLocal.libOk()) return;
+        showFix("Descargar voz sin internet (" + VozLocal.MODEL_SIZE + ")", new Runnable() { public void run() { downloadVoice(a, true); } });
+    }
+
+    /** Descarga el modelo de voz con el avance en la pantalla de Jarvis (si está abierta) y un aviso al terminar. */
+    static void downloadVoice(final Main a, final boolean thenListen) {
+        if (VozLocal.downloading) { a.maozToast("La descarga ya está en curso (" + Math.max(0, VozLocal.downloadPct) + " %)"); return; }
+        showFix(null, null);
+        setStatus("Descargando la voz sin internet…");
+        if (said != null) said.setText("Una sola vez, con Wi-Fi. Puedes seguir usando la pantalla.");
+        VozLocal.download(a, new VozLocal.Progress() { public void on(int pct, String msg) {
+            if (pct >= 0 && pct < 100) { setStatus(msg); return; }
+            if (pct == 100) {
+                Aviso.show(a, "mic", Aviso.GREEN, "Voz sin internet lista", "Jarvis ya te entiende sin datos", 6000, null);
+                a.getSharedPreferences("launcher", 0).edit().putString(P_ENGINE, "auto").apply();
+                if (isOpen()) { setStatus("Listo. Toca el orbe y habla."); if (thenListen) listen(a); }
+            } else {
+                Aviso.show(a, "warning", Aviso.AMBER, "No se descargó la voz", msg, 7000, null);
+                if (isOpen()) { setStatus(msg); offerDownload(a); }
+            }
+        } });
+    }
+
     static void listen(final Main a) {
         if (!isOpen()) return;
         if (tts != null) tts.stop();
-        if (!SpeechRecognizer.isRecognitionAvailable(a)) {
-            setStatus("Esta pantalla no tiene reconocimiento de voz");
-            if (said != null) said.setText("Instala o actualiza la app «Google» desde la tienda.");
+        showFix(null, null);
+        String eng = engine(a);
+        if ("vosk".equals(eng)) { listenLocal(a); return; }
+        if ("intent".equals(eng)) { listenIntent(a); return; }
+        if ("none".equals(eng)) {
+            setStatus("Esta pantalla no trae reconocimiento de voz");
+            if (said != null) said.setText(VozLocal.libOk() ? "Descarga la voz sin internet (" + VozLocal.MODEL_SIZE + ", una vez con Wi-Fi) y Jarvis te entenderá sin datos."
+                : "Instala o actualiza la app «Google» desde la tienda.");
+            offerDownload(a);
             return;
         }
         stopRec();
         rec = SpeechRecognizer.createSpeechRecognizer(a);
+        final boolean[] ready = {false}, over = {false};
+        // algunas pantallas se quedan colgadas sin responder: a los 6 s se pasa a la voz sin internet
+        final Runnable watchdog = new Runnable() { public void run() {
+            if (!ready[0] && !over[0] && isOpen()) { over[0] = true; googleFail(a, SpeechRecognizer.ERROR_CLIENT); }
+        } };
+        ui.postDelayed(watchdog, 6000);
         rec.setRecognitionListener(new RecognitionListener() {
-            public void onReadyForSpeech(Bundle b) { setStatus("Te escucho…"); if (said != null) said.setText(""); if (orb != null) orb.mode = Orb.LISTEN; }
+            public void onReadyForSpeech(Bundle b) { ready[0] = true; setStatus("Te escucho…"); if (said != null) said.setText(""); if (orb != null) orb.mode = Orb.LISTEN; }
             public void onBeginningOfSpeech() { }
             public void onRmsChanged(float v) { if (orb != null) orb.level = Math.max(0, Math.min(1, (v + 2) / 12f)); }
             public void onBufferReceived(byte[] b) { }
@@ -230,38 +338,128 @@ final class Jarvis {
             }
             public void onEvent(int t, Bundle b) { }
             public void onError(int e) {
+                if (over[0]) return;
+                over[0] = true;
+                ui.removeCallbacks(watchdog);
                 if (orb != null) orb.mode = Orb.IDLE;
-                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                    if (++misses >= 2) { close(); return; }
-                    setStatus("No te escuché. Toca el orbe para hablar.");
-                } else if (e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT) {
-                    setStatus("Sin internet para entenderte");
-                    if (said != null) said.setText("Descarga el español sin conexión: Ajustes → Idioma → Voz de Google → Sin conexión.");
-                } else setStatus("No pude escuchar (" + e + ")");
+                if (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) { missed(a); return; }
+                googleFail(a, e);
             }
             public void onResults(Bundle b) {
-                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (r == null || r.isEmpty()) { setStatus("No te escuché."); return; }
-                if (said != null) said.setText("«" + r.get(0) + "»");
-                String out = null;
-                for (String t : r) { out = VoiceCommands.run(a, t); if (out != null) break; }
-                if (out == null) {
-                    if (orb != null) orb.mode = Orb.IDLE;
-                    setStatus("No entendí");
-                    speak(a, "No te entendí, " + name(a) + ". Puedes decir, por ejemplo: llévame a Mall del Sol.", false, false);
-                    if (help != null) help.setVisibility(View.VISIBLE);
-                }
+                if (over[0]) return;
+                over[0] = true;
+                ui.removeCallbacks(watchdog);
+                handle(a, b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION));
             }
         });
+        Intent i = recognizeIntent(a);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        try { rec.startListening(i); } catch (Throwable e) { over[0] = true; ui.removeCallbacks(watchdog); googleFail(a, SpeechRecognizer.ERROR_CLIENT); }
+    }
+
+    private static Intent recognizeIntent(Main a) {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-419");
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-419");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         i.putExtra("android.speech.extra.PREFER_OFFLINE", true);   // sin datos si el español está descargado
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, a.getPackageName());
-        try { rec.startListening(i); } catch (Throwable e) { setStatus("No pude usar el micrófono"); }
+        return i;
+    }
+
+    /** No se oyó nada: a la segunda vez se cierra. */
+    private static void missed(Main a) {
+        if (orb != null) orb.mode = Orb.IDLE;
+        if (++misses >= 2) { close(); return; }
+        setStatus("No te escuché. Toca el orbe para hablar.");
+    }
+
+    /** La voz de Google falló: se explica por qué y, si está la voz sin internet, se sigue con ella sin que se note. */
+    private static void googleFail(final Main a, int e) {
+        stopRec();
+        googleFailedAt = SystemClock.elapsedRealtime();
+        if (VozLocal.ready(a) && VozLocal.libOk()) { listenLocal(a); return; }
+        String why;
+        switch (e) {
+            case SpeechRecognizer.ERROR_NETWORK: case SpeechRecognizer.ERROR_NETWORK_TIMEOUT: why = "Sin internet para entenderte"; break;
+            case SpeechRecognizer.ERROR_AUDIO: why = "No pude usar el micrófono"; break;
+            case SpeechRecognizer.ERROR_SERVER: why = "El servicio de voz de Google falló"; break;
+            case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: why = "La voz está ocupada por otra app"; break;
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: why = "La app «Google» no tiene permiso de micrófono"; break;
+            default: why = "La voz de Google no respondió (" + e + ")";
+        }
+        setStatus(why);
+        if (said != null) said.setText(VozLocal.libOk() ? "Solución: descarga la voz sin internet (" + VozLocal.MODEL_SIZE + ", una vez con Wi-Fi)."
+            : e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "Ajustes de Android → Apps → Google → Permisos → Micrófono." : "");
+        offerDownload(a);
+    }
+
+    /** 3.3: voz sin internet (Vosk). */
+    private static void listenLocal(final Main a) {
+        stopRec();
+        boolean cold = !VozLocal.loaded();
+        setStatus(cold ? "Preparando la voz sin internet…" : "Te escucho…");
+        if (said != null) said.setText(cold ? "Unos segundos la primera vez" : "");
+        if (orb != null) orb.mode = cold ? Orb.THINK : Orb.LISTEN;
+        VozLocal.listen(a, new VozLocal.Cb() {
+            public void ready() { setStatus("Te escucho…"); if (said != null) said.setText(""); if (orb != null) orb.mode = Orb.LISTEN; }
+            public void partial(String t) { if (said != null && t.length() > 0) said.setText("«" + t + "»"); }
+            public void level(float v) { if (orb != null) orb.level = Math.min(1f, v * 1.6f); }
+            public void result(String t) {
+                if (!isOpen()) return;
+                if (t.length() == 0) { missed(a); return; }
+                ArrayList<String> r = new ArrayList<String>();
+                r.add(t);
+                handle(a, r);
+            }
+            public void error(String m) {
+                if (!isOpen()) return;
+                if (orb != null) orb.mode = Orb.IDLE;
+                setStatus(m);
+                if (said != null) said.setText("Prueba el micrófono en Ajustes de Jarvis → «Probar el micrófono».");
+            }
+        });
+    }
+
+    /** El reconocedor de otra app (ventana del sistema): la respuesta llega por Main.onActivityResult. */
+    private static void listenIntent(Main a) {
+        try {
+            a.startActivityForResult(recognizeIntent(a), REQ_VOICE);
+            setStatus("Habla ahora…");
+        } catch (Throwable e) {
+            setStatus("No pude abrir el reconocimiento de voz");
+            offerDownload(a);
+        }
+    }
+
+    /** Main.onActivityResult(REQ_VOICE). */
+    static void onVoiceResult(Main a, Intent data) {
+        if (!isOpen()) return;
+        ArrayList<String> r = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (r == null || r.isEmpty()) { missed(a); return; }
+        handle(a, r);
+    }
+
+    /** Frases reconocidas → orden. */
+    private static void handle(Main a, ArrayList<String> r) {
+        if (r == null || r.isEmpty()) { setStatus("No te escuché."); return; }
+        if (said != null) said.setText("«" + r.get(0) + "»");
+        if (dictateCb != null) {
+            Dictate d = dictateCb;
+            String t = r.get(0).trim().replaceFirst("(?iu)^(ll[eé]vame|vamos|ir|quiero ir|navega|busca|b[uú]scame)( a| al| hacia| hasta)? ", "");
+            close();
+            d.on(t);
+            return;
+        }
+        String out = null;
+        for (String t : r) { out = VoiceCommands.run(a, t); if (out != null) break; }
+        if (out == null) {
+            if (orb != null) orb.mode = Orb.IDLE;
+            setStatus("No entendí");
+            speak(a, "No te entendí, " + name(a) + ". Puedes decir, por ejemplo: llévame a Mall del Sol.", false, false);
+            if (help != null) help.setVisibility(View.VISIBLE);
+        }
     }
 
     private static void duck(Context c, boolean on) {
@@ -386,6 +584,20 @@ final class Jarvis {
 
     // ───────────────────────── ajustes de Jarvis ─────────────────────────
 
+    /** Estado de cada pieza de la voz, en palabras (para Ajustes de Jarvis). */
+    static String voiceDiag(Context a) {
+        StringBuilder b = new StringBuilder();
+        b.append(hasMic(a) ? "✓ Permiso de micrófono" : "✗ Falta el permiso de micrófono");
+        b.append(googleOk(a) ? "\n✓ Voz de Google instalada" : "\n✗ Sin voz de Google en esta pantalla");
+        b.append(online(a) ? " · con internet" : " · sin internet");
+        if (!VozLocal.libOk()) b.append("\n✗ Voz sin internet no disponible");
+        else b.append(VozLocal.ready(a) ? "\n✓ Voz sin internet instalada" : "\n• Voz sin internet sin descargar");
+        b.append("\nAhora usa: ");
+        String e = engine(a);
+        b.append("google".equals(e) ? "Google" : "vosk".equals(e) ? "voz sin internet" : "intent".equals(e) ? "el reconocedor del sistema" : "ninguno (descarga la voz sin internet)");
+        return b.toString();
+    }
+
     static void settings(final Main a) {
         final SharedPreferences p = a.getSharedPreferences("launcher", 0);
         final float s = a.getResources().getDisplayMetrics().density;
@@ -469,9 +681,58 @@ final class Jarvis {
             a.maozToast("Voz " + (idx + 1) + " de " + vs.size());
         } }));
 
+        // 3.3: reconocimiento de voz (con o sin internet) y prueba del micrófono
+        TextView vt = text(a, "Reconocimiento de voz", 16, Main.TEXT, true);
+        vt.setPadding(0, (int) (22 * s), 0, (int) (6 * s));
+        box.addView(vt);
+        LinearLayout eng = new LinearLayout(a);
+        final String[] ek = {"auto", "google", "vosk"};
+        final String[] en = {"Automático", "Google", "Sin internet"};
+        final TextView[] eb = new TextView[3];
+        String cur = p.getString(P_ENGINE, "auto");
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            eb[i] = text(a, en[i], 15, Main.TEXT, true);
+            eb[i].setGravity(Gravity.CENTER);
+            eb[i].setPadding(0, (int) (10 * s), 0, (int) (10 * s));
+            eb[i].setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                p.edit().putString(P_ENGINE, ek[k]).apply();
+                markSeg(eb, k + 1, s);
+                if (k == 2 && !VozLocal.ready(a)) a.maozToast("Primero descarga la voz sin internet (botón de abajo)");
+            } });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1);
+            l.rightMargin = (int) (6 * s);
+            eng.addView(eb[i], l);
+        }
+        int ci = java.util.Arrays.asList(ek).indexOf(cur);
+        markSeg(eb, (ci < 0 ? 0 : ci) + 1, s);
+        box.addView(eng);
+        final TextView diag = text(a, voiceDiag(a), 13, Main.MUTED, false);
+        diag.setPadding(0, (int) (8 * s), 0, 0);
+        box.addView(diag);
+        if (VozLocal.libOk()) box.addView(button(a, s, VozLocal.ready(a) ? "Voz sin internet: instalada ✓ (volver a descargar)" : "Descargar voz sin internet (" + VozLocal.MODEL_SIZE + ")", new Runnable() { public void run() {
+            if (dlg[0] != null) dlg[0].dismiss();
+            downloadVoice(a, false);
+            a.maozToast("Descargando la voz sin internet… te aviso al terminar");
+        } }));
+        box.addView(button(a, s, "Probar el micrófono (4 segundos)", new Runnable() { public void run() {
+            if (!hasMic(a)) { a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC); return; }
+            diag.setText("Habla ahora… ▁");
+            VozLocal.micTest(new VozLocal.MicTest() {
+                public void level(float v) {
+                    String bars = "▁▂▃▄▅▆▇█";
+                    int n = Math.min(16, Math.round(v * 40));
+                    StringBuilder b = new StringBuilder("Habla ahora… ");
+                    for (int i = 0; i < n; i++) b.append(bars.charAt(Math.min(7, i / 2)));
+                    diag.setText(b.toString());
+                }
+                public void done(float max, String msg) { diag.setText(msg + "\n\n" + voiceDiag(a)); }
+            });
+        } }));
+
         android.widget.ScrollView sv = new android.widget.ScrollView(a);
         sv.addView(box);
-        dlg[0] = new AlertDialog.Builder(a, Main.dlg()).setTitle("Ajustes de Jarvis").setView(sv).setPositiveButton("Listo", null).create();
+        dlg[0] = new TB(a, Main.dlg()).setTitle("Ajustes de Jarvis").setView(sv).setPositiveButton("Listo", null).create();
         dlg[0].setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             public void onDismiss(android.content.DialogInterface d) { scheduleTtsShutdown(); armWake(); }
         });
@@ -523,7 +784,7 @@ final class Jarvis {
         bar.setBackground(fg);
         barBg.addView(bar, new FrameLayout.LayoutParams(0, -1));
         box.addView(barBg, new LinearLayout.LayoutParams(-1, (int) (12 * s)));
-        final AlertDialog d = new AlertDialog.Builder(a, Main.dlg()).setTitle("Enseñarle tu voz a Jarvis").setView(box)
+        final AlertDialog d = new TB(a, Main.dlg()).setTitle("Enseñarle tu voz a Jarvis").setView(box)
             .setNegativeButton("Cancelar", null).create();
         final List<float[][]> got = new ArrayList<float[][]>();
         final float[] floorSum = {0};

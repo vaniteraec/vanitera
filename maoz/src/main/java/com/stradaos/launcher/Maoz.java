@@ -31,7 +31,7 @@ final class Maoz {
     static final String MAP_ASSET = "maoz/gye-manabi.map";
     static final String MAP_FILE = "gye-manabi.map";
     static final String CAR_ASSET = "maoz/sail.png";
-    private static final int DEFAULTS_VERSION = 4;
+    private static final int DEFAULTS_VERSION = 5;
 
     static void defaults(Context c, SharedPreferences p) {
         int v = p.getInt("maoz_defaults_v", p.getBoolean("maoz_defaults", false) ? 1 : 0);
@@ -65,6 +65,8 @@ final class Maoz {
         e.remove("claude_key").remove("claude_wake");
         // versión 4: Jarvis + Sonido en la barra (9 botones: … Spotify, Jarvis, Sonido, Ajustes, Apps)
         if (v < 4) e.putInt("dock_count", 9);
+        // versión 5 (3.3): sin el botón de CarPlay en el mapa (Mao no lo usa); queda Android Auto
+        if (v < 5 && "both".equals(p.getString("conn_buttons", "both"))) e.putString("conn_buttons", "aa");
         e.apply();
         installCar(c, v >= 1 && v < 3);
     }
@@ -117,9 +119,12 @@ final class Maoz {
         if (lim <= 0) { speedAlerted = false; return; }
         if (kmh >= lim && !speedAlerted) {
             speedAlerted = true;
-            a.maozToast("Vas a " + Math.round(kmh) + " km/h · límite " + lim);
-            Jarvis.say(a, "Vas a " + Math.round(kmh) + " kilómetros por hora. Baja un poco.");
+            Aviso.show(a, "speed", Aviso.RED, "Vas a " + Math.round(kmh) + " km/h", "Límite " + lim + " km/h · baja un poco", 7000, null);
+            if (!a.maozResumed()) Aviso.system(a, 7301, "Vas a " + Math.round(kmh) + " km/h", "Límite " + lim + " km/h · baja un poco");
+            if (a.getSharedPreferences("launcher", 0).getBoolean("aviso_voice", true))
+                Jarvis.say(a, "Vas a " + Math.round(kmh) + " kilómetros por hora. Baja un poco.");
         } else if (kmh < lim - 5) speedAlerted = false;
+        Aviso.driving(a, kmh);
     }
 
     /** Copia el mapa incluido a la carpeta de mapas (una vez) y lo deja como mapa sin conexión. */
@@ -165,14 +170,17 @@ final class Maoz {
 
     static boolean glass(SharedPreferences p) { return p.getBoolean("maoz_glass", true); }
 
-    /** Colores translúcidos de las tarjetas: el fondo degradado se ve a través del vidrio. */
+    /**
+     * Colores de las tarjetas sobre el fondo degradado. 3.3: casi opacas (antes eran 86 % transparentes en oscuro
+     * y el texto se mezclaba con las manchas del fondo); queda el brillo de arriba y el borde de luz del vidrio.
+     */
     static void glassColors(boolean light) {
         if (light) {
-            Main.BG = 0xFFEEE8FB; Main.CARD = 0x9EFFFFFF; Main.INNER = 0x73FFFFFF; Main.BTN = 0x8CFFFFFF; Main.DOCK = 0xA6FFFFFF;
-            Main.TEXT = 0xFF1B1530; Main.MUTED = 0xFF6A6185; Main.SOFT = 0xFF3B3352; Main.CIRCLE = 0xB3FFFFFF; Main.ICON = 0xFF2C2445;
+            Main.BG = 0xFFEEE8FB; Main.CARD = 0xEBFFFFFF; Main.INNER = 0x1A5A3FA0; Main.BTN = 0x245A3FA0; Main.DOCK = 0xE6FFFFFF;
+            Main.TEXT = 0xFF14101F; Main.MUTED = 0xFF5B5276; Main.SOFT = 0xFF2E2745; Main.CIRCLE = 0xEBFFFFFF; Main.ICON = 0xFF2C2445;
         } else {
-            Main.BG = 0xFF120C22; Main.CARD = 0x24FFFFFF; Main.INNER = 0x1AFFFFFF; Main.BTN = 0x26FFFFFF; Main.DOCK = 0x40000000;
-            Main.TEXT = 0xFFF4F1FB; Main.MUTED = 0xFFA79FC0; Main.SOFT = 0xFFD4CDE6; Main.CIRCLE = 0x24FFFFFF; Main.ICON = 0xFFFFFFFF;
+            Main.BG = 0xFF120C22; Main.CARD = 0xE01B1332; Main.INNER = 0x1FFFFFFF; Main.BTN = 0x2EFFFFFF; Main.DOCK = 0xD9100A1F;
+            Main.TEXT = 0xFFF7F5FC; Main.MUTED = 0xFFB3ABCB; Main.SOFT = 0xFFDCD6EC; Main.CIRCLE = 0xE6261C42; Main.ICON = 0xFFFFFFFF;
         }
     }
 
@@ -187,6 +195,17 @@ final class Maoz {
         d.setCornerRadius(radiusPx);
         d.setStroke(Math.max(1, Math.round(density)), light ? 0xB3FFFFFF : 0x33FFFFFF);
         return d;
+    }
+
+    /** Un color translúcido ya mezclado sobre otro opaco (ventanas y paneles: nada se ve a través). */
+    static int solid(int c, int base) {
+        int a = (c >>> 24) & 0xFF;
+        if (a == 255) return c;
+        float f = a / 255f;
+        int r = Math.round(((c >> 16) & 0xFF) * f + ((base >> 16) & 0xFF) * (1 - f));
+        int g = Math.round(((c >> 8) & 0xFF) * f + ((base >> 8) & 0xFF) * (1 - f));
+        int b = Math.round((c & 0xFF) * f + (base & 0xFF) * (1 - f));
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     /** Fondo del inicio: degradado morado con manchas de luz suaves (pintado una vez, a media resolución). */

@@ -199,7 +199,7 @@ final class Fotos {
                 menu(a);
             } });
             o.add("Borrar todas las fotos"); r.add(new Runnable() { public void run() {
-                new AlertDialog.Builder(a, Main.dlg()).setTitle("¿Borrar las " + n + " fotos?").setMessage("Solo se borran de la pantalla del carro; en tu iPhone siguen.")
+                new TB(a, Main.dlg()).setTitle("¿Borrar las " + n + " fotos?").setMessage("Solo se borran de la pantalla del carro; en tu iPhone siguen.")
                     .setPositiveButton("Borrar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                         for (File f : list(a)) f.delete();
                         p.edit().putString(P_MODE, "carro").apply();
@@ -208,7 +208,7 @@ final class Fotos {
             } });
         }
         o.add("Foto del carro…"); r.add(new Runnable() { public void run() { a.maozCarPhotoMenu(); } });
-        new AlertDialog.Builder(a, Main.dlg()).setTitle("Recuadro de la izquierda")
+        new TB(a, Main.dlg()).setTitle("Recuadro de la izquierda")
             .setItems(o.toArray(new String[0]), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { r.get(w).run(); } })
             .show();
     }

@@ -29,20 +29,22 @@ final class VoiceCommands {
         + "• «Modo reggaetón / trap / pop / bachata», «sube el bajo», «más voz», «abre el ecualizador»\n"
         + "• «¿A qué velocidad voy?», «¿cuánto he recorrido hoy?», «¿qué hora es?»\n"
         + "• «Abre la cámara», «abre Bluetooth», «abre Waze», «tema claro», «tema oscuro»\n"
+        + "• «¿Cuánto falta?», «pantalla completa», «recomiéndame», «farmacia cercana», «hospital cercano»\n"
+        + "• «Avísame a 100», «apaga la alerta de velocidad»\n"
         + "• «Recibir ubicación» (la que te mandaron por WhatsApp)";
 
     private static final String NAV_VERBS = "llevame|lleva me|ve|vamos|ir|navega|navegar|guiame|como llego|quiero ir|dirigeme|"
         + "pon la ruta|ponme la ruta|traza la ruta|ruta|busca|buscame|donde queda|encuentra";
     private static final Pattern NAV = Pattern.compile("^(?:por favor |jarvis )?(?:" + NAV_VERBS + ")(?: (?:a|al|hacia|hasta|para|en))?(?: la| el)? (.+)$");
     private static final Pattern LOC = Pattern.compile("^(?:(?:por favor|jarvis) )?(?:(?:pon|ponme|coloca|marca|ve|vamos)(?: en| a)? )?(?:(?:la|el|mi) )?(?:ubicacion|direccion|destino|gps)(?: (?:de|a|en|hacia))?(?: (?:la|el))? (.+)$");
-    private static final Pattern OPEN = Pattern.compile("^(?:por favor |jarvis )?(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|muestrame|entra a|entra en)(?: (?:la|el|los|las))?(?: (?:app|aplicacion))?(?: de)? (.+)$");
+    private static final Pattern OPEN = Pattern.compile("^(?:por favor |jarvis )?(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|muestrame|entra a|entra en|pon|ponme)(?: (?:la|el|los|las))?(?: (?:app|aplicacion))?(?: de)? (.+)$");
     private static final Pattern NUM = Pattern.compile("(\\d{1,3})");
 
     /** Hace la orden; devuelve lo que respondió Jarvis o null si no se entendió. */
     static String run(Main a, String text) {
-        String t = norm(text);
-        if (t.startsWith("jarvis ")) t = t.substring(7);
-        if (t.startsWith("hola jarvis")) t = t.substring(11).trim();
+        String t = polite(norm(text));
+        // 3.3: los números dichos en palabras («ciento diez») como cifras, para el volumen y la alerta de velocidad
+        String tn = numerals(t);
         if (t.length() == 0) return reply(a, "Dime, " + Jarvis.name(a) + ".", false);
         String n = Jarvis.name(a);
         AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
@@ -53,10 +55,12 @@ final class VoiceCommands {
         if (t.matches("^(como estas|que tal|todo bien)$")) return reply(a, "Todos los sistemas en orden, " + n + ". ¿A dónde vamos?", false);
 
         // volumen
+        if (t.matches("^(mas alto|subele|subele un poco|sube un poco|mas fuerte)$")) t = "sube el volumen";
+        if (t.matches("^(mas bajo|bajale|bajale un poco|baja un poco|mas suave|mas despacio)$")) t = "baja el volumen";
         if (t.contains("volumen") || t.startsWith("silencio") || t.equals("silencia") || t.contains("quita el sonido")) {
             if (t.contains("extra")) return eqOpen(a);
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-            int num = number(t);
+            int num = number(tn);
             int lv;
             if (t.contains("silencio") || t.contains("silencia") || t.contains("quita el sonido")) lv = 0;
             else if (t.contains("maximo") || t.contains("full")) lv = max;
@@ -99,13 +103,18 @@ final class VoiceCommands {
             if (h == 0) h = 12;
             return reply(a, "Son las " + h + (m > 0 ? " y " + m : "") + (c.get(Calendar.AM_PM) == Calendar.AM ? " de la mañana." : c.get(Calendar.HOUR_OF_DAY) < 19 ? " de la tarde." : " de la noche."), false);
         }
-        Matcher sa = Pattern.compile("^(avisame|avisa|alerta)( de velocidad)? (a|en) (\\d{2,3})( km| kilometros| por hora)*$").matcher(t);
-        if (sa.matches()) {
-            int v = Integer.parseInt(sa.group(4));
-            a.getSharedPreferences("launcher", 0).edit().putInt("speed_alert", v).apply();
-            return reply(a, "Te aviso al pasar " + v + " kilómetros por hora.", true);
+        Matcher sa = Pattern.compile("^(avisame|avisa|alerta)( de velocidad)? (a|en) (\\d{2,3})( km| kilometros| por hora)*$").matcher(tn);
+        int sv = sa.matches() ? Integer.parseInt(sa.group(4)) : -1;
+        // 3.3: más formas: «avísame cuando pase de 100», «pon la alerta en 90», «límite de velocidad 100»
+        if (sv < 0 && tn.matches(".*\\b(avisame|avisa|alerta|aviso|limite)\\b.*") && !tn.matches(".*\\b(apaga|quita|desactiva)\\b.*")) {
+            Matcher dm = Pattern.compile("\\b(\\d{2,3})\\b").matcher(tn);
+            if (dm.find() && (tn.contains("velocidad") || tn.contains("km") || tn.contains("kilometro") || tn.contains("pase") || tn.contains("alerta"))) sv = Integer.parseInt(dm.group(1));
         }
-        if (t.matches("^(apaga|quita|desactiva) (la )?alerta de velocidad$")) {
+        if (sv >= 30 && sv <= 200) {
+            a.getSharedPreferences("launcher", 0).edit().putInt("speed_alert", sv).apply();
+            return reply(a, "Te aviso al pasar " + sv + " kilómetros por hora.", true);
+        }
+        if (t.matches("^(apaga|quita|desactiva|cancela) (la |el )?(alerta|aviso) de velocidad$")) {
             a.getSharedPreferences("launcher", 0).edit().putInt("speed_alert", 0).apply();
             return reply(a, "Alerta de velocidad apagada.", true);
         }
@@ -117,6 +126,31 @@ final class VoiceCommands {
         if (t.matches(".*\\b(recorrido|kilometros|cuanto he manejado|cuanto llevo)\\b.*")) {
             float km = Maoz.tripKm(a);
             return reply(a, "Hoy llevas " + String.format(Locale.US, km < 10 ? "%.1f" : "%.0f", km).replace('.', ',') + " kilómetros.", false);
+        }
+
+        // 3.3: guía
+        if (t.matches(".*\\b(cuanto falta|cuanto me falta|a que hora llego|cuando llego|tiempo de llegada|cuanto tiempo falta)\\b.*")) {
+            if (Nav.active == null) return reply(a, "No tenemos una ruta activa. Dime a dónde vamos.", false);
+            int min = (int) Math.max(1, Math.round(Nav.remDurS / 60.0));
+            Calendar c = Calendar.getInstance();
+            c.add(Calendar.SECOND, (int) Nav.remDurS);
+            double km = Nav.remDistM / 1000.0;
+            return reply(a, "Llegamos a las " + c.get(Calendar.HOUR_OF_DAY) + ":" + String.format(Locale.US, "%02d", c.get(Calendar.MINUTE))
+                + ". Faltan " + (min >= 60 ? (min / 60) + " horas y " + (min % 60) + " minutos" : min + " minutos") + ", "
+                + (km < 1 ? Math.round(Nav.remDistM) + " metros." : String.format(Locale.US, km < 10 ? "%.1f" : "%.0f", km).replace('.', ',') + " kilómetros."), false);
+        }
+        if (t.matches(".*\\b(pantalla completa|mapa grande|agranda el mapa|mapa completo)\\b.*")) {
+            Jarvis.close();
+            if (Nav.active != null) { NavFull.open(a); return "Pantalla completa."; }
+            a.maozFn("nav_search");
+            return "Buscador.";
+        }
+        if (t.matches(".*\\b(recomiendame|recomendaciones|recomendado|a donde voy|sugiereme|sugerencias)\\b.*")) {
+            double[] w = a.maozWhere();
+            java.util.List<NavPanel.Reco> rc = NavPanel.recommend(a, w[0], w[1], 1);
+            Jarvis.close();
+            a.maozFn("nav_search");
+            return rc.isEmpty() ? "Abriendo el buscador." : "Te recomiendo " + rc.get(0).place.name + ".";
         }
 
         // tema
@@ -227,7 +261,11 @@ final class VoiceCommands {
 
     private static String category(String t) {
         if (t.matches(".*\\b(gasolinera|gasolineras|gasolina|bomba|combustible|estacion de servicio)\\b.*")) return "fuel";
-        if (t.matches(".*\\b(farmacia|farmacias|hospital|clinica|centro de salud)\\b.*")) return "health";
+        if (t.matches(".*\\b(farmacia|farmacias|botica)\\b.*")) return "pharmacy";
+        if (t.matches(".*\\b(hospital|hospitales|clinica|clinicas|centro de salud|consultorio|emergencia)\\b.*")) return "hospital";
+        if (t.matches(".*\\b(banco|bancos|cajero|cajeros|cajero automatico)\\b.*")) return "bank";
+        if (t.matches(".*\\b(supermercado|supermercados|super|tienda|mall|centro comercial)\\b.*") && t.contains("cerca")) return "market";
+        if (t.matches(".*\\b(cafe|cafeteria|cafeterias)\\b.*") && !t.contains("ecualiz")) return "cafe";
         if (t.matches(".*\\b(parqueadero|parqueo|estacionamiento|parking)\\b.*")) return "parking";
         if (t.matches(".*\\b(restaurante|restaurantes|comida|comer)\\b.*")) return "food";
         return null;
@@ -281,6 +319,51 @@ final class VoiceCommands {
         {"quince", "15"}, {"dieciseis", "16"}, {"diecisiete", "17"}, {"dieciocho", "18"}, {"diecinueve", "19"}, {"veinte", "20"},
         {"veinticinco", "25"}, {"treinta", "30"}, {"treinta y cinco", "35"}, {"cuarenta", "40"}, {"cincuenta", "50"},
         {"sesenta", "60"}, {"setenta", "70"}, {"ochenta", "80"}, {"noventa", "90"}, {"cien", "100"}};
+
+    /** Quita lo que no cambia la orden: «oye», «por favor», «jarvis», «puedes…», «quiero que…». */
+    static String polite(String t) {
+        String o;
+        do {
+            o = t;
+            t = t.replaceFirst("^(oye|hola|hey|ey|por favor|porfa|jarvis|hola jarvis|oye jarvis|puedes|podrias|me puedes|me podrias|quiero que|necesito que|ayudame a) ", "");
+            t = t.replaceFirst(" (por favor|porfa|jarvis|gracias)$", "");
+        } while (!t.equals(o));
+        return t.equals("jarvis") || t.equals("hola jarvis") || t.equals("oye jarvis") ? "" : t;
+    }
+
+    private static final String[] UNITS = {"cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve"};
+    private static final String[] TEENS = {"diez", "once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve"};
+    private static final String[] TWENTIES = {"veinte", "veintiuno", "veintidos", "veintitres", "veinticuatro", "veinticinco", "veintiseis", "veintisiete", "veintiocho", "veintinueve"};
+    private static final String[] TENS = {"", "", "veinte", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"};
+
+    private static int idx(String[] a, String w) { for (int i = 0; i < a.length; i++) if (a[i].equals(w)) return i; return -1; }
+
+    /** «ciento diez» → 110, «cuarenta y cinco» → 45, «veinte» → 20 (de 0 a 199; «un/una» se dejan: son artículos). */
+    static String numerals(String t) {
+        String[] w = t.split(" ");
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < w.length) {
+            int v = -1, j = i;
+            if (w[j].equals("cien") || w[j].equals("ciento")) { v = 100; j++; }
+            int rest = -1, k = j;
+            if (k < w.length) {
+                int x;
+                if ((x = idx(TWENTIES, w[k])) >= 0) { rest = 20 + x; k++; }
+                else if ((x = idx(TEENS, w[k])) >= 0) { rest = 10 + x; k++; }
+                else if ((x = idx(TENS, w[k])) >= 3) {
+                    rest = x * 10; k++;
+                    int u;
+                    if (k + 1 < w.length && w[k].equals("y") && (u = idx(UNITS, w[k + 1])) >= 1) { rest += u; k += 2; }
+                } else if ((x = idx(UNITS, w[k])) >= 0) { rest = x; k++; }
+            }
+            if (v > 0 && rest >= 0 && rest < 100) { v += rest; j = k; }
+            else if (v < 0 && rest >= 0) { v = rest; j = k; }
+            if (v >= 0) { out.append(out.length() > 0 ? " " : "").append(v); i = j; }
+            else { out.append(out.length() > 0 ? " " : "").append(w[i]); i++; }
+        }
+        return out.toString();
+    }
 
     static int number(String t) {
         Matcher m = NUM.matcher(t);
