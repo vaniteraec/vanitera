@@ -31,7 +31,7 @@ final class Maoz {
     static final String MAP_ASSET = "maoz/gye-manabi.map";
     static final String MAP_FILE = "gye-manabi.map";
     static final String CAR_ASSET = "maoz/sail.png";
-    private static final int DEFAULTS_VERSION = 2;
+    private static final int DEFAULTS_VERSION = 3;
 
     static void defaults(Context c, SharedPreferences p) {
         int v = p.getInt("maoz_defaults_v", p.getBoolean("maoz_defaults", false) ? 1 : 0);
@@ -47,6 +47,7 @@ final class Maoz {
             e.putBoolean("auto_update", false);      // ahorro de datos
             e.putString("speed_unit", "kmh");
         }
+        if (v < 2) {
         // versión 2 (pedidos de diciembre de 2026)
         e.putString("conn_buttons", "both");         // Android Auto y CarPlay en el centro, como en StradaOS
         e.putString("car_name", "Chevrolet Sail 1.4");
@@ -57,14 +58,19 @@ final class Maoz {
         e.putInt("dock_count", 8);
         for (int i = 0; i < 10; i++) e.remove("dock_" + i).remove("dock_" + i + "_name");
         if (!p.contains("last_lat")) e.putFloat("last_lat", -2.1700f).putFloat("last_lon", -79.9224f);   // Guayaquil
+        }
+        // versión 3: saludo para Mao, comandos de voz sin IA en lugar de Claude, foto con sombra
+        if (p.getString("user_name", "").trim().length() == 0) e.putString("user_name", "Mao");
+        for (int i = 0; i < 10; i++) if ("fn:claude".equals(p.getString("dock_" + i, ""))) e.remove("dock_" + i).remove("dock_" + i + "_name");
+        e.remove("claude_key").remove("claude_wake");
         e.apply();
-        installCar(c);
+        installCar(c, v >= 1 && v < 3);
     }
 
     /** Foto del Chevrolet Sail (sin fondo) si la persona no ha puesto una propia. */
-    private static void installCar(Context c) {
+    private static void installCar(Context c, boolean refresh) {
         File f = new File(c.getFilesDir(), CarPhoto.FILE);
-        if (f.exists()) return;
+        if (f.exists() && !refresh) return;
         copyAsset(c, CAR_ASSET, f);
     }
 

@@ -6,8 +6,8 @@ set -e
 cd "$(dirname "$0")"
 AJ=${ANDROID_ALL_JAR:?pon en ANDROID_ALL_JAR la ruta de android-all-14-robolectric-10818077.jar}
 SDK23=/usr/lib/android-sdk/platforms/android-23/android.jar
-VERSION_CODE=2
-VERSION_NAME="2.0"
+VERSION_CODE=3
+VERSION_NAME="2.1"
 OUT=build
 rm -rf $OUT && mkdir -p $OUT/{gen,stub,cls}
 sed -e 's/\${appLabel}/MAOZ/g' -e 's/\${applicationId}/com.maoz.launcher/g' \

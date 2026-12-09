@@ -1,8 +1,8 @@
-# MAOZ 2.0: launcher para Chevrolet Sail 1.4
+# MAOZ 2.1: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
-No está afiliado a StradaOS, Google, Apple, Anthropic ni Chevrolet.
+No está afiliado a StradaOS, Google, Apple ni Chevrolet.
 
 | Oscuro | Claro |
 |---|---|
@@ -18,30 +18,35 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   descárgalo una vez desde Ajustes → Mapa.
 - En el centro, el mapa siempre activo con los botones **Android Auto** y **CarPlay** (abren T-Link 5; mantén presionado para elegir otra app).
   La navegación integrada guía sin cerrar el mapa y la música sigue sonando.
-- Tarjeta del carro: foto de tu Sail y el nombre **"Chevrolet Sail 1.4"**, sin año. Velocímetro en km/h, sin clima ni temperatura.
-- Barra inferior: **Bluetooth, Cámara, Navegador, Archivos, Spotify, Claude, Ajustes y Apps** (sin Radio).
+- Tarjeta del carro: foto de tu Sail con sombra debajo y el nombre **"Chevrolet Sail 1.4"**, sin año. Velocímetro en km/h, sin clima ni temperatura.
+- Barra inferior: **Bluetooth, Cámara, Navegador, Archivos, Spotify, Voz, Ajustes y Apps** (sin Radio).
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
 
-## Claude dentro de MAOZ
-Toca **Claude** en la barra inferior. Puedes hablarle ("llévame a la farmacia más cercana", "pon la siguiente canción",
-"abre CarPlay", "cambia a tema claro") y te responde en voz alta.
+## Comandos de voz (sin IA, sin cuentas, sin pagar nada)
+Toca **Voz** en la barra inferior y di una orden. MAOZ compara lo que dijiste con una lista fija de órdenes,
+así que no usa inteligencia artificial ni pide iniciar sesión. Solo escucha cuando tocas el botón: nada queda corriendo de fondo.
 
-- **Iniciar sesión (fácil):** Claude en MAOZ usa una **API key** de la Consola de Anthropic (console.anthropic.com → API Keys).
-  La suscripción de la app Claude **no sirve** aquí, y el uso se cobra aparte en la Consola (prepago).
-  1. Conecta la pantalla al punto de acceso del iPhone.
-  2. Toca Claude: aparece un código QR. Escanéalo con la cámara del iPhone, pega la clave en la página que se abre y toca Guardar.
-     (O escríbela directo en la pantalla.)
-- **"Oye Claude"**: se activa en Claude → Ajustes. Viene **apagado** porque mantiene el micrófono escuchando y usa datos y batería.
-- El reconocimiento de voz usa el de Google de la pantalla y necesita internet.
+- **Apps:** «abre Spotify», «abre CarPlay», «abre la cámara», «abre Bluetooth», «abre Waze» (o cualquier app instalada, por su nombre).
+- **Ir a un lugar:** «llévame a Manta», «ve a Avenida Quito», «llévame a casa», «gasolinera más cercana», «farmacia cercana»,
+  «parqueadero», «cancela la ruta». Busca primero en el mapa incluido, sin datos.
+- **Volumen:** «volumen a 20», «sube el volumen a 40», «baja el volumen», «volumen al máximo», «silencio».
+  Si la barra de volumen de tu pantalla va de 0 a 30 o 40, el número que dices es el mismo de la barra.
+- **Música:** «pausa», «reproduce», «siguiente», «anterior».
+- **Tema:** «tema claro», «tema oscuro».
+- **Llamadas:** se dejan a Siri desde CarPlay.
+
+El reconocimiento de voz lo hace el servicio de Google de la pantalla. MAOZ le pide trabajar sin conexión. Si el español
+no está descargado, usa un poquito de datos por cada orden. Para que no use nada: Ajustes de Android → Idioma y entrada →
+Voz de Google → **Reconocimiento de voz sin conexión** → descarga **Español**.
 
 ## Instalar
-1. En el navegador de la pantalla del carro abre:
-   `https://raw.githubusercontent.com/vaniteraec/vanitera/claude/beautiful-franklin-vdsba4/maoz/MAOZ.apk`
+1. En el navegador de la pantalla del carro escribe: **`is.gd/maozapk`**
+   (enlace largo: `https://raw.githubusercontent.com/vaniteraec/vanitera/claude/beautiful-franklin-vdsba4/maoz/MAOZ.apk`)
 2. Acepta la descarga e instala encima de la versión anterior (si pide permiso para "orígenes desconocidos", actívalo para el navegador).
 3. Presiona **Inicio** y elige **MAOZ → Siempre**.
-4. Acepta los permisos de **ubicación** (mapa y velocímetro), **almacenamiento** (mapa) y **micrófono** (Claude).
+4. Acepta los permisos de **ubicación** (mapa y velocímetro), **almacenamiento** (mapa) y **micrófono** (comandos de voz).
 5. Para ver la canción: Ajustes → Música → activa **Acceso a notificaciones** para MAOZ.
 6. Foto del carro: la foto que viene tiene la placa difuminada (el repositorio es público). Para usar tu foto original,
    toca la foto del carro y elige la tuya; se queda solo en la pantalla.

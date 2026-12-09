@@ -200,7 +200,7 @@ public class Nav {
                 if (app != null) Net.init(app);
                 List<Place> out = null;
                 String err = null;
-                boolean tryOfflineFirst = !hasNetwork(app) || LiveMapView.isOffline();
+                boolean tryOfflineFirst = !hasNetwork(app) || LiveMapView.isOffline() || LiveMapView.fileMap != null;   // MAOZ: con el mapa incluido, primero sin datos
                 if (tryOfflineFirst) {
                     out = searchOfflineMap(q, null, biasLat, biasLon, mph, 10);
                 }

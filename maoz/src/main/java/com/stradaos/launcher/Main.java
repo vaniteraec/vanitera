@@ -512,7 +512,6 @@ public class Main extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        ClaudeAssistant.resumeWake(this, prefs);
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -665,9 +664,9 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == 4207) {   // MAOZ: micrófono para Claude
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) ClaudeAssistant.open(this, prefs);
-            else toast("Claude necesita el micrófono");
+        if (req == VoiceCommands.REQ_MIC) {   // MAOZ: micrófono para los comandos de voz
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) VoiceCommands.open(this);
+            else toast("Los comandos de voz necesitan el micrófono");
             return;
         }
         if (req == ObdDialogs.REQ_BT_SCAN) {
@@ -708,7 +707,6 @@ public class Main extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
-        ClaudeAssistant.pauseWake();
         if (videoCard != null) videoCard.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
@@ -4204,7 +4202,7 @@ public class Main extends Activity {
     // Cada botón guarda en "dock_N" una app ("app:paquete/Actividad") o una función ("fn:id"), y en "dock_N_name"
     // un nombre propio opcional. Sin nada guardado, cada botón hace lo de siempre (DOCK_DEFAULT).
 
-    static final String[] DOCK_DEFAULT = {"bt", "cam", "web", "files", "spotify", "claude"};   // MAOZ
+    static final String[] DOCK_DEFAULT = {"bt", "cam", "web", "files", "spotify", "voz"};   // MAOZ
     /** Funciones que puede tener un botón: id, nombre, ícono. */
     static final String[][] DOCK_FNS = {
         {"radio", "Radio", "radio"}, {"bt", "Bluetooth", "bluetooth"}, {"cam", "Cámara", "photo_camera"},
@@ -4212,7 +4210,7 @@ public class Main extends Activity {
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Navegador web", "public"}, {"files", "Archivos", "folder"},
         {"nav_home", "Ir a Casa", "location_on"}, {"nav_work", "Ir a Trabajo", "directions_car"},
         {"obd", "Vehículo (OBD-II)", "car_repair"}, {"phone", "Celular", "phone_android"},
-        {"spotify", "Spotify", "music_note"}, {"claude", "Claude", "auto_awesome"},
+        {"spotify", "Spotify", "music_note"}, {"voz", "Voz", "mic"},
         {"settings", "Ajustes", "settings"}, {"apps", "Apps", "apps"},
     };
 
@@ -9542,7 +9540,8 @@ public class Main extends Activity {
         else if ("obd".equals(id)) openVehiclePanel();
         else if ("phone".equals(id)) openPhonePanel();
         else if ("spotify".equals(id)) openSpotify();
-        else if ("claude".equals(id)) ClaudeAssistant.open(this, prefs);
+        else if ("voz".equals(id)) VoiceCommands.open(this);
+        else if ("nav_search".equals(id)) openNavSearch();
         else openDrawer();
     }
 
@@ -15780,14 +15779,14 @@ public class Main extends Activity {
     }
 
 
-    // ── MAOZ: puentes para el asistente de Claude ──
+    // ── MAOZ: puentes para los comandos de voz ──
     interface MaozDone { void on(String result); }
 
     void maozFn(String id) { runFn(id); }
 
     void maozToast(String m) { toast(m); }
 
-    static Bitmap maozQr(String text, int size) { return qrBitmap(text, size); }
+    void maozStopNav() { try { stopInternalNav(); } catch (Throwable ignored) { } }
 
     void maozTheme(boolean light) {
         prefs.edit().putString("theme", light ? "light" : "dark").apply();
