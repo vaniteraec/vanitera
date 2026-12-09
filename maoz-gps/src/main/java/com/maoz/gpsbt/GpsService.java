@@ -3,9 +3,11 @@ package com.maoz.gpsbt;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothServerSocket;
 import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.content.Intent;
@@ -16,44 +18,90 @@ import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Envía la ubicación de este celular a la pantalla del carro por Bluetooth, una vez por segundo.
- * Formato de cada línea: lat,lon,kmh,rumbo,precisión. No usa internet ni datos.
+ * Envía la ubicación de este celular a la pantalla del carro (launcher MAOZ) por Bluetooth, una vez por segundo.
+ * Formato de cada línea: lat,lon,kmh,rumbo,precisión. Sin señal GPS manda «#» para que la radio sepa que sigue aquí.
+ * No usa internet ni datos.
+ *
+ * 2.0: prueba varias formas de llegar a la radio (con seguridad, sin seguridad y por canal fijo), recuerda la que
+ * funcionó, escucha por si la radio lo llama a él, y dice en palabras simples por qué no conecta.
  */
 public class GpsService extends Service {
     static final UUID UUID_GPS = UUID.fromString("6f1c2b7e-3a4d-4c8e-9b21-7d5a0e9f4c10");
-    static final String PREFS = "gps", K_DEV = "dev_addr", K_NAME = "dev_name";
-    static volatile boolean running;
-    static volatile String state = "Detenido";
+    static final UUID UUID_GPS_OPEN = UUID.fromString("6f1c2b7e-3a4d-4c8e-9b21-7d5a0e9f4c11");
+    static final UUID UUID_PHONE = UUID.fromString("6f1c2b7e-3a4d-4c8e-9b21-7d5a0e9f4c12");
+    static final int[] CHANNELS = {23, 24, 25};
+    static final String HELLO = "MAOZ-GPS";
+
+    static final String PREFS = "gps", K_DEV = "dev_addr", K_NAME = "dev_name", K_METHOD = "method", K_AUTO = "auto";
+    static final String ACT_STOP = "com.maoz.gpsbt.STOP", ACT_CAR_GONE = "com.maoz.gpsbt.CAR_GONE", ACT_CAR_BACK = "com.maoz.gpsbt.CAR_BACK";
+
+    /** Formas de conectar, en el orden en que se prueban (empezando por la última que funcionó). */
+    static final String[] METHODS = {"seguro", "abierto", "abierto (2)", "canal 23", "canal 24", "canal 25"};
+
+    static volatile boolean running, connected;
+    static volatile String state = "Detenido", detail = "", how = "";
     static volatile Location last;
+    static volatile int sent;
+    static volatile long connectedSince;
+    static volatile boolean oldScreen;
 
     private LocationManager lm;
-    private Thread worker;
+    private Thread worker, server;
+    private PowerManager.WakeLock wake;
+    private BluetoothServerSocket ss;
+    private final AtomicReference<BluetoothSocket> incoming = new AtomicReference<BluetoothSocket>();
+    private volatile long carGoneAt;
+    private long notifAt;
+    private String notifText = "";
+
     private final LocationListener listener = new LocationListener() {
         public void onLocationChanged(Location l) { last = l; }
         public void onStatusChanged(String p, int st, Bundle e) { }
         public void onProviderEnabled(String p) { }
-        public void onProviderDisabled(String p) { state = "El GPS del celular está apagado"; }
+        public void onProviderDisabled(String p) { detail = "El GPS (ubicación) del celular está apagado"; }
     };
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        String act = intent == null ? null : intent.getAction();
+        if (ACT_STOP.equals(act)) { stopSelf(); return START_NOT_STICKY; }
+        if (ACT_CAR_GONE.equals(act)) { carGoneAt = SystemClock.elapsedRealtime(); if (!running) stopSelf(); return START_NOT_STICKY; }
+        if (ACT_CAR_BACK.equals(act)) carGoneAt = 0;
         if (running) return START_STICKY;
+        if (!startForegroundCompat()) { stopSelf(); return START_NOT_STICKY; }
         running = true;
-        startForegroundCompat();
+        connected = false;
+        sent = 0;
+        state = "Iniciando…";
+        detail = "";
+        try {
+            wake = ((PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "maoz:gps");
+            wake.acquire(12 * 3600 * 1000L);   // con la pantalla apagada el envío sigue cada segundo
+        } catch (Throwable ignored) { }
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         try {
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener);
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener, Looper.getMainLooper());
         } catch (SecurityException e) {
-            state = "Falta el permiso de ubicación";
+            detail = "Falta el permiso de ubicación";
+        } catch (Throwable e) {
+            detail = "Este celular no tiene GPS";
         }
+        server = new Thread(new Runnable() { public void run() { serve(); } }, "MaozGpsListen");
+        server.setDaemon(true);
+        server.start();
         worker = new Thread(new Runnable() { public void run() { loop(); } }, "MaozGpsSend");
         worker.start();
         return START_STICKY;
@@ -61,68 +109,279 @@ public class GpsService extends Service {
 
     @Override public void onDestroy() {
         running = false;
+        connected = false;
         try { if (lm != null) lm.removeUpdates(listener); } catch (Throwable ignored) { }
+        try { if (ss != null) ss.close(); } catch (Throwable ignored) { }
+        BluetoothSocket in = incoming.getAndSet(null);
+        if (in != null) try { in.close(); } catch (Throwable ignored) { }
+        try { if (wake != null && wake.isHeld()) wake.release(); } catch (Throwable ignored) { }
+        if (worker != null) worker.interrupt();
         state = "Detenido";
+        detail = "";
         super.onDestroy();
     }
+
+    // ── envío ──
 
     private void loop() {
         BluetoothSocket so = null;
         OutputStream out = null;
+        int fails = 0;
         while (running) {
             try {
                 if (so == null) {
-                    SharedPreferences p = getSharedPreferences(PREFS, 0);
-                    String addr = p.getString(K_DEV, null);
-                    BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-                    if (addr == null || bt == null) { state = "Elige primero la pantalla del carro"; sleep(2000); continue; }
-                    BluetoothDevice d = bt.getRemoteDevice(addr);
-                    state = "Conectando con " + p.getString(K_NAME, "la pantalla") + "…";
-                    so = d.createRfcommSocketToServiceRecord(UUID_GPS);
-                    so.connect();
+                    connected = false;
+                    BluetoothSocket in = incoming.getAndSet(null);
+                    if (in != null) {
+                        so = in;
+                        how = "la radio llamó al celular";
+                        oldScreen = false;
+                    } else {
+                        SharedPreferences p = getSharedPreferences(PREFS, 0);
+                        String addr = p.getString(K_DEV, null);
+                        BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+                        if (bt == null) { state = "Este celular no tiene Bluetooth"; sleep(5000); continue; }
+                        if (!bt.isEnabled()) { state = "Enciende el Bluetooth del celular"; detail = ""; sleep(3000); continue; }
+                        if (addr == null) { state = "Elige primero la pantalla del carro"; sleep(2000); continue; }
+                        state = "Buscando la pantalla «" + p.getString(K_NAME, "del carro") + "»…";
+                        Attempt a = connect(this, bt.getRemoteDevice(addr), p.getInt(K_METHOD, 0), incoming);
+                        if (a.socket == null) {
+                            fails++;
+                            state = "Sin conexión con la pantalla · reintentando";
+                            detail = explain(a.error, fails);
+                            if (stopIfCarGone()) return;
+                            for (int i = 0; i < 15 && running && incoming.get() == null; i++) sleep(200);
+                            continue;
+                        }
+                        so = a.socket;
+                        how = a.method;
+                        oldScreen = !a.hello;
+                        p.edit().putInt(K_METHOD, a.index).apply();
+                    }
                     out = so.getOutputStream();
-                    state = "Conectado · enviando ubicación";
+                    connected = true;
+                    connectedSince = SystemClock.elapsedRealtime();
+                    fails = 0;
+                    carGoneAt = 0;
+                    detail = oldScreen ? "La radio tiene MAOZ 3.3 o anterior: actualízala a 3.4" : "";
                 }
                 Location l = last;
+                String line;
                 if (l != null && System.currentTimeMillis() - l.getTime() < 4000) {
-                    String line = String.format(Locale.US, "%.6f,%.6f,%.1f,%.1f,%.1f\n",
+                    line = String.format(Locale.US, "%.6f,%.6f,%.1f,%.1f,%.1f\n",
                             l.getLatitude(), l.getLongitude(), Math.max(0, l.getSpeed() * 3.6f),
                             l.hasBearing() ? l.getBearing() : 0f, l.hasAccuracy() ? l.getAccuracy() : 0f);
-                    out.write(line.getBytes("UTF-8"));
-                    out.flush();
-                    state = String.format(Locale.US, "Enviando · %.0f km/h", l.getSpeed() * 3.6f);
+                    sent++;
+                    state = String.format(Locale.US, "Conectado · %.0f km/h", Math.max(0, l.getSpeed() * 3.6f));
                 } else {
-                    state = "Buscando señal GPS del celular…";
+                    line = "#gps\n";
+                    state = "Conectado · buscando señal GPS del celular…";
                 }
+                out.write(line.getBytes("UTF-8"));
+                out.flush();
+                notifyState();
                 sleep(1000);
             } catch (Throwable e) {
                 try { if (so != null) so.close(); } catch (Throwable ignored) { }
                 so = null;
                 out = null;
-                state = "Sin conexión con la pantalla · reintentando…";
-                sleep(3000);
+                connected = false;
+                if (running) { state = "Se cortó la conexión · reconectando"; detail = ""; }
+                sleep(1500);
             }
         }
         try { if (so != null) so.close(); } catch (Throwable ignored) { }
+    }
+
+    /** Con «Empezar solo al subir al carro»: si el carro se desconectó hace 2 min y no hay conexión, se detiene. */
+    private boolean stopIfCarGone() {
+        if (carGoneAt > 0 && SystemClock.elapsedRealtime() - carGoneAt > 120000) {
+            state = "Detenido: te bajaste del carro";
+            stopSelf();
+            return true;
+        }
+        return false;
+    }
+
+    /** Escucha por si la radio (MAOZ 3.4) llama ella al celular. */
+    private void serve() {
+        while (running) {
+            try {
+                BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
+                if (bt == null || !bt.isEnabled()) { sleep(5000); continue; }
+                ss = bt.listenUsingInsecureRfcommWithServiceRecord("MAOZ GPS celular", UUID_PHONE);
+                while (running) {
+                    BluetoothSocket s = ss.accept();
+                    if (s == null) continue;
+                    if (connected) { try { s.close(); } catch (Throwable ignored) { } continue; }
+                    BluetoothSocket old = incoming.getAndSet(s);
+                    if (old != null) try { old.close(); } catch (Throwable ignored) { }
+                }
+            } catch (Throwable e) {
+                try { if (ss != null) ss.close(); } catch (Throwable ignored) { }
+                ss = null;
+                sleep(5000);
+            }
+        }
+    }
+
+    // ── conexión (también la usa «Probar conexión») ──
+
+    static final class Attempt {
+        BluetoothSocket socket;
+        String method = "", error = "";
+        int index;
+        boolean hello;
+    }
+
+    /** Prueba las formas de conectar empezando por {@code first}. Para si llega una llamada de la radio. */
+    static Attempt connect(Context c, BluetoothDevice d, int first, AtomicReference<BluetoothSocket> stopIf) {
+        Attempt a = new Attempt();
+        StringBuilder errs = new StringBuilder();
+        for (int k = 0; k < METHODS.length; k++) {
+            int i = (first + k) % METHODS.length;
+            if (stopIf != null && stopIf.get() != null) break;
+            Try t = tryOne(d, i);
+            if (t.socket != null) {
+                a.socket = t.socket; a.method = METHODS[i]; a.index = i; a.hello = t.hello;
+                return a;
+            }
+            if (errs.length() > 0) errs.append('\n');
+            errs.append(METHODS[i]).append(": ").append(t.error);
+        }
+        a.error = errs.toString();
+        return a;
+    }
+
+    static final class Try {
+        BluetoothSocket socket;
+        boolean hello;
+        String error = "";
+        long ms;
+    }
+
+    /** Una forma de conectar. Por canal fijo exige el saludo de MAOZ (si no, podría ser otro servicio de la radio). */
+    static Try tryOne(BluetoothDevice d, int i) {
+        Try t = new Try();
+        long t0 = SystemClock.elapsedRealtime();
+        BluetoothSocket s = null;
+        try {
+            if (i == 0) s = d.createRfcommSocketToServiceRecord(UUID_GPS);
+            else if (i == 1) s = d.createInsecureRfcommSocketToServiceRecord(UUID_GPS_OPEN);
+            else if (i == 2) s = d.createInsecureRfcommSocketToServiceRecord(UUID_GPS);
+            else s = channelSocket(d, CHANNELS[i - 3]);
+            s.connect();
+            String h = readHello(s, i >= 3 ? 3000 : 2000);
+            t.hello = h != null && h.startsWith(HELLO);
+            if (i >= 3 && !t.hello) throw new java.io.IOException("ese canal no es MAOZ");
+            t.socket = s;
+        } catch (Throwable e) {
+            if (s != null) try { s.close(); } catch (Throwable ignored) { }
+            Throwable c = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+            t.error = c.getClass().getSimpleName() + (c.getMessage() != null ? ": " + c.getMessage() : "");
+        }
+        t.ms = SystemClock.elapsedRealtime() - t0;
+        return t;
+    }
+
+    /** Conexión directa a un número de canal, sin buscar el servicio (métodos ocultos de Android, por reflexión). */
+    private static BluetoothSocket channelSocket(BluetoothDevice d, int ch) throws Exception {
+        try {
+            Method m = d.getClass().getMethod("createInsecureRfcommSocket", int.class);
+            return (BluetoothSocket) m.invoke(d, ch);
+        } catch (NoSuchMethodException e) {
+            Method m = d.getClass().getMethod("createRfcommSocket", int.class);
+            return (BluetoothSocket) m.invoke(d, ch);
+        }
+    }
+
+    /** Lee el saludo de la radio si llega en {@code ms}; null si no saludó (MAOZ 3.3 o anterior no saluda). */
+    private static String readHello(BluetoothSocket s, long ms) {
+        try {
+            InputStream in = s.getInputStream();
+            StringBuilder sb = new StringBuilder();
+            long end = SystemClock.elapsedRealtime() + ms;
+            while (SystemClock.elapsedRealtime() < end) {
+                while (in.available() > 0) {
+                    int b = in.read();
+                    if (b < 0 || b == '\n') return sb.toString().trim();
+                    sb.append((char) b);
+                    if (sb.length() > 64) return sb.toString();
+                }
+                sleep(50);
+            }
+            return sb.length() > 0 ? sb.toString() : null;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    /** El error técnico en palabras simples, con qué hacer. */
+    static String explain(String err, int fails) {
+        String e = err == null ? "" : err.toLowerCase(Locale.US);
+        if (e.contains("securityexception") || e.contains("permission"))
+            return "Falta el permiso «Dispositivos cercanos» (Bluetooth). Ábrelo en Ajustes → Apps → MAOZ GPS → Permisos.";
+        if (e.contains("discovery") || e.contains("read failed") || e.contains("ret: -1") || e.contains("refused") || e.contains("no es maoz"))
+            return "La radio responde, pero MAOZ no la está escuchando por ahí. Revisa en la radio que MAOZ 3.4 esté instalado y abierto, "
+                    + "y que el nombre que elegiste sea el que muestra MAOZ en Ajustes → MAOZ → GPS del celular. Toca «Probar conexión» para más detalle.";
+        if (e.contains("timeout") || e.contains("timed out") || e.contains("host is down") || e.contains("unreachable"))
+            return "La radio no responde. ¿Está encendida, con Bluetooth, y elegiste la correcta?";
+        return fails >= 3 ? "Toca «Probar conexión» y mándale una foto del resultado a Claude." : "";
+    }
+
+    static boolean isCar(BluetoothDevice d, SharedPreferences p) {
+        if (d == null) return false;
+        if (d.getAddress().equals(p.getString(K_DEV, null))) return true;
+        try {
+            int dc = d.getBluetoothClass().getDeviceClass();
+            return dc == android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO
+                    || dc == android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE;
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private static void sleep(long ms) {
         try { Thread.sleep(ms); } catch (InterruptedException ignored) { }
     }
 
-    private void startForegroundCompat() {
-        Notification n;
-        if (Build.VERSION.SDK_INT >= 26) {
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel ch = new NotificationChannel("gps", "Ubicación para MAOZ", NotificationManager.IMPORTANCE_LOW);
-            nm.createNotificationChannel(ch);
-            n = new Notification.Builder(this, "gps").setContentTitle("MAOZ GPS").setContentText("Enviando tu ubicación a la pantalla")
-                    .setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build();
-        } else {
-            n = new Notification.Builder(this).setContentTitle("MAOZ GPS").setContentText("Enviando tu ubicación a la pantalla")
-                    .setSmallIcon(android.R.drawable.ic_menu_mylocation).setOngoing(true).build();
+    // ── notificación ──
+
+    private Notification build(String text) {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        int fl = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pOpen = PendingIntent.getActivity(this, 1, open, fl);
+        PendingIntent pStop = PendingIntent.getService(this, 2, new Intent(this, GpsService.class).setAction(ACT_STOP), fl);
+        Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "gps") : new Notification.Builder(this);
+        b.setContentTitle("MAOZ GPS").setContentText(text).setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(pOpen)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", pStop);
+        return b.build();
+    }
+
+    private void notifyState() {
+        String t = connected ? "Conectado a la pantalla · " + (last != null && System.currentTimeMillis() - last.getTime() < 4000
+                ? String.format(Locale.US, "%.0f km/h", Math.max(0, last.getSpeed() * 3.6f)) : "sin señal GPS") : state;
+        long now = SystemClock.elapsedRealtime();
+        if (t.equals(notifText) || now - notifAt < 5000) return;
+        notifText = t;
+        notifAt = now;
+        try { ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(1, build(t)); } catch (Throwable ignored) { }
+    }
+
+    private boolean startForegroundCompat() {
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                nm.createNotificationChannel(new NotificationChannel("gps", "Ubicación para MAOZ", NotificationManager.IMPORTANCE_LOW));
+            }
+            Notification n = build("Buscando la pantalla del carro…");
+            if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+            else startForeground(1, n);
+            return true;
+        } catch (Throwable e) {
+            state = "Android no dejó empezar: abre MAOZ GPS y toca Iniciar";
+            return false;
         }
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-        else startForeground(1, n);
     }
 }

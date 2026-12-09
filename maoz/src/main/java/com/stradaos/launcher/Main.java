@@ -475,6 +475,7 @@ public class Main extends Activity {
 
     @Override
     protected void onDestroy() {
+        BtGps.detach(this);   // MAOZ 3.4: el receptor sigue vivo y entrega al Main nuevo
         if (Canal.PLAY) Pay.end();
         removeWelcome();
         try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
@@ -10875,7 +10876,7 @@ public class Main extends Activity {
         }
         if (topSpeedTv != null) topSpeedTv.setText((ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--") + " " + (useMph() ? "mph" : "km/h"));
         int gs = ok ? 0 : gpsState();
-        gpsTv.setText(fromObd ? "OBD" : ok ? "GPS" : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
+        gpsTv.setText(fromObd ? "OBD" : ok ? (BtGps.fresh() ? I18n.t("GPS celular") : "GPS") : I18n.t(gs == 1 ? "Sin permiso" : gs == 2 ? "GPS apagado" : "Buscando GPS"));
         gpsDot.setBackground(round(ok ? 0xFF3DDC84 : MUTED, 4));
         updateMapTag();
     }
@@ -13711,6 +13712,7 @@ public class Main extends Activity {
 
     /** MAOZ 3.3: avisos arriba de la pantalla, navegación tipo Waze y voz. */
     private void secMaozAvisos(LinearLayout body) {
+        secBtGps(body);   // MAOZ 3.4
         LinearLayout av = section(body, "Avisos de MAOZ");
         final int[] lims = {0, 80, 90, 100, 110, 120};
         int cur = prefs.getInt("speed_alert", 110), sel = 4;
@@ -13750,6 +13752,62 @@ public class Main extends Activity {
         LinearLayout vz = section(body, "Voz (Jarvis)");
         row(vz, "Reconocimiento de voz y micrófono", Jarvis.voiceDiag(this).replace('\n', ' ').replace("✓", "·").replace("✗", "·").replace("•", "·").trim(), null,
             new Runnable() { public void run() { Jarvis.settings(Main.this); } });
+    }
+
+    /** MAOZ 3.4: GPS del celular por Bluetooth (app «MAOZ GPS»): estado, diagnóstico y lo que se puede hacer desde la radio. */
+    private void secBtGps(LinearLayout body) {
+        LinearLayout g = section(body, "GPS del celular (Bluetooth)");
+        boolean on = prefs.getBoolean("bt_gps", true);
+        String st = !on ? "Apagado" : BtGps.connected() ? "Conectado" : BtGps.status;
+        row(g, "Estado y diagnóstico", on ? "Radio " + BtGps.radioId(this) + (BtGps.listening.length() > 0 ? " · escuchando" : "") : "La radio no escucha al celular",
+            st.length() > 28 ? st.substring(0, 27) + "…" : st, new Runnable() { public void run() { showBtGpsDiag(); } });
+        toggle(g, "Recibir la ubicación del celular", "La app «MAOZ GPS» del Android manda su GPS y el mapa lo sigue", on, new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("bt_gps", i == 1).apply();
+            if (i == 1) BtGps.start(Main.this); else BtGps.stop();
+            showSettings(settingsCat);
+        }});
+        if (on) {
+            toggle(g, "La radio también llama al celular", "Si el celular no logra conectarse, la radio lo intenta al revés cada 20 s", prefs.getBoolean("bt_gps_call", true), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("bt_gps_call", i == 1).apply(); }});
+            row(g, "Hacer visible la radio (2 min)", "Para emparejar el Android con el Bluetooth de la radio, si no aparece en la lista", null, new Runnable() { public void run() { btDiscoverable(); } });
+        }
+    }
+
+    private void btDiscoverable() {
+        try {
+            Intent i = new Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
+            i.putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120);
+            startActivity(i);
+            toast("En el Android: Ajustes → Bluetooth → busca " + BtGps.radioId(this) + " y emparéjala");
+        } catch (Throwable e) {
+            openSettingsPage(Settings.ACTION_BLUETOOTH_SETTINGS, null);
+        }
+    }
+
+    /** La ventana con todo lo que sabe la radio del GPS por Bluetooth, y qué hacer según lo que pase. */
+    void showBtGpsDiag() {
+        android.bluetooth.BluetoothAdapter bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter();
+        String tip;
+        if (!prefs.getBoolean("bt_gps", true)) tip = "Está apagado: activa «Recibir la ubicación del celular».";
+        else if (BtGps.connected()) tip = "Todo bien: el mapa y la velocidad siguen al celular.";
+        else if (bt == null) tip = "Esta radio no deja que las apps usen su Bluetooth (lo maneja un módulo aparte). Avísame y buscamos otra forma.";
+        else if (!bt.isEnabled()) tip = "Enciende el Bluetooth de la radio.";
+        else if (!BtGps.anyAndroidBonded()) tip = "Tu Android no aparece emparejado con el Bluetooth de Android de esta radio. Algunas radios usan "
+            + "un Bluetooth aparte para llamadas y música: el celular cree que está emparejado, pero con el otro. Toca «Hacer visible» y, en el "
+            + "Android, en Ajustes → Bluetooth, empareja " + BtGps.radioId(this) + ". Luego en MAOZ GPS elige ese nombre.";
+        else tip = "La radio está lista y esperando. En MAOZ GPS elige " + BtGps.radioId(this) + " (el mismo nombre) y toca Iniciar. "
+            + "Si no conecta, toca «Probar conexión» en MAOZ GPS y mándame una foto de las dos pantallas.";
+        new TB(this, dlg()).wide().setTitle("GPS del celular")
+            .setMessage(I18n.lines(BtGps.diag(this) + "\n\n" + tip))
+            .setPositiveButton("Cerrar", null)
+            .setNegativeButton("Reintentar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                if (!prefs.getBoolean("bt_gps", true)) prefs.edit().putBoolean("bt_gps", true).apply();
+                BtGps.start(Main.this);
+                BtGps.restart();
+                toast("Volviendo a abrir el canal del GPS");
+            }})
+            .setNeutralButton("Hacer visible", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { btDiscoverable(); }})
+            .show();
     }
 
     /** Botones del mapa del inicio (conexión, navegador, velocímetro sobre el mapa). Desde la 2.42 están en Mapa y clima. */

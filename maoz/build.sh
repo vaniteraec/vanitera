@@ -6,8 +6,8 @@ set -e
 cd "$(dirname "$0")"
 AJ=${ANDROID_ALL_JAR:?pon en ANDROID_ALL_JAR la ruta de android-all-14-robolectric-10818077.jar}
 SDK23=/usr/lib/android-sdk/platforms/android-23/android.jar
-VERSION_CODE=7
-VERSION_NAME="3.3"
+VERSION_CODE=8
+VERSION_NAME="3.4"
 OUT=build
 rm -rf $OUT && mkdir -p $OUT/{gen,stub,cls}
 # 3.3: voz sin internet = Vosk (Apache 2.0) + JNA (Apache 2.0), de Maven Central, verificados por SHA-256.

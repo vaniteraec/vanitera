@@ -1,4 +1,4 @@
-# MAOZ 3.3: launcher para Chevrolet Sail 1.4
+# MAOZ 3.4: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -24,6 +24,38 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.4: GPS del celular que sí se conecta
+### Qué fallaba
+En 3.2/3.3 la radio abría el canal del GPS **una sola vez**, al mostrar el inicio. Si el Bluetooth de la radio arrancaba
+después (pasa al encender el carro) o se reiniciaba, MAOZ dejaba de escuchar para siempre y el celular decía
+«Sin conexión con la pantalla · reintentando».
+
+### Qué cambió en la radio (MAOZ 3.4)
+- Un vigilante revisa cada 2 s: si el Bluetooth de la radio está apagado lo enciende (una vez), y si el canal se cae lo vuelve a abrir.
+- Escucha de tres formas: **con seguridad**, **sin seguridad** y por un **canal fijo** (para radios que no anuncian el servicio).
+- Si el celular no logra llegar, **la radio llama al celular** cada 20 s (al último que se conectó y a los Android emparejados; nunca al iPhone).
+- Al conectar saluda al celular, así la app sabe que llegó a MAOZ y no a otra cosa.
+- Si el celular se reconecta, gana la conexión nueva; si deja de mandar datos 20 s, se corta y se reintenta.
+- En la velocidad del inicio sale **«GPS celular»** cuando el mapa sigue al celular.
+- **Ajustes → Mapa y clima → GPS del celular (Bluetooth)**: estado, nombre del Bluetooth de la radio, celulares emparejados,
+  **Reintentar** y **Hacer visible la radio** para emparejar.
+
+![Ajustes del GPS del celular](capturas/ajustes_gps.png)
+![Diagnóstico](capturas/gps_diagnostico.png)
+
+### Qué cambió en el celular (MAOZ GPS 2.0, `is.gd/maozgps`)
+- Prueba seis formas de conectar y recuerda la que funcionó. También acepta que la radio lo llame.
+- Dice en palabras simples por qué no conecta y qué hacer.
+- **Probar conexión**: revisa paso a paso (emparejado, servicios que anuncia la radio, cada forma de conectar) y da un resultado que se puede copiar.
+- **Empezar solo al subir al carro** (opcional): al conectarse a la radio empieza a enviar y al bajarte se detiene. Si Android no lo deja
+  (falta «Permitir todo el tiempo» en la ubicación), sale una notificación: un toque y empieza.
+- Sigue enviando con la pantalla bloqueada; la notificación tiene el botón **Detener**.
+
+![MAOZ GPS en el celular](capturas/maoz_gps_celular.png)
+
+**Ojo:** algunas radios chinas tienen **dos Bluetooth**: uno para llamadas y música, y otro de Android. Si en el diagnóstico de la radio
+tu Android no aparece en «Celulares emparejados», empareja el celular con el nombre que muestra MAOZ ahí.
 
 ## Novedades 3.3
 ### Se lee todo
