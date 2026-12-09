@@ -10,10 +10,10 @@ import android.graphics.Canvas;
 final class Prem {
     private Prem() { }
 
-    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID};
+    static final String[] IDS = {Aurora.ID, Cobalto.ID};   // MAOZ: sin los temas de pago
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id); }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id); }   // MAOZ: sin los temas de pago
 
     /** Temas premium que se regalan a todos (lanzamiento de la 2.24). Los que vengan después se desbloquean con una donación (Fase 3). */
     static boolean free(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id); }

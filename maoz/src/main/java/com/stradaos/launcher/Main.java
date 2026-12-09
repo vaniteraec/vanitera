@@ -203,7 +203,7 @@ public class Main extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
-        Maoz.defaults(prefs);
+        Maoz.defaults(this, prefs);
         I18n.init(this, prefs);
         Mirage.init(this, prefs);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
@@ -212,7 +212,7 @@ public class Main extends Activity {
         if (getPackageName().endsWith(".debug") && getIntent() != null && "saltar".equals(getIntent().getStringExtra("prueba")))
             prefs.edit().putBoolean("setup_done", true).apply();
         migrateOrSetup();
-        Maoz.firstRunMap(this, prefs);
+        Maoz.installMap(this, prefs);
         if (Canal.PLAY) Pay.init(this, new Runnable() { public void run() { playOwnedChanged(); } });
         testHook(getIntent());
         applyTheme();
@@ -512,6 +512,7 @@ public class Main extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        ClaudeAssistant.resumeWake(this, prefs);
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -664,6 +665,11 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == 4207) {   // MAOZ: micrófono para Claude
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) ClaudeAssistant.open(this, prefs);
+            else toast("Claude necesita el micrófono");
+            return;
+        }
         if (req == ObdDialogs.REQ_BT_SCAN) {
             obdDialogs().onPermission(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
             return;
@@ -702,6 +708,7 @@ public class Main extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        ClaudeAssistant.pauseWake();
         if (videoCard != null) videoCard.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
@@ -1550,7 +1557,11 @@ public class Main extends Activity {
             android.graphics.drawable.BitmapDrawable ab = new android.graphics.drawable.BitmapDrawable(getResources(), premBg);
             premBgHolder = sim > 0 && root.getChildCount() > 0 ? root.getChildAt(0) : root;
             premBgHolder.setBackground(ab);
-        } else { premBg = null; premBgHolder = null; }
+        } else {
+            premBg = null; premBgHolder = null;
+            if (sim == 0 && Maoz.glass(prefs))   // MAOZ: fondo morado degradado detrás del vidrio
+                root.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), Maoz.glassBackground(Math.max(1, W), Math.max(1, H), LIGHT, RED)));
+        }
         board = new FrameLayout(this);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) ((dw + ex) * s), (int) (dh * s));
         blp.gravity = Gravity.CENTER;
@@ -4193,7 +4204,7 @@ public class Main extends Activity {
     // Cada botón guarda en "dock_N" una app ("app:paquete/Actividad") o una función ("fn:id"), y en "dock_N_name"
     // un nombre propio opcional. Sin nada guardado, cada botón hace lo de siempre (DOCK_DEFAULT).
 
-    static final String[] DOCK_DEFAULT = {"radio", "bt", "cam", "web", "files", "settings", "apps"};
+    static final String[] DOCK_DEFAULT = {"bt", "cam", "web", "files", "spotify", "claude"};   // MAOZ
     /** Funciones que puede tener un botón: id, nombre, ícono. */
     static final String[][] DOCK_FNS = {
         {"radio", "Radio", "radio"}, {"bt", "Bluetooth", "bluetooth"}, {"cam", "Cámara", "photo_camera"},
@@ -4201,6 +4212,7 @@ public class Main extends Activity {
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Navegador web", "public"}, {"files", "Archivos", "folder"},
         {"nav_home", "Ir a Casa", "location_on"}, {"nav_work", "Ir a Trabajo", "directions_car"},
         {"obd", "Vehículo (OBD-II)", "car_repair"}, {"phone", "Celular", "phone_android"},
+        {"spotify", "Spotify", "music_note"}, {"claude", "Claude", "auto_awesome"},
         {"settings", "Ajustes", "settings"}, {"apps", "Apps", "apps"},
     };
 
@@ -4208,7 +4220,7 @@ public class Main extends Activity {
     private String dockDefault(int i) {
         if (i == dockCount - 1) return "apps";
         if (i < 6) return DOCK_DEFAULT[i];
-        String[] extra = {"music", "nav", "aa"};
+        String[] extra = {"settings", "music", "nav"};
         return extra[Math.min(extra.length - 1, i - 6)];
     }
 
@@ -9529,6 +9541,8 @@ public class Main extends Activity {
         else if ("nav_work".equals(id)) navigateSavedSlot("nav_work", "Trabajo");
         else if ("obd".equals(id)) openVehiclePanel();
         else if ("phone".equals(id)) openPhonePanel();
+        else if ("spotify".equals(id)) openSpotify();
+        else if ("claude".equals(id)) ClaudeAssistant.open(this, prefs);
         else openDrawer();
     }
 
@@ -10438,6 +10452,7 @@ public class Main extends Activity {
     }
 
     private GradientDrawable round(int color, float r) {
+        if ((color >>> 24) < 255 && (color >>> 24) > 0 && prefs != null && Maoz.glass(prefs)) return Maoz.glassDrawable(color, r * s, s, LIGHT);
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(r * s);
@@ -11500,7 +11515,7 @@ public class Main extends Activity {
 
     // ───────────────────────── universal: asistente, color, foto, CarPlay ─────────────────────────
 
-    static final String[] ACCENT_NAMES = {"StradaOS", "Rojo", "Naranja", "Amarillo", "Verde", "Turquesa", "Azul", "Morado", "Rosa", "Plata"};
+    static final String[] ACCENT_NAMES = {"Original", "Rojo", "Naranja", "Amarillo", "Verde", "Turquesa", "Azul", "Morado", "Rosa", "Plata"};
     static final int[] ACCENT_COLORS = {0xFFFE3211, 0xFFE3262F, 0xFFFF7A1A, 0xFFF5B800, 0xFF2DBE6C, 0xFF14B8B0, 0xFF2F7CF6, 0xFF8E5CF7, 0xFFE8457C, 0xFF9AA3AF};
     static final String[] CARPLAY_PKGS = {"com.zjinnova.zlink", "com.zjinnova.zlink5", "com.autokit", "cn.manstep.phonemirrorBox",
             "cn.manstep.phonemirrorBox.nomap", "com.suding.speedplay", "com.tlink.carplay", "com.syu.carlink", "com.carlinkit.autokit"};
@@ -12033,6 +12048,7 @@ public class Main extends Activity {
             BG = 0xFF15171C; CARD = 0xFF1E2128; INNER = 0xFF262A33; BTN = 0xFF2A2E37; DOCK = 0xFF0D0E11;
             TEXT = 0xFFF2F3F5; MUTED = 0xFF8B9099; SOFT = 0xFFC5C8CE; CIRCLE = 0xFF23262E; ICON = 0xFFFFFFFF;
         }
+        if (Maoz.glass(prefs)) Maoz.glassColors(LIGHT);   // MAOZ: Liquid Glass
     }
 
     // ── Espera antes de cambiar de tema (Auto, Sistema y Luces) ──
@@ -12778,7 +12794,7 @@ public class Main extends Activity {
         final int tab = styleTab >= 0 ? styleTab : premiumActive() ? 1 : 0;
         LinearLayout tabs = new LinearLayout(this);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        tabs.addView(segGroup(new String[]{"Temas gratis", "Temas premium"}, tab, new IntCb() { public void on(int i) {
+        tabs.addView(segGroup(new String[]{"Diseños", "Más temas"}, tab, new IntCb() { public void on(int i) {
             styleTab = i;
             settingsScroll = null;   // la otra pestaña empieza arriba
             showSettings(C_STYLE);
@@ -13237,6 +13253,10 @@ public class Main extends Activity {
                 prefs.edit().putString("theme", themes[i]).apply();
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
             }});
+        toggle(c, "Liquid Glass", "Tarjetas de vidrio sobre un fondo degradado (MAOZ)", Maoz.glass(prefs), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("maoz_glass", i == 1).apply();
+            applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
+        }});
         if ("auto".equals(t)) {
             final boolean sunOn = prefs.getBoolean("auto_sun", false);
             final boolean brOn = prefs.getBoolean("auto_bright", false);
@@ -15759,6 +15779,52 @@ public class Main extends Activity {
             .show();
     }
 
+
+    // ── MAOZ: puentes para el asistente de Claude ──
+    interface MaozDone { void on(String result); }
+
+    void maozFn(String id) { runFn(id); }
+
+    void maozToast(String m) { toast(m); }
+
+    static Bitmap maozQr(String text, int size) { return qrBitmap(text, size); }
+
+    void maozTheme(boolean light) {
+        prefs.edit().putString("theme", light ? "light" : "dark").apply();
+        applyThemeNow(); applyAccent(); rebuild();
+    }
+
+    /** Busca un lugar (o lo más cercano de una categoría) y empieza la navegación en el mapa de MAOZ. */
+    void maozNavigate(final String query, final String category, final MaozDone done) {
+        double lat = prefs.getFloat("last_lat", -2.17f), lon = prefs.getFloat("last_lon", -79.92f);
+        Nav.SearchCb cb = new Nav.SearchCb() {
+            public void onResult(final List<Nav.Place> places, final String err) {
+                h.post(new Runnable() { public void run() {
+                    if (places == null || places.isEmpty()) {
+                        done.on(err != null ? "No encontré el lugar: " + err : "No encontré ese lugar.");
+                        return;
+                    }
+                    Nav.Place p = places.get(0);
+                    try { startInternalNav(p); } catch (Throwable e) { done.on("No pude empezar la navegación."); return; }
+                    done.on("Guiando a " + p.name + (p.sub != null && p.sub.length() > 0 ? ", " + p.sub : "") + ".");
+                }});
+            }
+        };
+        if (category != null) {
+            if (LiveMapView.fileMap == null) { done.on("El mapa sin conexión todavía no está listo."); return; }
+            Nav.searchCategory(category, lat, lon, false, cb);
+        } else Nav.search(this, query, lat, lon, false, cb);
+    }
+
+    /** MAOZ: Spotify (o Spotify Lite); si no está instalado, su ficha en la tienda. */
+    private void openSpotify() {
+        if (launchPkg("com.spotify.music") || launchPkg("com.spotify.lite")) return;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=com.spotify.music")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Throwable e) {
+            toast("Spotify no está instalado");
+        }
+    }
 
     private void openBrowser() {
         if (launchSaved("web")) return;

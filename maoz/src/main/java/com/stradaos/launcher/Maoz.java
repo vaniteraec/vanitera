@@ -2,57 +2,157 @@ package com.stradaos.launcher;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.regex.Pattern;
 
 /**
- * MAOZ: ajustes de fábrica propios sobre la base de StradaOS (GPL-3.0).
- * Solo se aplican una vez, en la primera apertura; después manda lo que la persona cambie en Ajustes.
+ * MAOZ: ajustes de fábrica, mapa incluido, foto del carro y tema Liquid Glass, sobre la base de StradaOS (GPL-3.0).
+ * Los ajustes se aplican una vez por versión de ajustes; después manda lo que la persona cambie en Ajustes.
  */
 final class Maoz {
     private Maoz() { }
 
     static final String NAME = "MAOZ";
-    /** Mapa de todo Ecuador (incluye Guayaquil, Manta, Puerto Viejo y toda la provincia de Manabí). */
-    static final String MAP_PATH = "south-america/ecuador.map";
-    static final String MAP_NAME = "Ecuador";
+    static final int PURPLE = 0xFF8E5CF7;
+    /** Mapa incluido en el APK: Guayas, Santa Elena y toda Manabí (Guayaquil, Manta, Puerto Viejo). */
+    static final String MAP_ASSET = "maoz/gye-manabi.map";
+    static final String MAP_FILE = "gye-manabi.map";
+    static final String CAR_ASSET = "maoz/sail.png";
+    private static final int DEFAULTS_VERSION = 2;
 
-    static void defaults(SharedPreferences p) {
-        if (p.getBoolean("maoz_defaults", false)) return;
+    static void defaults(Context c, SharedPreferences p) {
+        int v = p.getInt("maoz_defaults_v", p.getBoolean("maoz_defaults", false) ? 1 : 0);
+        if (v >= DEFAULTS_VERSION) return;
         SharedPreferences.Editor e = p.edit();
-        e.putBoolean("maoz_defaults", true);
-        e.putString("lang", "es");
-        // iPhone: solo el botón de CarPlay (abre T-Link / ZLink de la pantalla); sin Android Auto
-        e.putString("conn_buttons", "cp");
-        // navegación integrada en el mapa: el mapa nunca se cierra y la música sigue sonando
-        e.putString("nav_app", "internal");
-        e.putBoolean("nav_voice", true);
-        // carátulas de Spotify por Bluetooth: se buscan por título y artista y se guardan en el equipo
-        e.putBoolean("cover_online", true);
-        // audio Bluetooth como un parlante: al conectar el celular abre un instante la app BT y vuelve
-        e.putBoolean("bt_open_connect", true);
-        // ahorro de datos: sin buscar actualizaciones en internet
-        e.putBoolean("auto_update", false);
-        e.putString("speed_unit", "kmh");
+        e.putInt("maoz_defaults_v", DEFAULTS_VERSION);
+        if (v < 1) {
+            e.putString("lang", "es");
+            e.putString("nav_app", "internal");      // navegación en el mismo mapa: la música sigue sonando
+            e.putBoolean("nav_voice", true);
+            e.putBoolean("cover_online", true);      // carátulas de Spotify por Bluetooth (se guardan en el equipo)
+            e.putBoolean("bt_open_connect", true);   // audio Bluetooth como un parlante
+            e.putBoolean("auto_update", false);      // ahorro de datos
+            e.putString("speed_unit", "kmh");
+        }
+        // versión 2 (pedidos de diciembre de 2026)
+        e.putString("conn_buttons", "both");         // Android Auto y CarPlay en el centro, como en StradaOS
         e.putString("car_name", "Chevrolet Sail 1.4");
-        e.putString("car_tag", "2015");
+        e.putString("car_tag", "");                  // sin etiqueta de año
+        e.putBoolean("weather_on", false);           // sin temperatura
+        e.putInt("accent", PURPLE);
+        e.putBoolean("maoz_glass", true);
+        e.putInt("dock_count", 8);
+        for (int i = 0; i < 10; i++) e.remove("dock_" + i).remove("dock_" + i + "_name");
+        if (!p.contains("last_lat")) e.putFloat("last_lat", -2.1700f).putFloat("last_lon", -79.9224f);   // Guayaquil
         e.apply();
+        installCar(c);
     }
 
-    /** Si no hay mapa sin conexión, empieza a bajar el de Ecuador (una sola vez; se puede pausar en Ajustes). */
-    static void firstRunMap(final Context c, final SharedPreferences p) {
-        if (p.getBoolean("maoz_map_started", false)) return;
-        String f = p.getString("map_file", "");
-        if (f.length() > 0 && new File(f).isFile()) { p.edit().putBoolean("maoz_map_started", true).apply(); return; }
-        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() {
-            try {
-                p.edit().putBoolean("maoz_map_started", true).apply();
-                MapDownload.start(c, MAP_PATH, MAP_NAME);
-            } catch (Throwable ignored) { }
-        }}, 8000);
+    /** Foto del Chevrolet Sail (sin fondo) si la persona no ha puesto una propia. */
+    private static void installCar(Context c) {
+        File f = new File(c.getFilesDir(), CarPhoto.FILE);
+        if (f.exists()) return;
+        copyAsset(c, CAR_ASSET, f);
+    }
+
+    /** Copia el mapa incluido a la carpeta de mapas (una vez) y lo deja como mapa sin conexión. */
+    static void installMap(final Context ctx, final SharedPreferences p) {
+        final Context c = ctx.getApplicationContext();
+        String cur = p.getString("map_file", "");
+        if (cur.length() > 0 && new File(cur).isFile()) return;
+        new Thread(new Runnable() { public void run() {
+            File dir = MapDownload.folder(c);
+            dir.mkdirs();
+            final File dest = new File(dir, MAP_FILE);
+            if (!dest.isFile() && !copyAsset(c, MAP_ASSET, dest)) {
+                File alt = new File(c.getFilesDir(), MAP_FILE);   // sin permiso de almacenamiento: memoria de la app
+                if (!copyAsset(c, MAP_ASSET, alt)) return;
+                p.edit().putString("map_file", alt.getAbsolutePath()).apply();
+            } else {
+                p.edit().putString("map_file", dest.getAbsolutePath()).apply();
+            }
+            new Handler(Looper.getMainLooper()).post(new Runnable() { public void run() {
+                try { LiveMapView.loadFile(c); } catch (Throwable ignored) { }
+            }});
+        }}, "MaozMapa").start();
+    }
+
+    private static boolean copyAsset(Context c, String asset, File dest) {
+        File tmp = new File(dest.getAbsolutePath() + ".tmp");
+        try {
+            InputStream in = c.getAssets().open(asset);
+            OutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.close();
+            in.close();
+            return tmp.renameTo(dest);
+        } catch (Throwable e) {
+            tmp.delete();
+            return false;
+        }
+    }
+
+    // ───────────────────────── Liquid Glass ─────────────────────────
+
+    static boolean glass(SharedPreferences p) { return p.getBoolean("maoz_glass", true); }
+
+    /** Colores translúcidos de las tarjetas: el fondo degradado se ve a través del vidrio. */
+    static void glassColors(boolean light) {
+        if (light) {
+            Main.BG = 0xFFEEE8FB; Main.CARD = 0x9EFFFFFF; Main.INNER = 0x73FFFFFF; Main.BTN = 0x8CFFFFFF; Main.DOCK = 0xA6FFFFFF;
+            Main.TEXT = 0xFF1B1530; Main.MUTED = 0xFF6A6185; Main.SOFT = 0xFF3B3352; Main.CIRCLE = 0xB3FFFFFF; Main.ICON = 0xFF2C2445;
+        } else {
+            Main.BG = 0xFF120C22; Main.CARD = 0x24FFFFFF; Main.INNER = 0x1AFFFFFF; Main.BTN = 0x26FFFFFF; Main.DOCK = 0x40000000;
+            Main.TEXT = 0xFFF4F1FB; Main.MUTED = 0xFFA79FC0; Main.SOFT = 0xFFD4CDE6; Main.CIRCLE = 0x24FFFFFF; Main.ICON = 0xFFFFFFFF;
+        }
+    }
+
+    /** Vidrio: relleno translúcido con brillo arriba y un borde fino de luz. */
+    static GradientDrawable glassDrawable(int color, float radiusPx, float density, boolean light) {
+        int a = (color >>> 24) & 0xFF;
+        // En oscuro, un blanco casi opaco (pastillas sobre el mapa) sería ilegible con texto claro: vidrio violeta oscuro.
+        if (!light && (color & 0xFFFFFF) == 0xFFFFFF && a > 0x80) color = (Math.min(a, 0xD9) << 24) | 0x2A2140;
+        a = (color >>> 24) & 0xFF;
+        int top = (Math.min(255, a + (light ? 40 : 22)) << 24) | (color & 0xFFFFFF);
+        GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, color});
+        d.setCornerRadius(radiusPx);
+        d.setStroke(Math.max(1, Math.round(density)), light ? 0xB3FFFFFF : 0x33FFFFFF);
+        return d;
+    }
+
+    /** Fondo del inicio: degradado morado con manchas de luz suaves (pintado una vez, a media resolución). */
+    static Bitmap glassBackground(int w, int h, boolean light, int accent) {
+        int bw = Math.max(2, w / 2), bh = Math.max(2, h / 2);
+        Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.RGB_565);
+        Canvas cv = new Canvas(b);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int c0 = light ? 0xFFF4EFFF : 0xFF22124A, c1 = light ? 0xFFD9CEF7 : 0xFF0B0816;
+        pt.setShader(new LinearGradient(0, 0, bw, bh, c0, c1, Shader.TileMode.CLAMP));
+        cv.drawRect(0, 0, bw, bh, pt);
+        blob(cv, pt, bw * 0.18f, bh * 0.25f, bw * 0.45f, (accent & 0xFFFFFF) | (light ? 0x55000000 : 0x66000000));
+        blob(cv, pt, bw * 0.85f, bh * 0.15f, bw * 0.35f, light ? 0x4D6FA8FF : 0x553B6CFF);
+        blob(cv, pt, bw * 0.65f, bh * 0.95f, bw * 0.50f, light ? 0x40E07BD8 : 0x4DB04BD0);
+        return b;
+    }
+
+    private static void blob(Canvas cv, Paint pt, float x, float y, float r, int color) {
+        pt.setShader(new RadialGradient(x, y, r, color, color & 0xFFFFFF, Shader.TileMode.CLAMP));
+        cv.drawCircle(x, y, r, pt);
     }
 
     // «StradaOS» → «MAOZ» en lo que se ve, sin tocar direcciones web, StradaOS Link ni el crédito del proyecto base
