@@ -245,6 +245,12 @@ public class Nav {
         }).start();
     }
 
+    /** MAOZ 3.1: sugerencias mientras se escribe. Solo el mapa incluido (no gasta datos). */
+    public static List<Place> suggestOffline(String q, double lat, double lon, boolean mph) {
+        List<Place> r = searchOfflineMap(q, null, lat, lon, mph, 6);
+        return r == null ? new ArrayList<Place>() : r;
+    }
+
     private static List<Place> searchOfflineMap(String q, String cat, double lat, double lon, boolean mph, int limit) {
         OfflineMap fm = LiveMapView.fileMap;
         if (fm == null) return null;

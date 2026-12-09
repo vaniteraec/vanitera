@@ -9807,6 +9807,33 @@ public class Main extends Activity {
         });
         wrap.addView(et, new LinearLayout.LayoutParams(-1, -2));
 
+        // MAOZ 3.1: sugerencias mientras se escribe (como Waze): «mal» → Mall del Sol…, sin gastar datos
+        final LinearLayout sugg = new LinearLayout(this);
+        sugg.setOrientation(LinearLayout.VERTICAL);
+        wrap.addView(sugg, new LinearLayout.LayoutParams(-1, -2));
+        final Runnable[] pendingSugg = new Runnable[1];
+        final int[] suggSeq = {0};
+        et.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
+            public void onTextChanged(CharSequence c, int a, int b, int d) { }
+            public void afterTextChanged(android.text.Editable e) {
+                final String q = e.toString().trim();
+                if (pendingSugg[0] != null) h.removeCallbacks(pendingSugg[0]);
+                if (q.length() < 3) { sugg.removeAllViews(); return; }
+                final int my = ++suggSeq[0];
+                pendingSugg[0] = new Runnable() { public void run() {
+                    new Thread(new Runnable() { public void run() {
+                        final List<Nav.Place> res = Nav.suggestOffline(q, wLat, wLon, useMph());
+                        h.post(new Runnable() { public void run() {
+                            if (my != suggSeq[0] || isFinishing()) return;
+                            showSuggestions(sugg, res, q, dref, insertActive, addStopMode[0]);
+                        } });
+                    } }).start();
+                } };
+                h.postDelayed(pendingSugg[0], 350);
+            }
+        });
+
         android.widget.ScrollView sc = new android.widget.ScrollView(this);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -10106,6 +10133,40 @@ public class Main extends Activity {
         dest.lon = cur.destLon;
         stops.add(dest);
         startRouteWithStops(stops, dest, false);
+    }
+
+    /** Filas de sugerencias debajo del campo: tocar una la elige como destino; la última abre todos los resultados. */
+    private void showSuggestions(LinearLayout box, List<Nav.Place> res, final String q, final android.app.AlertDialog[] dref,
+                                 final boolean insertActive, final boolean asStop) {
+        box.removeAllViews();
+        if (res == null || res.isEmpty()) return;
+        for (int i = 0; i < res.size() && i < 6; i++) {
+            final Nav.Place p = res.get(i);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackground(round(INNER, 10));
+            row.setPadding((int) (14 * s), (int) (9 * s), (int) (14 * s), (int) (9 * s));
+            row.addView(tv(p.name, 16, TEXT, true));
+            if (p.sub != null && p.sub.length() > 0) {
+                TextView sub = tv(p.sub, 12, MUTED, false);
+                sub.setPadding(0, (int) (2 * s), 0, 0);
+                row.addView(sub);
+            }
+            row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (dref[0] != null) try { dref[0].dismiss(); } catch (Throwable ignored) { }
+                handlePickedPlace(p, insertActive, asStop);
+            } });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = (int) (4 * s);
+            box.addView(row, lp);
+        }
+        TextView all = tv("Ver todos los resultados para «" + q + "»", 13, RED, true);
+        all.setPadding((int) (14 * s), (int) (10 * s), (int) (14 * s), (int) (4 * s));
+        all.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (dref[0] != null) try { dref[0].dismiss(); } catch (Throwable ignored) { }
+            searchNav(q, insertActive, asStop);
+        } });
+        box.addView(all);
     }
 
     private void searchNav(String query, final boolean insertActive, final boolean asStop) {
