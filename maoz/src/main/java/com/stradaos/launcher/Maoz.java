@@ -31,7 +31,7 @@ final class Maoz {
     static final String MAP_ASSET = "maoz/gye-manabi.map";
     static final String MAP_FILE = "gye-manabi.map";
     static final String CAR_ASSET = "maoz/sail.png";
-    private static final int DEFAULTS_VERSION = 3;
+    private static final int DEFAULTS_VERSION = 4;
 
     static void defaults(Context c, SharedPreferences p) {
         int v = p.getInt("maoz_defaults_v", p.getBoolean("maoz_defaults", false) ? 1 : 0);
@@ -63,8 +63,43 @@ final class Maoz {
         if (p.getString("user_name", "").trim().length() == 0) e.putString("user_name", "Mao");
         for (int i = 0; i < 10; i++) if ("fn:claude".equals(p.getString("dock_" + i, ""))) e.remove("dock_" + i).remove("dock_" + i + "_name");
         e.remove("claude_key").remove("claude_wake");
+        // versión 4: Jarvis + Sonido en la barra (9 botones: … Spotify, Jarvis, Sonido, Ajustes, Apps)
+        if (v < 4) e.putInt("dock_count", 9);
         e.apply();
         installCar(c, v >= 1 && v < 3);
+    }
+
+    // ───────────────────────── kilómetros de hoy ─────────────────────────
+
+    private static android.location.Location tripLast;
+
+    /** Suma la distancia entre lecturas buenas del GPS. Devuelve true si cambió el total que se muestra. */
+    static boolean tripStep(Context c, android.location.Location l) {
+        SharedPreferences p = c.getSharedPreferences("launcher", 0);
+        int today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR);
+        if (p.getInt("maoz_trip_day", -1) != today) { p.edit().putInt("maoz_trip_day", today).putFloat("maoz_trip_m", 0).apply(); tripM = 0; }
+        if (l.hasAccuracy() && l.getAccuracy() > 35) return false;
+        if (tripLast == null) { tripLast = l; return false; }
+        float d = tripLast.distanceTo(l);
+        float dt = Math.max(1, (l.getTime() - tripLast.getTime()) / 1000f);
+        if (d < 8 || (l.hasSpeed() && l.getSpeed() < 0.8f && d < 25)) return false;   // carro quieto: ruido del GPS
+        tripLast = l;
+        if (d / dt > 70) return false;                                                 // salto imposible
+        if (Float.isNaN(tripM)) tripM = p.getFloat("maoz_trip_m", 0);
+        float before = tripM;
+        tripM += d;
+        boolean step = (int) (before / 100) != (int) (tripM / 100);                    // cada 100 m
+        if (step) p.edit().putFloat("maoz_trip_m", tripM).apply();
+        return step;
+    }
+
+    private static float tripM = Float.NaN;
+
+    static float tripKm(Context c) {
+        SharedPreferences p = c.getSharedPreferences("launcher", 0);
+        int today = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR);
+        if (p.getInt("maoz_trip_day", -1) != today) return 0f;
+        return (Float.isNaN(tripM) ? p.getFloat("maoz_trip_m", 0) : tripM) / 1000f;
     }
 
     /** Foto del Chevrolet Sail (sin fondo) si la persona no ha puesto una propia. */

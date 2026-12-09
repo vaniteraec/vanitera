@@ -1,234 +1,139 @@
 package com.stradaos.launcher;
 
-import android.Manifest;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Bitmap;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
-import android.os.Build;
-import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
-import android.view.Gravity;
 import android.view.KeyEvent;
-import android.view.View;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
 
 import java.text.Normalizer;
-import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * MAOZ: comandos de voz sin inteligencia artificial y sin cuentas.
- * El reconocimiento lo hace el servicio de voz de la pantalla (se le pide trabajar sin conexión si tiene el idioma
- * descargado); lo que se dijo se compara aquí con una lista fija de órdenes. No hay nada escuchando en segundo plano:
- * solo escucha cuando se toca el botón «Voz», y al cerrar se libera todo (poca RAM).
+ * MAOZ: las órdenes que entiende Jarvis. Sin inteligencia artificial: el texto reconocido se compara con frases
+ * fijas. run() hace la orden y le pasa a Jarvis lo que debe responder (Jarvis.done) o devuelve null si no entendió.
  */
 final class VoiceCommands {
     private VoiceCommands() { }
 
-    static final int REQ_MIC = 4207;
-    private static final Handler ui = new Handler(Looper.getMainLooper());
-    private static AlertDialog dialog;
-    private static SpeechRecognizer rec;
-    private static TextView status, said;
-    private static ImageView micIc;
-
     static final String HELP =
-        "• «Abre Spotify», «abre CarPlay», «abre la cámara», «abre Waze»…\n"
-        + "• «Llévame a Manta», «ve a Avenida Quito», «llévame a casa»\n"
-        + "• «Gasolinera más cercana», «farmacia cercana», «parqueadero»\n"
-        + "• «Cancela la ruta»\n"
+        "• «Llévame a Mall del Sol», «pon la ubicación Urbanización La Joya», «llévame a casa»\n"
+        + "• «Gasolinera más cercana», «farmacia cercana», «parqueadero», «cancela la ruta»\n"
         + "• «Volumen a 20», «sube el volumen a 40», «baja el volumen», «silencio»\n"
-        + "• «Pausa», «reproduce», «siguiente», «anterior»\n"
-        + "• «Tema claro», «tema oscuro»";
+        + "• «Pausa», «reproduce», «siguiente», «anterior», «abre Spotify»\n"
+        + "• «Modo reggaetón / trap / pop / bachata», «sube el bajo», «más voz», «abre el ecualizador»\n"
+        + "• «¿A qué velocidad voy?», «¿cuánto he recorrido hoy?», «¿qué hora es?»\n"
+        + "• «Abre la cámara», «abre Bluetooth», «abre Waze», «tema claro», «tema oscuro»\n"
+        + "• «Recibir ubicación» (la que te mandaron por WhatsApp)";
 
-    static void open(final Main a) {
-        if (dialog != null) { listen(a); return; }
-        if (Build.VERSION.SDK_INT >= 23 && a.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            a.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
-            return;
-        }
-        float s = a.getResources().getDisplayMetrics().density;
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (18 * s);
-        box.setPadding(pad, pad, pad, pad);
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        micIc = new ImageView(a);
-        micIc.setImageBitmap(icon(a, "mic"));
-        micIc.setColorFilter(Color.WHITE);
-        micIc.setBackground(circle(Maoz.PURPLE));
-        int ip = (int) (14 * s);
-        micIc.setPadding(ip, ip, ip, ip);
-        micIc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { listen(a); } });
-        top.addView(micIc, new LinearLayout.LayoutParams((int) (64 * s), (int) (64 * s)));
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding((int) (16 * s), 0, 0, 0);
-        status = new TextView(a);
-        status.setTextSize(20);
-        status.setTextColor(Main.TEXT);
-        col.addView(status);
-        said = new TextView(a);
-        said.setTextSize(16);
-        said.setTextColor(Main.SOFT);
-        col.addView(said);
-        top.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
-        box.addView(top);
-        ScrollView sv = new ScrollView(a);
-        TextView help = new TextView(a);
-        help.setTextSize(15);
-        help.setTextColor(Main.MUTED);
-        help.setPadding(0, (int) (14 * s), 0, 0);
-        help.setText("Puedes decir:\n" + HELP);
-        sv.addView(help);
-        box.addView(sv, new LinearLayout.LayoutParams(-1, (int) (200 * s)));
-        dialog = new AlertDialog.Builder(a, Main.dlg())
-            .setTitle("Comandos de voz")
-            .setView(box)
-            .setPositiveButton("Hablar", null)
-            .setNegativeButton("Cerrar", null)
-            .create();
-        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            public void onShow(android.content.DialogInterface d) {
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) { listen(a); }
-                });
-            }
-        });
-        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-            public void onDismiss(android.content.DialogInterface d) {
-                stop();
-                dialog = null; status = null; said = null; micIc = null;
-            }
-        });
-        dialog.show();
-        listen(a);
-    }
-
-    private static void setStatus(String t) { if (status != null) status.setText(t); }
-
-    private static void stop() {
-        if (rec != null) { try { rec.destroy(); } catch (Throwable ignored) { } rec = null; }
-    }
-
-    private static void close() {
-        final AlertDialog d = dialog;
-        if (d == null) return;
-        ui.postDelayed(new Runnable() { public void run() {
-            if (d == dialog) try { d.dismiss(); } catch (Throwable ignored) { }
-        } }, 900);
-    }
-
-    private static void listen(final Main a) {
-        if (!SpeechRecognizer.isRecognitionAvailable(a)) {
-            setStatus("Esta pantalla no tiene reconocimiento de voz.");
-            if (said != null) said.setText("Instala o actualiza la app «Google» (o «Servicios de voz de Google»).");
-            return;
-        }
-        stop();
-        rec = SpeechRecognizer.createSpeechRecognizer(a);
-        rec.setRecognitionListener(new Listener() {
-            public void onReadyForSpeech(Bundle b) { setStatus("Te escucho…"); if (said != null) said.setText(""); }
-            public void onError(int e) {
-                setStatus(e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                    ? "No te escuché. Toca el micrófono." : e == SpeechRecognizer.ERROR_NETWORK || e == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
-                    ? "Sin internet y sin el español descargado para hablar sin conexión." : "No pude escuchar (" + e + ").");
-            }
-            public void onResults(Bundle b) {
-                ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                if (r == null || r.isEmpty()) { setStatus("No te escuché."); return; }
-                if (said != null) said.setText("«" + r.get(0) + "»");
-                String out = null;
-                for (String t : r) { out = run(a, t); if (out != null) break; }
-                if (out == null) setStatus("No entendí. Prueba con una de estas:");
-                else setStatus(out);
-            }
-        });
-        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-419");
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "es-419");
-        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-        i.putExtra("android.speech.extra.PREFER_OFFLINE", true);   // sin datos si el español está descargado
-        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, a.getPackageName());
-        try { rec.startListening(i); } catch (Throwable e) { setStatus("No pude usar el micrófono."); }
-    }
-
-    // ───────────────────────── órdenes ─────────────────────────
-
-    private static final Pattern NAV = Pattern.compile("^(?:por favor )?(?:llevame|lleva me|ve|vamos|ir|navega|navegar|guiame|como llego|quiero ir|dirigeme|ruta)(?: (?:a|al|hacia|hasta|para))? (.+)$");
-    private static final Pattern OPEN = Pattern.compile("^(?:por favor )?(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|muestrame|entra a|entra en)(?: (?:la|el|los|las))?(?: (?:app|aplicacion))?(?: de)? (.+)$");
+    private static final String NAV_VERBS = "llevame|lleva me|ve|vamos|ir|navega|navegar|guiame|como llego|quiero ir|dirigeme|"
+        + "pon la ruta|ponme la ruta|traza la ruta|ruta|busca|buscame|donde queda|encuentra";
+    private static final Pattern NAV = Pattern.compile("^(?:por favor |jarvis )?(?:" + NAV_VERBS + ")(?: (?:a|al|hacia|hasta|para|en))?(?: la| el)? (.+)$");
+    private static final Pattern LOC = Pattern.compile("^(?:(?:por favor|jarvis) )?(?:(?:pon|ponme|coloca|marca|ve|vamos)(?: en| a)? )?(?:(?:la|el|mi) )?(?:ubicacion|direccion|destino|gps)(?: (?:de|a|en|hacia))?(?: (?:la|el))? (.+)$");
+    private static final Pattern OPEN = Pattern.compile("^(?:por favor |jarvis )?(?:abre|abrir|abreme|inicia|iniciar|lanza|ejecuta|muestrame|entra a|entra en)(?: (?:la|el|los|las))?(?: (?:app|aplicacion))?(?: de)? (.+)$");
     private static final Pattern NUM = Pattern.compile("(\\d{1,3})");
 
-    /** Hace la orden; devuelve lo que se hizo o null si no se entendió. */
+    /** Hace la orden; devuelve lo que respondió Jarvis o null si no se entendió. */
     static String run(Main a, String text) {
         String t = norm(text);
-        if (t.length() == 0) return null;
+        if (t.startsWith("jarvis ")) t = t.substring(7);
+        if (t.startsWith("hola jarvis")) t = t.substring(11).trim();
+        if (t.length() == 0) return reply(a, "Dime, " + Jarvis.name(a) + ".", false);
+        String n = Jarvis.name(a);
         AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+
+        // charla corta
+        if (t.matches("^(gracias|muchas gracias|gracias jarvis)$")) return reply(a, "Para servirte, " + n + ".", true);
+        if (t.matches("^(nada|olvidalo|cancela|cancelar|no|adios|chao|cierra|cerrar|salir)$")) return reply(a, "Entendido.", true);
+        if (t.matches("^(como estas|que tal|todo bien)$")) return reply(a, "Todos los sistemas en orden, " + n + ". ¿A dónde vamos?", false);
 
         // volumen
         if (t.contains("volumen") || t.startsWith("silencio") || t.equals("silencia") || t.contains("quita el sonido")) {
+            if (t.contains("extra")) return eqOpen(a);
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC), cur = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-            int n = number(t);
+            int num = number(t);
             int lv;
             if (t.contains("silencio") || t.contains("silencia") || t.contains("quita el sonido")) lv = 0;
             else if (t.contains("maximo") || t.contains("full")) lv = max;
             else if (t.contains("minimo")) lv = 1;
             else if (t.contains("mitad")) lv = max / 2;
-            else if (n >= 0) lv = levelFor(n, max);
+            else if (num >= 0) lv = levelFor(num, max);
             else if (t.contains("sube") || t.contains("subir") || t.contains("aumenta") || t.contains("mas")) lv = cur + Math.max(1, max / 10);
             else if (t.contains("baja") || t.contains("bajar") || t.contains("disminuye") || t.contains("menos")) lv = cur - Math.max(1, max / 10);
             else return null;
             lv = Math.max(0, Math.min(max, lv));
             am.setStreamVolume(AudioManager.STREAM_MUSIC, lv, AudioManager.FLAG_SHOW_UI);
-            close();
-            return lv == 0 ? "Silencio" : "Volumen en " + shown(lv, max);
+            return reply(a, lv == 0 ? "Silencio." : "Volumen en " + shown(lv, max) + ".", true);
         }
 
         // música
-        if (t.matches("^(pausa|pausar|pon pausa|ponle pausa|para la musica|deten la musica|detener la musica|stop|alto)$")) return key(am, KeyEvent.KEYCODE_MEDIA_PAUSE, "Pausa");
-        if (t.matches("^(reproduce|reproducir|play|dale play|continua|sigue|pon la musica|pon musica|reanuda|reanudar)$")) return key(am, KeyEvent.KEYCODE_MEDIA_PLAY, "Reproduciendo");
-        if (t.matches("^(siguiente|la siguiente|siguiente cancion|proxima|proxima cancion|cambia la cancion|cambia de cancion|otra cancion|adelanta)$")) return key(am, KeyEvent.KEYCODE_MEDIA_NEXT, "Siguiente canción");
-        if (t.matches("^(anterior|la anterior|cancion anterior|regresa|atras|la de antes)$")) return key(am, KeyEvent.KEYCODE_MEDIA_PREVIOUS, "Canción anterior");
+        if (t.matches("^(pausa|pausar|pon pausa|ponle pausa|para la musica|deten la musica|detener la musica|stop|alto|pausa la musica)$")) return key(a, am, KeyEvent.KEYCODE_MEDIA_PAUSE, "Pausa.");
+        if (t.matches("^(reproduce|reproducir|play|dale play|continua|sigue|pon la musica|pon musica|reanuda|reanudar|quita la pausa)$")) return key(a, am, KeyEvent.KEYCODE_MEDIA_PLAY, "Reproduciendo.");
+        if (t.matches("^(siguiente|la siguiente|siguiente cancion|proxima|proxima cancion|cambia la cancion|cambia de cancion|otra cancion|adelanta|pasa la cancion)$")) return key(a, am, KeyEvent.KEYCODE_MEDIA_NEXT, "Siguiente canción.");
+        if (t.matches("^(anterior|la anterior|cancion anterior|regresa|atras|la de antes|regresa la cancion)$")) return key(a, am, KeyEvent.KEYCODE_MEDIA_PREVIOUS, "Canción anterior.");
+
+        // ecualizador
+        Matcher em = Pattern.compile("^(?:pon |ponme |activa )?(?:el )?(?:modo|estilo|ecualizador|ecualizacion|sonido)(?: en| de| para)? (reggaeton|regueton|reguetón|trap|pop|bachata|normal|voz clara|voz|plano)$").matcher(t);
+        if (em.matches()) {
+            String st = em.group(1).replace("regueton", "reggaeton").replace("plano", "normal");
+            String set = AudioFx.setStyle(a, st);
+            return set != null ? reply(a, "Sonido en modo " + set + ".", true) : null;
+        }
+        if (t.matches("^(abre |abrir |muestrame )?(el )?(ecualizador|sonido|ajustes de sonido)$")) return eqOpen(a);
+        if (t.matches(".*\\b(sube|subele|mas|aumenta)( el| los)? (bajo|bajos|graves)\\b.*")) return reply(a, "Bajo en " + signed(AudioFx.nudge(a, AudioFx.P_BASS, 1)) + ".", true);
+        if (t.matches(".*\\b(baja|bajale|menos|quita|disminuye)( el| los)? (bajo|bajos|graves)\\b.*")) return reply(a, "Bajo en " + signed(AudioFx.nudge(a, AudioFx.P_BASS, -1)) + ".", true);
+        if (t.matches(".*\\b(sube|subele|mas|aumenta)( la)? (voz|voces)\\b.*")) return reply(a, "Voz en " + signed(AudioFx.nudge(a, AudioFx.P_VOICE, 1)) + ".", true);
+        if (t.matches(".*\\b(baja|bajale|menos|disminuye)( la)? (voz|voces)\\b.*")) return reply(a, "Voz en " + signed(AudioFx.nudge(a, AudioFx.P_VOICE, -1)) + ".", true);
+        if (t.matches(".*\\b(sube|mas|aumenta)( los)? (instrumentos|agudos|brillo)\\b.*")) return reply(a, "Instrumentos en " + signed(AudioFx.nudge(a, AudioFx.P_TREBLE, 1)) + ".", true);
+        if (t.matches(".*\\b(baja|menos|disminuye)( los)? (instrumentos|agudos|brillo)\\b.*")) return reply(a, "Instrumentos en " + signed(AudioFx.nudge(a, AudioFx.P_TREBLE, -1)) + ".", true);
+
+        // datos del viaje
+        if (t.matches(".*\\b(que hora es|la hora|dime la hora)\\b.*")) {
+            Calendar c = Calendar.getInstance();
+            int h = c.get(Calendar.HOUR), m = c.get(Calendar.MINUTE);
+            if (h == 0) h = 12;
+            return reply(a, "Son las " + h + (m > 0 ? " y " + m : "") + (c.get(Calendar.AM_PM) == Calendar.AM ? " de la mañana." : c.get(Calendar.HOUR_OF_DAY) < 19 ? " de la tarde." : " de la noche."), false);
+        }
+        if (t.matches(".*\\b(velocidad|que tan rapido|a cuanto voy)\\b.*")) {
+            float v = a.maozSpeedKmh();
+            return reply(a, Float.isNaN(v) ? "Todavía no tengo señal de GPS." : v < 2 ? "Estamos detenidos." : "Vamos a " + Math.round(v) + " kilómetros por hora.", false);
+        }
+        if (t.matches(".*\\b(recorrido|kilometros|cuanto he manejado|cuanto llevo)\\b.*")) {
+            float km = Maoz.tripKm(a);
+            return reply(a, "Hoy llevas " + String.format(Locale.US, km < 10 ? "%.1f" : "%.0f", km).replace('.', ',') + " kilómetros.", false);
+        }
 
         // tema
-        if (t.contains("tema claro") || t.contains("modo claro") || t.contains("modo dia")) { a.maozTheme(true); close(); return "Tema claro"; }
-        if (t.contains("tema oscuro") || t.contains("modo oscuro") || t.contains("modo noche")) { a.maozTheme(false); close(); return "Tema oscuro"; }
+        if (t.contains("tema claro") || t.contains("modo claro") || t.contains("modo dia")) { a.maozTheme(true); return reply(a, "Tema claro.", true); }
+        if (t.contains("tema oscuro") || t.contains("modo oscuro") || t.contains("modo noche")) { a.maozTheme(false); return reply(a, "Tema oscuro.", true); }
 
-        // navegación
+        // ubicaciones
+        if (t.matches(".*\\b(recibir|recibe|abre|enviar|mandar|me enviaron|me mandaron)( la)? ubicacion\\b.*") || t.contains("ubicacion de whatsapp")) {
+            Jarvis.close();
+            PhoneDrop.open(a);
+            return "Recibir ubicación";
+        }
         if (t.matches("^(cancela|cancelar|termina|terminar|deten|detener|quita|para|finaliza)( la)? (ruta|navegacion|guia)$")) {
-            a.maozStopNav(); close(); return "Ruta cancelada";
+            a.maozStopNav();
+            return reply(a, "Ruta cancelada.", true);
         }
         String cat = category(t);
         if (cat != null && (t.contains("cerca") || t.contains("mas cercan") || t.split(" ").length <= 2 || NAV.matcher(t).matches())) {
             return navigate(a, null, cat);
         }
-        if (t.startsWith("llama") || t.startsWith("marca a") || t.startsWith("marcale")) {
-            return "Para llamar, usa Siri desde CarPlay.";
-        }
-        Matcher m = NAV.matcher(t);
+        if (t.startsWith("llama") || t.startsWith("marca a") || t.startsWith("marcale")) return reply(a, "Para llamar, usa Siri en tu iPhone.", false);
+        Matcher m = LOC.matcher(t);
+        if (!m.matches()) m = NAV.matcher(t);
         if (m.matches()) {
             String dest = m.group(1).trim();
-            if (dest.matches("^(la |mi )?casa$")) { a.maozFn("nav_home"); close(); return "Llevándote a casa"; }
-            if (dest.matches("^(el |mi )?trabajo$|^la oficina$")) { a.maozFn("nav_work"); close(); return "Llevándote al trabajo"; }
-            return navigate(a, dest, null);
+            if (dest.matches("^(la |mi )?casa$")) { a.maozFn("nav_home"); return reply(a, "Te llevo a casa, " + n + ".", true); }
+            if (dest.matches("^(el |mi )?trabajo$|^la oficina$")) { a.maozFn("nav_work"); return reply(a, "Te llevo al trabajo.", true); }
+            return navigate(a, original(text, dest), null);
         }
 
         // abrir
@@ -236,28 +141,57 @@ final class VoiceCommands {
         String what = m.matches() ? m.group(1).trim() : (t.split(" ").length <= 2 ? t : null);
         if (what != null) {
             String fn = builtin(what);
-            if (fn != null) { a.maozFn(fn); close(); return "Abriendo " + pretty(fn); }
+            if ("sonido".equals(fn)) return eqOpen(a);
+            if (fn != null) { a.maozFn(fn); return reply(a, "Abriendo " + pretty(fn) + ".", true); }
             ResolveInfo r = findApp(a, what);
             if (r != null) {
                 Intent i = new Intent(Intent.ACTION_MAIN);
                 i.addCategory(Intent.CATEGORY_LAUNCHER);
                 i.setClassName(r.activityInfo.packageName, r.activityInfo.name);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                try { a.startActivity(i); } catch (Throwable e) { return "No pude abrir " + what; }
-                close();
-                return "Abriendo " + r.loadLabel(a.getPackageManager());
+                try { a.startActivity(i); } catch (Throwable e) { return reply(a, "No pude abrir " + what + ".", false); }
+                return reply(a, "Abriendo " + r.loadLabel(a.getPackageManager()) + ".", true);
             }
-            if (m.matches()) return "No encontré la app «" + what + "»";
+            if (m.matches()) return reply(a, "No encontré la app " + what + ".", false);
         }
         return null;
     }
 
-    private static String navigate(Main a, String query, String cat) {
-        setStatus("Buscando en el mapa…");
+    private static String reply(Main a, String r, boolean close) {
+        if (close) Jarvis.done(a, r);
+        else Jarvis.say(a, r);
+        return r;
+    }
+
+    private static String eqOpen(Main a) {
+        Jarvis.close();
+        AudioFx.open(a);
+        return "Ecualizador";
+    }
+
+    private static String signed(int v) { return v == 0 ? "normal" : v > 0 ? "más " + v : "menos " + (-v); }
+
+    /** El destino como se dijo (con mayúsculas y tildes), para buscarlo y para que Jarvis lo nombre bien. */
+    private static String original(String said, String normDest) {
+        String[] w = said.trim().split("\\s+");
+        int k = normDest.split(" ").length;
+        if (w.length >= k) {
+            StringBuilder b = new StringBuilder();
+            for (int i = w.length - k; i < w.length; i++) b.append(i > w.length - k ? " " : "").append(w[i]);
+            if (norm(b.toString()).equals(normDest)) return b.toString();
+        }
+        return normDest;
+    }
+
+    private static String navigate(final Main a, final String query, String cat) {
+        Jarvis.setStatus("Buscando en el mapa…");
         a.maozNavigate(query, cat, new Main.MaozDone() {
             public void on(String result) {
-                setStatus(result);
-                if (result != null && result.startsWith("Guiando")) close();
+                if (result != null && result.startsWith("Guiando a ")) {
+                    String place = result.substring(10).replaceAll("\\.$", "");
+                    int comma = place.indexOf(',');
+                    Jarvis.done(a, "Listo, " + Jarvis.name(a) + ". Te llevo a " + (comma > 0 ? place.substring(0, comma) : place) + ".");
+                } else Jarvis.say(a, result != null ? result : "No encontré ese lugar.");
             }
         });
         return "Buscando en el mapa…";
@@ -275,13 +209,14 @@ final class VoiceCommands {
         if (w.matches("^(car ?play|carplay|apple car ?play|tlink|t link)$")) return "carplay";
         if (w.matches("^(android auto)$")) return "aa";
         if (w.matches("^(camara|camara de reversa|retro|reversa)$")) return "cam";
-        if (w.matches("^(bluetooth|blutu|blutooth)$")) return "bt";
+        if (w.matches("^(bluetooth|blutu|blutooth|el bluetooth)$")) return "bt";
         if (w.matches("^(ajustes|configuracion|configuraciones)$")) return "settings";
         if (w.matches("^(archivos|mis archivos|explorador)$")) return "files";
         if (w.matches("^(navegador|internet|chrome|browser)$")) return "web";
-        if (w.matches("^(spotify|spoti|espotify)$")) return "spotify";
+        if (w.matches("^(spotify|spoti|espotify|spotify lite)$")) return "spotify";
         if (w.matches("^(apps|aplicaciones|todas las apps|menu)$")) return "apps";
         if (w.matches("^(mapa|el mapa|buscar lugar|buscador)$")) return "nav_search";
+        if (w.matches("^(ecualizador|sonido)$")) return "sonido";
         return null;
     }
 
@@ -292,12 +227,11 @@ final class VoiceCommands {
         return fn;
     }
 
-    private static String key(AudioManager am, int code, String done) {
+    private static String key(Main a, AudioManager am, int code, String done) {
         long t = SystemClock.uptimeMillis();
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0));
         am.dispatchMediaKeyEvent(new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0));
-        close();
-        return done;
+        return reply(a, done, true);
     }
 
     /**
@@ -310,7 +244,7 @@ final class VoiceCommands {
     }
 
     private static String shown(int lv, int max) {
-        return max >= 25 ? String.valueOf(lv) : Math.round(lv * 100f / max) + " %";
+        return max >= 25 ? String.valueOf(lv) : Math.round(lv * 100f / max) + " por ciento";
     }
 
     private static final String[][] WORDS = {
@@ -351,26 +285,5 @@ final class VoiceCommands {
             if (sc > bestScore) { bestScore = sc; best = r; }
         }
         return best;
-    }
-
-    private static Bitmap icon(Context c, String name) {
-        try { return android.graphics.BitmapFactory.decodeStream(c.getAssets().open("ic/" + name + ".png")); } catch (Throwable e) { return null; }
-    }
-
-    private static GradientDrawable circle(int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        d.setColor(color);
-        return d;
-    }
-
-    private abstract static class Listener implements RecognitionListener {
-        public void onReadyForSpeech(Bundle b) { }
-        public void onBeginningOfSpeech() { }
-        public void onRmsChanged(float v) { }
-        public void onBufferReceived(byte[] b) { }
-        public void onEndOfSpeech() { }
-        public void onPartialResults(Bundle b) { }
-        public void onEvent(int t, Bundle b) { }
     }
 }

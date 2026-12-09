@@ -204,6 +204,7 @@ public class Main extends Activity {
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
         Maoz.defaults(this, prefs);
+        AudioFx.apply(this);   // MAOZ: ecualizador guardado
         I18n.init(this, prefs);
         Mirage.init(this, prefs);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
@@ -512,6 +513,7 @@ public class Main extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        Jarvis.resume(this);
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -664,8 +666,8 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == VoiceCommands.REQ_MIC) {   // MAOZ: micrófono para los comandos de voz
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) VoiceCommands.open(this);
+        if (req == Jarvis.REQ_MIC) {   // MAOZ: micrófono para Jarvis
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) Jarvis.open(this, true);
             else toast("Los comandos de voz necesitan el micrófono");
             return;
         }
@@ -707,6 +709,7 @@ public class Main extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
+        Jarvis.pause(this);
         if (videoCard != null) videoCard.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
@@ -2315,6 +2318,7 @@ public class Main extends Activity {
         }
         if (oilValTv == null) return;
         if (!oilOn()) {
+            if (maozTripTick()) return;
             oilValTv.setText(I18n.t("Configurar"));
             oilValTv.setTextColor(MUTED);
             oilBarBg.setVisibility(View.INVISIBLE);
@@ -4210,7 +4214,7 @@ public class Main extends Activity {
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Navegador web", "public"}, {"files", "Archivos", "folder"},
         {"nav_home", "Ir a Casa", "location_on"}, {"nav_work", "Ir a Trabajo", "directions_car"},
         {"obd", "Vehículo (OBD-II)", "car_repair"}, {"phone", "Celular", "phone_android"},
-        {"spotify", "Spotify", "music_note"}, {"voz", "Voz", "mic"},
+        {"spotify", "Spotify", "music_note"}, {"voz", "Jarvis", "jarvis"}, {"sonido", "Sonido", "equalizer"},
         {"settings", "Ajustes", "settings"}, {"apps", "Apps", "apps"},
     };
 
@@ -4218,7 +4222,7 @@ public class Main extends Activity {
     private String dockDefault(int i) {
         if (i == dockCount - 1) return "apps";
         if (i < 6) return DOCK_DEFAULT[i];
-        String[] extra = {"settings", "music", "nav"};
+        String[] extra = {"sonido", "settings", "music", "nav"};   // MAOZ
         return extra[Math.min(extra.length - 1, i - 6)];
     }
 
@@ -9540,7 +9544,8 @@ public class Main extends Activity {
         else if ("obd".equals(id)) openVehiclePanel();
         else if ("phone".equals(id)) openPhonePanel();
         else if ("spotify".equals(id)) openSpotify();
-        else if ("voz".equals(id)) VoiceCommands.open(this);
+        else if ("voz".equals(id)) Jarvis.open(this, true);
+        else if ("sonido".equals(id)) AudioFx.open(this);
         else if ("nav_search".equals(id)) openNavSearch();
         else openDrawer();
     }
@@ -10562,6 +10567,7 @@ public class Main extends Activity {
             feedMap(l);
             sunSpot(l.getLatitude(), l.getLongitude());
             saveLoc(l);
+            if (Maoz.tripStep(Main.this, l)) maozTripTick();   // MAOZ: kilómetros de hoy, en vivo
         }
         public void onStatusChanged(String p, int st, Bundle e) { }
         public void onProviderEnabled(String p) { }
@@ -15786,6 +15792,34 @@ public class Main extends Activity {
 
     void maozToast(String m) { toast(m); }
 
+    static Bitmap maozQr(String text, int size) { return qrBitmap(text, size); }
+
+    /** Velocidad actual en km/h (escáner o GPS), NaN sin señal. */
+    float maozSpeedKmh() { return lastOk && lastFix != 0 ? lastKmh : Float.NaN; }
+
+    /** Guía directo a unas coordenadas (ubicación que llegó del celular). */
+    void maozNavigateTo(double lat, double lon, String name) {
+        Nav.Place p = new Nav.Place();
+        p.lat = lat; p.lon = lon;
+        p.name = name != null ? name : I18n.t("Ubicación compartida");
+        p.sub = String.format(java.util.Locale.US, "%.5f, %.5f", lat, lon);
+        try { startInternalNav(p); } catch (Throwable e) { toast("No pude empezar la navegación"); }
+    }
+
+    /**
+     * MAOZ: mientras no se configure el cambio de aceite, el recuadro de al lado del velocímetro muestra los
+     * kilómetros recorridos hoy, actualizados con cada lectura del GPS. Devuelve true si lo mostró.
+     */
+    boolean maozTripTick() {
+        if (oilValTv == null || oilOn() || nearestMaint() >= 0) return false;
+        if (oilLblTv != null) { oilLblTv.setText("Hoy"); if (oilIc != null) oilIc.setImageBitmap(asset("ic/directions_car.png")); }
+        float km = Maoz.tripKm(this);
+        oilValTv.setText(String.format(java.util.Locale.US, km < 100 ? "%.1f km" : "%.0f km", km).replace('.', ','));
+        oilValTv.setTextColor(TEXT);
+        if (oilBarBg != null) oilBarBg.setVisibility(View.INVISIBLE);
+        return true;
+    }
+
     void maozStopNav() { try { stopInternalNav(); } catch (Throwable ignored) { } }
 
     void maozTheme(boolean light) {
@@ -15794,11 +15828,18 @@ public class Main extends Activity {
     }
 
     /** Busca un lugar (o lo más cercano de una categoría) y empieza la navegación en el mapa de MAOZ. */
-    void maozNavigate(final String query, final String category, final MaozDone done) {
-        double lat = prefs.getFloat("last_lat", -2.17f), lon = prefs.getFloat("last_lon", -79.92f);
+    void maozNavigate(String q0, final String category, final MaozDone done) {
+        final String query = q0 == null ? null : maozAlias(q0);
+        final double lat = prefs.getFloat("last_lat", -2.17f), lon = prefs.getFloat("last_lon", -79.92f);
         Nav.SearchCb cb = new Nav.SearchCb() {
             public void onResult(final List<Nav.Place> places, final String err) {
                 h.post(new Runnable() { public void run() {
+                    // «Urbanización La Joya», «Cdla. Kennedy»…: sin la palabra genérica se encuentra en el mapa
+                    String shorter = query == null ? null : maozStripGeneric(query);
+                    if ((places == null || places.isEmpty()) && shorter != null && !shorter.equalsIgnoreCase(query)) {
+                        maozNavigate(shorter, null, done);
+                        return;
+                    }
                     if (places == null || places.isEmpty()) {
                         done.on(err != null ? "No encontré el lugar: " + err : "No encontré ese lugar.");
                         return;
@@ -15813,6 +15854,20 @@ public class Main extends Activity {
             if (LiveMapView.fileMap == null) { done.on("El mapa sin conexión todavía no está listo."); return; }
             Nav.searchCategory(category, lat, lon, false, cb);
         } else Nav.search(this, query, lat, lon, false, cb);
+    }
+
+    /** Nombres como se dicen → como están en el mapa. */
+    static String maozAlias(String q) {
+        String n = VoiceCommands.norm(q);
+        if (n.equals("puerto viejo") || n.equals("portoviejo")) return "Portoviejo";
+        if (n.equals("el mall del sol") || n.equals("mall del sol")) return "Mall del Sol";
+        if (n.equals("san marino") || n.equals("el san marino")) return "San Marino";
+        return q;
+    }
+
+    static String maozStripGeneric(String q) {
+        String r = q.replaceFirst("(?iu)^\\s*(la |el )?(urbanizaci[oó]n|urb\\.?|ciudadela|cdla\\.?|conjunto( residencial)?|barrio|centro comercial|c\\.?c\\.?|lotizaci[oó]n|cooperativa|coop\\.?)\\s+", "").trim();
+        return r.length() >= 3 ? r : q;
     }
 
     /** MAOZ: Spotify (o Spotify Lite); si no está instalado, su ficha en la tienda. */

@@ -1,4 +1,4 @@
-# MAOZ 2.1: launcher para Chevrolet Sail 1.4
+# MAOZ 3.0: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -18,35 +18,48 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   descárgalo una vez desde Ajustes → Mapa.
 - En el centro, el mapa siempre activo con los botones **Android Auto** y **CarPlay** (abren T-Link 5; mantén presionado para elegir otra app).
   La navegación integrada guía sin cerrar el mapa y la música sigue sonando.
-- Tarjeta del carro: foto de tu Sail con sombra debajo y el nombre **"Chevrolet Sail 1.4"**, sin año. Velocímetro en km/h, sin clima ni temperatura.
-- Barra inferior: **Bluetooth, Cámara, Navegador, Archivos, Spotify, Voz, Ajustes y Apps** (sin Radio).
+- Tarjeta del carro: foto de tu Sail con sombra debajo y el nombre **"Chevrolet Sail 1.4"**, sin año. Velocímetro en km/h y, al lado, los **kilómetros de hoy** que se actualizan con el GPS. Sin clima ni temperatura.
+- Barra inferior: **Bluetooth, Cámara, Navegador, Archivos, Spotify, Jarvis, Sonido, Ajustes y Apps** (sin Radio).
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
 
-## Comandos de voz (sin IA, sin cuentas, sin pagar nada)
-Toca **Voz** en la barra inferior y di una orden. MAOZ compara lo que dijiste con una lista fija de órdenes,
-así que no usa inteligencia artificial ni pide iniciar sesión. Solo escucha cuando tocas el botón: nada queda corriendo de fondo.
+## Jarvis (asistente de voz sin IA, sin cuentas y sin pagos)
+Toca **Jarvis** en la barra o di **«Hola Jarvis»**. Responde «Hola Mao, ¿en qué te puedo ayudar?» con la voz del sistema (grave).
 
-- **Apps:** «abre Spotify», «abre CarPlay», «abre la cámara», «abre Bluetooth», «abre Waze» (o cualquier app instalada, por su nombre).
-- **Ir a un lugar:** «llévame a Manta», «ve a Avenida Quito», «llévame a casa», «gasolinera más cercana», «farmacia cercana»,
-  «parqueadero», «cancela la ruta». Busca primero en el mapa incluido, sin datos.
-- **Volumen:** «volumen a 20», «sube el volumen a 40», «baja el volumen», «volumen al máximo», «silencio».
-  Si la barra de volumen de tu pantalla va de 0 a 30 o 40, el número que dices es el mismo de la barra.
-- **Música:** «pausa», «reproduce», «siguiente», «anterior».
-- **Tema:** «tema claro», «tema oscuro».
-- **Llamadas:** se dejan a Siri desde CarPlay.
+- **Lugares:** «llévame al Mall del Sol», «pon la ubicación Urbanización La Joya», «llévame a casa», «gasolinera más cercana»,
+  «farmacia cercana», «cancela la ruta». Busca en el mapa incluido, sin datos.
+- **Volumen:** «volumen a 20», «sube el volumen a 40», «baja el volumen», «silencio».
+- **Música:** «pausa», «reproduce», «siguiente», «anterior», «abre Spotify».
+- **Sonido:** «modo reggaetón / trap / pop / bachata», «sube el bajo», «más voz», «abre el ecualizador».
+- **Viaje:** «¿a qué velocidad voy?», «¿cuánto he recorrido hoy?», «¿qué hora es?».
+- **Apps y tema:** «abre la cámara», «abre Waze», «tema claro», «tema oscuro». **Llamadas:** con Siri.
 
-El reconocimiento de voz lo hace el servicio de Google de la pantalla. MAOZ le pide trabajar sin conexión. Si el español
-no está descargado, usa un poquito de datos por cada orden. Para que no use nada: Ajustes de Android → Idioma y entrada →
-Voz de Google → **Reconocimiento de voz sin conexión** → descarga **Español**.
+**«Hola Jarvis»:** en Jarvis → Ajustes → «Enseñarle mi voz», di la frase 3 veces con la música apagada. Desde ahí, la escucha
+funciona en la pantalla, sin internet. Solo escucha mientras MAOZ está a la vista y suelta el micrófono al abrir otra app o en llamadas.
+Si se activa solo, baja la sensibilidad; si no te escucha, súbela.
+
+Para entender la orden que dices después de «Hola Jarvis» se usa el reconocimiento de voz de Google de la pantalla. Para que no use datos:
+Ajustes de Android → Idioma y entrada → Voz de Google → **Reconocimiento sin conexión** → descarga **Español**.
+
+## Sonido (ecualizador)
+Toca **Sonido**: estilos listos (**Normal, Reggaetón, Trap, Pop, Bachata, Voz clara**) y tres perillas fáciles: **Bajo**, **Voz** e
+**Instrumentos**. **Volumen extra** sube el máximo, y **Proteger parlantes** (encendido) quita el retumbe muy grave que hace vibrar las puertas.
+Si con el Bluetooth no cambia nada, la pantalla manda ese audio por fuera de Android; en ese caso usa el ecualizador de fábrica del carro.
+
+## Ubicaciones de WhatsApp
+1. Conecta la pantalla al punto de acceso del iPhone y toca **Jarvis → Recibir ubicación**: aparece un código y una dirección (ej. `172.20.10.2:8765`).
+2. Ábrela en Safari (consejo: Compartir → «Agregar a inicio» para tenerla a un toque).
+3. En WhatsApp toca la ubicación → ábrela en Google Maps o Apple Maps → Compartir → Copiar.
+4. En la página de MAOZ, mantén presionado el cuadro → Pegar → **Llevarme**. La pantalla empieza a guiarte.
+Sirve con enlaces de Google Maps, Apple Maps, Waze, coordenadas o una dirección escrita.
 
 ## Instalar
 1. En el navegador de la pantalla del carro escribe: **`is.gd/maozapk`**
    (enlace largo: `https://raw.githubusercontent.com/vaniteraec/vanitera/claude/beautiful-franklin-vdsba4/maoz/MAOZ.apk`)
 2. Acepta la descarga e instala encima de la versión anterior (si pide permiso para "orígenes desconocidos", actívalo para el navegador).
 3. Presiona **Inicio** y elige **MAOZ → Siempre**.
-4. Acepta los permisos de **ubicación** (mapa y velocímetro), **almacenamiento** (mapa) y **micrófono** (comandos de voz).
+4. Acepta los permisos de **ubicación** (mapa y velocímetro), **almacenamiento** (mapa) y **micrófono** (Jarvis).
 5. Para ver la canción: Ajustes → Música → activa **Acceso a notificaciones** para MAOZ.
 6. Foto del carro: la foto que viene tiene la placa difuminada (el repositorio es público). Para usar tu foto original,
    toca la foto del carro y elige la tuya; se queda solo en la pantalla.
