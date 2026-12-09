@@ -1,4 +1,4 @@
-# TW Core 2.0: launcher ligero para pantallas Android 8.1 de carro
+# MAOZ 2.2: launcher ligero para pantallas Android 8.1 de carro
 
 Launcher (pantalla de inicio) minimalista estilo terminal/Arch para estéreos chinos con
 **Android 8.1 y 4 núcleos** (plataforma TS7). Pesa **~55 KB**, sin animaciones, sin servicios
@@ -16,7 +16,7 @@ en segundo plano, sin publicidad. Trae **ecualizador integrado**.
    Si pide permitir **orígenes desconocidos**, actívalo y vuelve a abrirlo.
 4. Toca **Instalar** y luego **Abrir**.
 5. Presiona el botón físico/táctil de **Inicio (la casita)**. Android pregunta qué launcher usar:
-   elige **TW Core** y toca **Siempre**.
+   elige **MAOZ** y toca **Siempre**.
 
 > **Actualizar de una versión anterior:** solo repite los pasos 1–4. Se instala encima y
 > conserva tus accesos configurados.
@@ -68,7 +68,7 @@ baja resolución/FPS en T-Link, y toca **[liberar RAM]** antes de abrirlo.
 
 ## Volver a tu launcher original
 Mantén presionado el reloj → **Elegir launcher predeterminado** → elige el original.
-O en Ajustes → Aplicaciones → TW Core → **Borrar predeterminados**. (También puedes desinstalarlo).
+O en Ajustes → Aplicaciones → MAOZ → **Borrar predeterminados**. (También puedes desinstalarlo).
 
 ## Compilar
 `./build.sh` (requiere `aapt dalvik-exchange apksigner zipalign android-sdk-platform-23` de Ubuntu).

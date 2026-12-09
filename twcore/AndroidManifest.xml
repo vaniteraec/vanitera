@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
-        android:label="TW Core"
+        android:label="MAOZ"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/TW"
         android:allowBackup="false"

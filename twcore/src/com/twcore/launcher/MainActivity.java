@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
     static final String[] STORE = {"com.waze", "com.spotify.music", null, null, null, null, null, null, null};
 
     static final int EQ = 6, VEHICLE = 7, APPS = 8;
-    static final String PS1 = "twcore@car:~$ ";
+    static final String PS1 = "maoz@car:~$ ";
 
     private static boolean sAutoLaunched = false; // una vez por arranque del launcher
 
@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
         SpannableStringBuilder sb = new SpannableStringBuilder();
         String model = Build.MODEL == null ? "android" : Build.MODEL.toLowerCase(Locale.ROOT).replaceAll("\\s+", "");
         if (model.length() > 16) model = model.substring(0, 16);
-        line(sb, null, "twcore@" + model);
+        line(sb, null, "maoz@" + model);
         line(sb, null, "────────────────────");
         line(sb, "os   ", "Android " + realVersion());
         line(sb, "cpu  ", chip + " · " + Runtime.getRuntime().availableProcessors() + " núcleos");
@@ -745,10 +745,10 @@ public class MainActivity extends Activity {
                 "Comando de voz",
                 "Recargar lista de apps",
                 "Restablecer todos los accesos",
-                "Acerca de TW Core",
+                "Acerca de MAOZ",
         };
         new AlertDialog.Builder(this, R.style.TWDialog)
-                .setTitle("TW Core")
+                .setTitle("MAOZ")
                 .setItems(items, new DialogInterface.OnClickListener() {
                     @Override public void onClick(DialogInterface d, int w) {
                         switch (w) {
@@ -768,7 +768,7 @@ public class MainActivity extends Activity {
                                 say("accesos restablecidos");
                                 break;
                             default:
-                                say("TW Core 2.1 · launcher ligero · ecualizador integrado");
+                                say("MAOZ 2.2 · launcher ligero · ecualizador integrado");
                         }
                     }
                 })
