@@ -136,6 +136,23 @@ final class VoiceCommands {
             return navigate(a, original(text, dest), null);
         }
 
+        if (t.matches("^(abre |abrir |muestra |empieza |inicia )?(la )?(guia|configuracion inicial|ayuda para configurar)( paso a paso)?$") || t.matches("^(ayudame a )?configurar( todo)?$")) {
+            Jarvis.close();
+            Guia.open(a, -1);
+            return "Abriendo la guía.";
+        }
+        if (t.matches("^(pon|muestra|muestrame|ver|abre) (mis |las |nuestras )?fotos$")) {
+            if (Fotos.count(a) == 0) { PhoneDrop.openFotos(a); return reply(a, "Todavía no tienes fotos. Pásalas desde tu iPhone con el código.", false); }
+            a.getSharedPreferences("launcher", 0).edit().putString(Fotos.P_MODE, "fotos").apply();
+            a.maozRebuild();
+            return reply(a, "Listo, ahí están tus fotos.", true);
+        }
+        if (t.matches("^(pon|muestra|muestrame|ver) (el |mi )?(carro|auto|vehiculo)$")) {
+            a.getSharedPreferences("launcher", 0).edit().putString(Fotos.P_MODE, "carro").apply();
+            a.maozRebuild();
+            return reply(a, "Listo, volvió el carro.", true);
+        }
+
         // abrir
         m = OPEN.matcher(t);
         String what = m.matches() ? m.group(1).trim() : (t.split(" ").length <= 2 ? t : null);

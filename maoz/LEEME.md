@@ -1,4 +1,4 @@
-# MAOZ 3.0: launcher para Chevrolet Sail 1.4
+# MAOZ 3.1: launcher para Chevrolet Sail 1.4
 
 MAOZ es una **versión modificada de [StradaOS](https://github.com/lordnordic-debug/StradaOS)** (de lordnordic-debug),
 basada en la versión 2.47.1, bajo la licencia **GNU GPL v3.0** (ver `LICENSE`). El código fuente completo está en esta carpeta.
@@ -23,6 +23,31 @@ Mapa sin conexión (Guayaquil centro): ![Mapa](capturas/mapa_guayaquil.png)
   La cámara de reversa del sistema no se toca: sigue saliendo sola al poner reversa.
 - **Carátulas de Spotify** por Bluetooth (cada carátula se baja una sola vez) y audio Bluetooth como parlante.
 - **No se actualiza solo** y no busca actualizaciones: las versiones nuevas te las paso yo.
+
+## Novedades 3.1
+### Guía paso a paso
+La primera vez que abres la 3.1 aparece **«¡Hola, Mao! Bienvenido a MAOZ»** y Jarvis te saluda. En cada paso tocas el botón morado:
+te lleva justo al lugar (ajustes, permisos, Bluetooth, WiFi…), haces lo que pide y vuelves con la flecha de atrás. La tarjeta te espera
+y pone un **visto verde** cuando el paso quedó. Pasos: tu nombre, MAOZ como inicio, permisos, canción que suena, iPhone por Bluetooth,
+punto de acceso del iPhone, CarPlay con T-Link, mapa sin internet, kilometraje del tablero, voz sin internet, «Hola Jarvis», tu sonido
+y tus fotos. Puedes tocar **Salir** cuando quieras: recuerda el paso. Para volver: **Jarvis → Guía** o di **«abre la guía»**.
+
+| Guía | Un paso |
+|---|---|
+| ![Guía](capturas/guia.png) | ![Paso](capturas/guia_paso.png) |
+
+### Tus fotos en lugar del carro
+La tarjeta de la izquierda puede mostrar **tus fotos** (con tu esposa, la familia…) que van pasando solas con un fundido suave.
+- **Desde el iPhone (recomendado):** mantén presionada la tarjeta → «Agregar fotos desde el iPhone». Con la pantalla en el punto de acceso
+  del iPhone, escanea el código con la cámara, toca **Elegir fotos**, marca las que quieras y **Enviar a MAOZ**. Se achican en el iPhone
+  antes de enviarse (rápido, sin internet, ocupan poco). Hasta 200 fotos.
+- **Desde una memoria USB:** mantén presionada la tarjeta → «Agregar fotos desde memoria o USB».
+- Mantén presionada la tarjeta para **cambiar entre fotos y carro**, elegir cada cuánto cambian (5, 8, 15 o 30 s) o borrarlas.
+  Toca la foto para pasar a la siguiente. También por voz: **«pon mis fotos»** / **«muestra el carro»**.
+
+| En la pantalla | En el iPhone |
+|---|---|
+| ![Fotos](capturas/inicio_fotos.png) | ![iPhone](capturas/iphone_fotos.png) |
 
 ## Jarvis (asistente de voz sin IA, sin cuentas y sin pagos)
 Toca **Jarvis** en la barra o di **«Hola Jarvis»**. Responde «Hola Mao, ¿en qué te puedo ayudar?» con la voz del sistema (grave).

@@ -151,6 +151,7 @@ final class Jarvis {
         row.addView(pill(a, s, "Qué puedo decir", false, new Runnable() { public void run() {
             help.setVisibility(help.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         } }));
+        row.addView(pill(a, s, "Guía", false, new Runnable() { public void run() { close(); Guia.open(a, -1); } }));
         row.addView(pill(a, s, "Ajustes", false, new Runnable() { public void run() { close(); settings(a); } }));
         row.addView(pill(a, s, "Cerrar", false, new Runnable() { public void run() { close(); } }));
         col.addView(row);
@@ -566,7 +567,7 @@ final class Jarvis {
 
     // ───────────────────────── piezas de la interfaz ─────────────────────────
 
-    private static TextView text(Context a, String t, int sp, int color, boolean bold) {
+    static TextView text(Context a, String t, int sp, int color, boolean bold) {
         TextView v = new TextView(a);
         v.setText(t);
         v.setTextSize(sp);
@@ -575,7 +576,7 @@ final class Jarvis {
         return v;
     }
 
-    private static TextView pill(Context a, float s, String label, boolean primary, final Runnable r) {
+    static TextView pill(Context a, float s, String label, boolean primary, final Runnable r) {
         TextView v = text(a, label, 16, primary ? Color.WHITE : Main.TEXT, true);
         v.setPadding((int) (20 * s), (int) (12 * s), (int) (20 * s), (int) (12 * s));
         GradientDrawable g = new GradientDrawable();

@@ -11,8 +11,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
@@ -116,28 +114,41 @@ final class PhoneDrop {
 
     private static void handle(Socket so) throws Exception {
         try {
-            BufferedReader in = new BufferedReader(new InputStreamReader(so.getInputStream(), "UTF-8"));
-            String first = in.readLine();
+            java.io.InputStream in = new java.io.BufferedInputStream(so.getInputStream(), 16384);
+            String first = line(in);
             if (first == null) return;
             String[] parts = first.split(" ");
             String path = parts.length > 1 ? parts[1] : "/";
             int len = 0;
-            String line;
-            while ((line = in.readLine()) != null && line.length() > 0) {
-                if (line.toLowerCase(Locale.ROOT).startsWith("content-length:")) len = Integer.parseInt(line.substring(15).trim());
+            String l;
+            while ((l = line(in)) != null && l.length() > 0) {
+                if (l.toLowerCase(Locale.ROOT).startsWith("content-length:")) len = Integer.parseInt(l.substring(15).trim());
             }
+            if (path.startsWith("/favicon")) { reply(so, 404, "text/plain", ""); return; }
+            if ("POST".equals(parts[0]) && path.startsWith("/foto")) {
+                if (len <= 0 || len > 6 * 1024 * 1024) { reply(so, 200, "text/plain; charset=utf-8", "La foto es muy grande."); return; }
+                byte[] b = new byte[len];
+                int got = 0;
+                while (got < len) { int n = in.read(b, got, len - got); if (n < 0) break; got += n; }
+                boolean ok = false;
+                Main h = host;
+                if (got == len && h != null) { try { Fotos.saveJpeg(h, b); ok = true; } catch (Throwable e) { android.util.Log.w("MAOZ", "foto", e); } }
+                if (ok) fotoLlego();
+                reply(so, 200, "text/plain; charset=utf-8", ok ? "ok" : "error");
+                return;
+            }
+            if (path.startsWith("/fotos")) { reply(so, 200, "text/html; charset=utf-8", fotosPage()); return; }
             String sent = null;
             if ("POST".equals(parts[0])) {
-                char[] buf = new char[Math.min(len, 8192)];
+                byte[] buf = new byte[Math.min(Math.max(len, 0), 8192)];
                 int got = 0;
                 while (got < buf.length) { int n = in.read(buf, got, buf.length - got); if (n < 0) break; got += n; }
-                for (String kv : new String(buf, 0, got).split("&")) if (kv.startsWith("u=")) sent = URLDecoder.decode(kv.substring(2), "UTF-8");
+                for (String kv : new String(buf, 0, got, "UTF-8").split("&")) if (kv.startsWith("u=")) sent = URLDecoder.decode(kv.substring(2), "UTF-8");
             } else if (path.startsWith("/ir?")) {
                 for (String kv : path.substring(4).split("&")) if (kv.startsWith("u=")) sent = URLDecoder.decode(kv.substring(2), "UTF-8");
             }
             String html;
             boolean plain = path.startsWith("/ir?");
-            if (path.startsWith("/favicon")) { reply(so, 404, "text/plain", ""); return; }
             if (sent != null && sent.trim().length() > 0) {
                 String r = receive(sent.trim());
                 html = plain ? r : page(r, false);
@@ -146,6 +157,97 @@ final class PhoneDrop {
         } finally {
             try { so.close(); } catch (Throwable ignored) { }
         }
+    }
+
+    private static String line(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream(128);
+        int c;
+        while ((c = in.read()) >= 0) {
+            if (c == '\n') break;
+            if (c != '\r') b.write(c);
+            if (b.size() > 8192) break;
+        }
+        if (c < 0 && b.size() == 0) return null;
+        return b.toString("UTF-8");
+    }
+
+    private static int nuevas;
+    private static final Runnable avisar = new Runnable() { public void run() {
+        int n = nuevas; nuevas = 0;
+        Main a = host;
+        if (a != null && n > 0) Fotos.added(a, n);
+    } };
+
+    /** Las fotos llegan una por una: se espera un momento para refrescar la tarjeta una sola vez. */
+    private static void fotoLlego() {
+        ui.post(new Runnable() { public void run() {
+            nuevas++;
+            ui.removeCallbacks(avisar);
+            ui.postDelayed(avisar, 1500);
+        } });
+    }
+
+    static void openFotos(Main a) {
+        float s = a.getResources().getDisplayMetrics().density;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        int pad = (int) (20 * s);
+        box.setPadding(pad, (int) (8 * s), pad, pad);
+        String u = url(a);
+        if (u != null) {
+            ImageView qr = new ImageView(a);
+            qr.setImageBitmap(Main.maozQr(u + "/fotos", (int) (190 * s)));
+            qr.setBackgroundColor(0xFFFFFFFF);
+            qr.setPadding((int) (8 * s), (int) (8 * s), (int) (8 * s), (int) (8 * s));
+            LinearLayout.LayoutParams ql = new LinearLayout.LayoutParams((int) (190 * s), (int) (190 * s));
+            ql.rightMargin = (int) (20 * s);
+            box.addView(qr, ql);
+        }
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView big = new TextView(a);
+        big.setTextSize(22);
+        big.setTypeface(Typeface.DEFAULT_BOLD);
+        big.setTextColor(Main.TEXT);
+        big.setText(u != null ? u.replace("http://", "") + "/fotos" : "Conecta la pantalla al punto de acceso del iPhone");
+        col.addView(big);
+        TextView t = new TextView(a);
+        t.setTextSize(15);
+        t.setTextColor(Main.SOFT);
+        t.setLineSpacing(0, 1.15f);
+        t.setPadding(0, (int) (10 * s), 0, 0);
+        t.setText("1. Con la pantalla conectada al punto de acceso del iPhone, escanea el código con la cámara (o escribe la dirección en Safari).\n"
+            + "2. Toca «Elegir fotos» y marca las fotos de tu galería que quieras ver (puedes elegir varias).\n"
+            + "3. Toca «Enviar a MAOZ». Se achican en el iPhone antes de enviarse, así viajan rápido y ocupan poco.\n\n"
+            + "Ya tienes " + Fotos.count(a) + " fotos en la pantalla. Van pasando solas en la tarjeta del carro.");
+        col.addView(t);
+        box.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        new AlertDialog.Builder(a, Main.dlg()).setTitle("Pasar fotos del iPhone").setView(box).setPositiveButton("Listo", null).show();
+    }
+
+    private static String fotosPage() {
+        return "<!DOCTYPE html><html lang=es><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+            + "<title>MAOZ · Fotos</title><style>body{font-family:-apple-system,system-ui,sans-serif;background:linear-gradient(160deg,#2a1752,#0e0a1a);"
+            + "color:#f4f1fb;margin:0;padding:26px;min-height:100vh;box-sizing:border-box}h1{font-size:26px;margin:4px 0 6px}p{color:#cfc6e6;line-height:1.45}"
+            + "label,button{display:block;text-align:center;margin-top:12px;width:100%;box-sizing:border-box;padding:16px;font-size:18px;font-weight:600;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff}"
+            + "button{background:#8e5cf7}button:disabled{opacity:.45}input{display:none}#g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}"
+            + "#g img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}.m{padding:14px 16px;border-radius:14px;background:rgba(142,92,247,.25);margin:12px 0;display:none}"
+            + "progress{width:100%;height:10px;margin-top:12px;display:none}</style></head><body>"
+            + "<h1>Fotos para MAOZ</h1><p>Elige las fotos de tu galería que quieres ver en la pantalla del carro. Se envían directo, sin internet.</p>"
+            + "<label for=i>Elegir fotos</label><input id=i type=file accept='image/*' multiple>"
+            + "<div id=g></div><button id=b disabled>Enviar a MAOZ</button><progress id=p value=0 max=1></progress><div class=m id=m></div>"
+            + "<script>var fs=[],i=document.getElementById('i'),g=document.getElementById('g'),b=document.getElementById('b'),p=document.getElementById('p'),m=document.getElementById('m');"
+            + "i.onchange=function(){fs=[].slice.call(i.files);g.innerHTML='';fs.slice(0,40).forEach(function(f){var im=new Image();im.src=URL.createObjectURL(f);g.appendChild(im)});"
+            + "b.disabled=!fs.length;b.textContent=fs.length?'Enviar '+fs.length+(fs.length>1?' fotos':' foto')+' a MAOZ':'Enviar a MAOZ';m.style.display='none'};"
+            + "function shrink(f){return new Promise(function(ok,no){var im=new Image();im.onload=function(){var k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');"
+            + "c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);c.toBlob(function(x){x?ok(x):no()},'image/jpeg',.85)};"
+            + "im.onerror=no;im.src=URL.createObjectURL(f)})}"
+            + "async function send(){b.disabled=true;p.style.display='block';p.max=fs.length;var ok=0;for(var k=0;k<fs.length;k++){b.textContent='Enviando '+(k+1)+' de '+fs.length+'…';p.value=k;"
+            + "try{var x=await shrink(fs[k]);var r=await fetch('/foto',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:x});if((await r.text())=='ok')ok++}catch(e){}}"
+            + "p.value=fs.length;m.style.display='block';m.textContent=ok==fs.length?'¡Listo! '+ok+(ok>1?' fotos llegaron':' foto llegó')+' a la pantalla. Ya van pasando.':'Llegaron '+ok+' de '+fs.length+'. Revisa que sigas conectado al punto de acceso e intenta otra vez.';"
+            + "b.textContent='Enviar a MAOZ';fs=[];i.value='';g.innerHTML=''}"
+            + "b.onclick=send;</script></body></html>";
     }
 
     private static void reply(Socket so, int code, String type, String body) throws Exception {

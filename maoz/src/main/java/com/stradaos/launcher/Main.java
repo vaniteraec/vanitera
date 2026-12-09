@@ -514,6 +514,7 @@ public class Main extends Activity {
         super.onResume();
         resumed = true;
         Jarvis.resume(this);
+        Guia.resume(this);
         if (videoCard != null) videoCard.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
@@ -671,6 +672,7 @@ public class Main extends Activity {
             else toast("Los comandos de voz necesitan el micrófono");
             return;
         }
+        if (req == Guia.REQ_PERMS) { Guia.refresh(this); return; }
         if (req == ObdDialogs.REQ_BT_SCAN) {
             obdDialogs().onPermission(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
             return;
@@ -2019,8 +2021,16 @@ public class Main extends Activity {
         chip.setVisibility(prefs.getString("car_tag", "").trim().length() == 0 ? View.GONE : View.VISIBLE);
         placeWrap(card, chip, 20, 46);
 
-        Bitmap photo = CarPhoto.load(this);
-        if (photo != null) {
+        Bitmap photo = Fotos.active(this) ? null : CarPhoto.load(this);
+        if (Fotos.active(this)) {
+            // MAOZ 3.1: las fotos de la galería van pasando en lugar del carro
+            carTv.setText("Mis fotos");
+            Fotos.Frame fr = new Fotos.Frame(this, (int) (264 * s), (int) ((160 + dy) * s), 16 * s);
+            place(card, fr, 18, 78, 264, 160 + dy);
+            fr.setOnLongClickListener(new View.OnLongClickListener() {
+                public boolean onLongClick(View v) { Fotos.menu(Main.this); return true; }
+            });
+        } else if (photo != null) {
             ImageView car = new ImageView(this);
             // 2.18: una foto con fondo (sin recortar) llena el recuadro con esquinas redondas; la recortada, como siempre
             boolean cutout = false;
@@ -2030,7 +2040,7 @@ public class Main extends Activity {
             car.setScaleType(ImageView.ScaleType.FIT_CENTER);
             place(card, car, 18, 78, 264, 160 + dy);
             car.setOnLongClickListener(new View.OnLongClickListener() {
-                public boolean onLongClick(View v) { photoMenu(); return true; }
+                public boolean onLongClick(View v) { Fotos.menu(Main.this); return true; }
             });
         } else {
             LinearLayout ph = new LinearLayout(this);
@@ -2049,7 +2059,7 @@ public class Main extends Activity {
             if (152 + dy < 110) t.setVisibility(View.GONE);   // con el velocímetro analógico el recuadro es bajo
             place(card, ph, 18, 82, 264, 152 + dy);
             ph.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { pickPhoto(); }
+                public void onClick(View v) { Fotos.menu(Main.this); }
             });
         }
 
@@ -11756,7 +11766,8 @@ public class Main extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == REQ_HOME) { homeResult(); return; }
+        if (req == REQ_HOME) { homeResult(); Guia.refresh(this); return; }
+        if (req == Fotos.REQ_PICK) { if (res == RESULT_OK && data != null) Fotos.picked(this, data); return; }
         if (Canal.PLAY && (req == REQ_MAP_DOC || req == REQ_VIDEO_TREE)) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 if (req == REQ_MAP_DOC) mapDocumentPicked(data.getData()); else videoTreePicked(data.getData());
@@ -15820,6 +15831,12 @@ public class Main extends Activity {
         return true;
     }
 
+    void maozRebuild() { rebuild(); }
+    void maozMakeHome() { makeDefaultHome(); }
+    void maozCarPhotoMenu() { photoMenu(); }
+    boolean maozIsHome() { try { return isDefaultHome(); } catch (Throwable e) { return false; } }
+    void maozAskOdo(Runnable after) { askOdo(after); }
+    void maozAskNotif() { askNotifAccess(); }
     void maozStopNav() { try { stopInternalNav(); } catch (Throwable ignored) { } }
 
     void maozTheme(boolean light) {
