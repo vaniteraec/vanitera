@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
         root.setPadding(pad, dp(28), pad, pad);
         sv.addView(root);
 
-        TextView title = text("MAOZ GPS", 30, TEXT, true);
+        TextView title = text("GPS Android", 30, TEXT, true);
         root.addView(title);
         TextView sub = text("Tu ubicación en la pantalla del carro, por Bluetooth. Sin datos ni internet.", 15, MUTED, false);
         sub.setPadding(0, dp(2), 0, dp(14));
@@ -361,7 +361,7 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Cerrar", null)
                 .setNeutralButton("Copiar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                     try {
-                        ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("MAOZ GPS", testOut.getText()));
+                        ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("GPS Android", testOut.getText()));
                         toast("Copiado");
                     } catch (Throwable ignored) { }
                 }}).show();
@@ -488,8 +488,8 @@ public class MainActivity extends Activity {
 
     /** Nombre de un servicio Bluetooth (los de MAOZ también al revés: algunos Android dan los bytes invertidos). */
     static String serviceName(UUID u) {
-        if (same(u, GpsService.UUID_GPS)) return "MAOZ GPS (seguro)";
-        if (same(u, GpsService.UUID_GPS_OPEN)) return "MAOZ GPS (abierto)";
+        if (same(u, GpsService.UUID_GPS)) return "GPS Android (seguro)";
+        if (same(u, GpsService.UUID_GPS_OPEN)) return "GPS Android (abierto)";
         String s = u.toString().toLowerCase(Locale.US);
         if (s.endsWith("-0000-1000-8000-00805f9b34fb") && s.startsWith("0000")) {
             int id = Integer.parseInt(s.substring(4, 8), 16);

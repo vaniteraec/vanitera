@@ -13,7 +13,8 @@ dalvik-exchange --dex --min-sdk-version=21 --output=$OUT/classes.dex $OUT/cls 2>
 cp $OUT/res.apk $OUT/unsigned.apk
 (cd $OUT && aapt add unsigned.apk classes.dex >/dev/null)
 zipalign -f 4 $OUT/unsigned.apk $OUT/aligned.apk
-KS=../twcore/keystore/twcore.jks
-apksigner sign --ks "$KS" --ks-pass pass:twcore123 --key-pass pass:twcore123 --ks-key-alias twcore \
+KS=${MAOZ_KS:?pon MAOZ_KS=ruta de la keystore nueva}
+PASS=$(cat ${MAOZ_KS_PASS:?pon MAOZ_KS_PASS=archivo con la clave})
+apksigner sign --ks "$KS" --ks-pass pass:"$PASS" --key-pass pass:"$PASS" --ks-key-alias maoz37 \
   --v4-signing-enabled false --out MAOZ-GPS.apk $OUT/aligned.apk
 apksigner verify MAOZ-GPS.apk && ls -lh MAOZ-GPS.apk

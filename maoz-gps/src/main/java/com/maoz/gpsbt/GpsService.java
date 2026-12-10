@@ -68,6 +68,8 @@ public class GpsService extends Service {
     private final AtomicReference<BluetoothSocket> incoming = new AtomicReference<BluetoothSocket>();
     private volatile long carGoneAt;
     private long startedAt;
+    /** 2.3: cuándo se pidió la ubicación por última vez (para volver a pedirla si no llega). */
+    private volatile long gpsTryAt;
     /** 2.2: por qué el GPS del celular no da ubicación (permiso aproximado, ubicación apagada…), null si nada. */
     static volatile String gpsProblem;
     private long notifAt;
@@ -90,15 +92,31 @@ public class GpsService extends Service {
 
     static boolean freshGps() { return ageMs(last) < 4000; }
 
+    /** 2.4: la línea de este segundo, la misma que por Bluetooth (la usa la radio por Wi-Fi). */
+    static String lineNow() {
+        Location l = last, ap = approx;
+        if (l != null && ageMs(l) < 4000) {
+            float kmh = l.hasSpeed() ? Math.max(0, l.getSpeed() * 3.6f) : -1f;
+            return String.format(Locale.US, "%.6f,%.6f,%.1f,%.1f,%.1f\n", l.getLatitude(), l.getLongitude(), kmh,
+                    l.hasBearing() ? l.getBearing() : 0f, l.hasAccuracy() ? l.getAccuracy() : 0f);
+        }
+        if (ap != null && ageMs(ap) < 30000 && (!ap.hasAccuracy() || ap.getAccuracy() <= 400)) {
+            return String.format(Locale.US, "%.6f,%.6f,-1,0,%.1f\n", ap.getLatitude(), ap.getLongitude(),
+                    ap.hasAccuracy() ? ap.getAccuracy() : 100f);
+        }
+        return "#gps\n";
+    }
+
     static int verOf(String h) {
         if (h == null || !h.startsWith(HELLO)) return 0;
         try { return Integer.parseInt(h.substring(HELLO.length()).trim()); } catch (Throwable e) { return 1; }
     }
 
     private final LocationListener listener = new LocationListener() {
-        public void onLocationChanged(Location l) { last = l; }
+        public void onLocationChanged(Location l) { last = l; gpsProblem = null; }
         public void onStatusChanged(String p, int st, Bundle e) { }
-        public void onProviderEnabled(String p) { }
+        // 2.3: si el GPS se vuelve a encender, se vuelve a pedir la ubicación
+        public void onProviderEnabled(String p) { if (LocationManager.GPS_PROVIDER.equals(p) && running) requestGps(); }
         public void onProviderDisabled(String p) { detail = "El GPS (ubicación) del celular está apagado"; }
     };
 
@@ -123,16 +141,7 @@ public class GpsService extends Service {
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         startedAt = SystemClock.elapsedRealtime();
         gpsProblem = null;
-        try {
-            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED)
-                throw new SecurityException("solo ubicación aproximada");
-            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener, Looper.getMainLooper());
-        } catch (SecurityException e) {
-            // 2.2: con «Ubicación aproximada» (Android 12+) el GPS no se puede pedir, pero la red sí: igual se manda
-            gpsProblem = "Activa «Usar ubicación precisa» para MAOZ GPS (Ajustes → Apps → MAOZ GPS → Permisos → Ubicación)";
-        } catch (Throwable e) {
-            gpsProblem = "Este celular no tiene GPS";
-        }
+        requestGps();
         // mientras el GPS fija (adentro, en el parqueadero) va la ubicación aproximada del propio celular
         for (String pv : new String[]{"fused", LocationManager.NETWORK_PROVIDER}) {
             try {
@@ -144,10 +153,33 @@ public class GpsService extends Service {
         server.start();
         worker = new Thread(new Runnable() { public void run() { loop(); } }, "MaozGpsSend");
         worker.start();
+        // 2.4: la misma línea también por Wi-Fi (punto de acceso de este celular), para la radio
+        WifiSender.start(new WifiSender.LineSource() { public String line() { return lineNow(); } });
         return START_STICKY;
     }
 
+    /**
+     * 2.3: pide la ubicación del GPS. Se llama al arrancar, cada 10 s mientras no llega ninguna, y cuando el GPS se
+     * vuelve a encender. Antes solo se pedía una vez al arrancar: si el permiso llegaba después (o Android lo negaba
+     * en ese momento), el celular quedaba para siempre en «buscando señal GPS» aunque Google Maps sí tuviera GPS.
+     */
+    private void requestGps() {
+        gpsTryAt = SystemClock.elapsedRealtime();
+        try {
+            if (lm == null) lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.ACCESS_FINE_LOCATION") != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                throw new SecurityException("solo ubicación aproximada");
+            lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener, Looper.getMainLooper());
+        } catch (SecurityException e) {
+            // 2.2: con «Ubicación aproximada» (Android 12+) el GPS no se puede pedir, pero la red sí: igual se manda
+            gpsProblem = "Activa «Usar ubicación precisa» para GPS Android (Ajustes → Apps → GPS Android → Permisos → Ubicación)";
+        } catch (Throwable e) {
+            gpsProblem = "Este celular no tiene GPS";
+        }
+    }
+
     @Override public void onDestroy() {
+        WifiSender.stop();
         running = false;
         connected = false;
         try { if (lm != null) lm.removeUpdates(listener); } catch (Throwable ignored) { }
@@ -209,6 +241,7 @@ public class GpsService extends Service {
                     carGoneAt = 0;
                     detail = oldScreen ? "La radio tiene MAOZ 3.3 o anterior: actualízala a 3.4" : "";
                 }
+                if (!freshGps() && SystemClock.elapsedRealtime() - gpsTryAt > 10000) requestGps();   // 2.3: vuelve a pedirlo
                 Location l = last, ap = approx;
                 String line;
                 if (l != null && ageMs(l) < 4000) {
@@ -394,7 +427,7 @@ public class GpsService extends Service {
     static String explain(String err, int fails) {
         String e = err == null ? "" : err.toLowerCase(Locale.US);
         if (e.contains("securityexception") || e.contains("permission"))
-            return "Falta el permiso «Dispositivos cercanos» (Bluetooth). Ábrelo en Ajustes → Apps → MAOZ GPS → Permisos.";
+            return "Falta el permiso «Dispositivos cercanos» (Bluetooth). Ábrelo en Ajustes → Apps → GPS Android → Permisos.";
         if (e.contains("discovery") || e.contains("read failed") || e.contains("ret: -1") || e.contains("refused") || e.contains("no es maoz"))
             return "La radio responde, pero MAOZ no la está escuchando por ahí. Revisa en la radio que MAOZ 3.4 esté instalado y abierto, "
                     + "y que el nombre que elegiste sea el que muestra MAOZ en Ajustes → MAOZ → GPS del celular. Toca «Probar conexión» para más detalle.";
@@ -427,7 +460,7 @@ public class GpsService extends Service {
         PendingIntent pOpen = PendingIntent.getActivity(this, 1, open, fl);
         PendingIntent pStop = PendingIntent.getService(this, 2, new Intent(this, GpsService.class).setAction(ACT_STOP), fl);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "gps") : new Notification.Builder(this);
-        b.setContentTitle("MAOZ GPS").setContentText(text).setSmallIcon(android.R.drawable.ic_menu_mylocation)
+        b.setContentTitle("GPS Android").setContentText(text).setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(pOpen)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Detener", pStop);
         return b.build();
@@ -454,7 +487,7 @@ public class GpsService extends Service {
             else startForeground(1, n);
             return true;
         } catch (Throwable e) {
-            state = "Android no dejó empezar: abre MAOZ GPS y toca Iniciar";
+            state = "Android no dejó empezar: abre GPS Android y toca Iniciar";
             return false;
         }
     }
