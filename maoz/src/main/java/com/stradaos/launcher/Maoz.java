@@ -31,18 +31,20 @@ final class Maoz {
     static final String MAP_ASSET = "maoz/gye-manabi.map";
     static final String MAP_FILE = "gye-manabi.map";
     static final String CAR_ASSET = "maoz/sail.png";
-    private static final int DEFAULTS_VERSION = 5;
+    private static final int DEFAULTS_VERSION = 7;
 
     static void defaults(Context c, SharedPreferences p) {
         int v = p.getInt("maoz_defaults_v", p.getBoolean("maoz_defaults", false) ? 1 : 0);
         if (v >= DEFAULTS_VERSION) return;
         SharedPreferences.Editor e = p.edit();
         e.putInt("maoz_defaults_v", DEFAULTS_VERSION);
+        // versión 7 (3.10): carátula por internet para la pista que manda el Bluetooth (título y artista, sin carátula)
+        if (v < 7) e.putBoolean("cover_online", true);
         if (v < 1) {
             e.putString("lang", "es");
             e.putString("nav_app", "internal");      // navegación en el mismo mapa: la música sigue sonando
             e.putBoolean("nav_voice", true);
-            e.putBoolean("cover_online", true);      // carátulas de Spotify por Bluetooth (se guardan en el equipo)
+            e.putBoolean("cover_online", true);      // carátulas recibidas por Bluetooth (se guardan en el equipo)
             e.putBoolean("bt_open_connect", true);   // audio Bluetooth como un parlante
             e.putBoolean("auto_update", false);      // ahorro de datos
             e.putString("speed_unit", "kmh");
@@ -59,16 +61,44 @@ final class Maoz {
         for (int i = 0; i < 10; i++) e.remove("dock_" + i).remove("dock_" + i + "_name");
         if (!p.contains("last_lat")) e.putFloat("last_lat", -2.1700f).putFloat("last_lon", -79.9224f);   // Guayaquil
         }
-        // versión 3: saludo para Mao, comandos de voz sin IA en lugar de Claude, foto con sombra
+        // versión 3: saludo para Mao y foto con sombra.
         if (p.getString("user_name", "").trim().length() == 0) e.putString("user_name", "Mao");
         for (int i = 0; i < 10; i++) if ("fn:claude".equals(p.getString("dock_" + i, ""))) e.remove("dock_" + i).remove("dock_" + i + "_name");
         e.remove("claude_key").remove("claude_wake");
-        // versión 4: Jarvis + Sonido en la barra (9 botones: … Spotify, Jarvis, Sonido, Ajustes, Apps)
+        // versión 4: barra inferior ampliada en versiones antiguas.
         if (v < 4) e.putInt("dock_count", 9);
         // versión 5 (3.3): sin el botón de CarPlay en el mapa (Mao no lo usa); queda Android Auto
         if (v < 5 && "both".equals(p.getString("conn_buttons", "both"))) e.putString("conn_buttons", "aa");
+        // versión 6: sin escucha del micrófono; cámara siguiendo el rumbo por defecto.
+        if (v < 6) {
+            if (p.getInt("dock_count", 9) > 8) e.putInt("dock_count", 8);
+            if (!p.contains("map_heading")) e.putBoolean("map_heading", true);
+            e.remove("voice_engine").remove("jarvis_wake").remove("jarvis_voice").remove("jarvis_deep").remove("jarvis_sens");
+            for (int i = 0; i < 10; i++) {
+                String dock = p.getString("dock_" + i, "");
+                if ("fn:voz".equals(dock) || "voz".equals(dock) || "fn:jarvis".equals(dock) || "jarvis".equals(dock))
+                    e.remove("dock_" + i).remove("dock_" + i + "_name");
+            }
+            deleteLegacyVoiceData(c);
+        }
         e.apply();
         installCar(c, v >= 1 && v < 3);
+    }
+
+    private static void deleteLegacyVoiceData(final Context c) {
+        final File dir = c.getFilesDir();
+        new Thread(new Runnable() { public void run() {
+            for (String name : new String[]{"vosk-es", "vosk-es.tmp", "vosk-es.zip.part", "jarvis_wake.bin"})
+                deleteTree(new File(dir, name));
+        } }, "MaozVoiceCleanup").start();
+    }
+
+    private static void deleteTree(File f) {
+        if (f.isDirectory()) {
+            File[] children = f.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
+        }
+        f.delete();
     }
 
     // ───────────────────────── kilómetros de hoy ─────────────────────────
@@ -122,7 +152,7 @@ final class Maoz {
             Aviso.show(a, "speed", Aviso.RED, "Vas a " + Math.round(kmh) + " km/h", "Límite " + lim + " km/h · baja un poco", 7000, null);
             if (!a.maozResumed()) Aviso.system(a, 7301, "Vas a " + Math.round(kmh) + " km/h", "Límite " + lim + " km/h · baja un poco");
             if (a.getSharedPreferences("launcher", 0).getBoolean("aviso_voice", true))
-                Jarvis.say(a, "Vas a " + Math.round(kmh) + " kilómetros por hora. Baja un poco.");
+                Nav.speakRaw(a, "Vas a " + Math.round(kmh) + " kilómetros por hora. Baja un poco.");
         } else if (kmh < lim - 5) speedAlerted = false;
         Aviso.driving(a, kmh);
     }

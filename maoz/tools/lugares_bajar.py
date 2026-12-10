@@ -7,7 +7,7 @@ Luego: python3 lugares_db.py places.jsonl ../src/main/assets/maoz/lugares.db (y 
 Datos: © Overture Maps Foundation, licencia CDLA Permissive 2.0.
 """
 import os, sys, json, pyarrow.fs as pfs, pyarrow.parquet as pq, pyarrow.compute as pc
-W, E, S, N = -81.1, -79.2, -3.05, 0.45      # el mismo recuadro que assets/maoz/gye-manabi.map
+from guayaquil_region import W, E, S, N
 REL = sys.argv[2] if len(sys.argv) > 2 else "2026-11-18.0"
 opts = {}
 px = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")

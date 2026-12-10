@@ -3,7 +3,7 @@
 Uso: AWS_CA_BUNDLE=… python3 calles_bajar.py segs.jsonl   (necesita pyarrow y shapely; datos: Overture Maps, ODbL)"""
 import os, sys, json, pyarrow.fs as pfs, pyarrow.parquet as pq, pyarrow.compute as pc
 from shapely import wkb
-W, E, S, N = -80.12, -79.70, -2.40, -1.85     # Guayaquil, Durán, Samborondón, La Aurora
+from guayaquil_region import W, E, S, N
 s3 = pfs.S3FileSystem(anonymous=True, region="us-west-2", proxy_options=os.environ.get("HTTPS_PROXY"))
 base = "overturemaps-us-west-2/release/2026-11-18.0/theme=transportation/type=segment/"
 files = sorted(f.path for f in s3.get_file_info(pfs.FileSelector(base)) if f.path.endswith(".parquet"))

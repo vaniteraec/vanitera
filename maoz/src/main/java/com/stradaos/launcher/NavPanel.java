@@ -128,11 +128,6 @@ final class NavPanel {
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, px(62), 1);
         pl.leftMargin = pl.rightMargin = px(12);
         bar.addView(pillBox, pl);
-        bar.addView(circle(a, "mic", Main.RED, Color.WHITE, new Runnable() { public void run() {
-            Jarvis.dictate(a, new Jarvis.Dictate() { public void on(String t) {
-                if (field != null && t != null && t.length() > 0) { field.setText(t); field.setSelection(t.length()); search(t); }
-            } });
-        } }), new LinearLayout.LayoutParams(px(60), px(60)));
         col.addView(bar);
 
         field.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -449,7 +444,7 @@ final class NavPanel {
 
     /** Lugares propios cuyo nombre tiene una palabra que empieza con lo escrito (máx. 3, sin repetidos). */
     static List<Nav.Place> personal(Context c, String q) {
-        String f = VoiceCommands.norm(q);
+        String f = TextNorm.norm(q);
         List<Nav.Place> all = new ArrayList<Nav.Place>();
         List<Nav.Place> fav = Nav.favorites(c), rec = Nav.recents(c);
         if (fav != null) all.addAll(fav);
@@ -467,7 +462,7 @@ final class NavPanel {
         List<Nav.Place> out = new ArrayList<Nav.Place>();
         if (f.length() < 2) return out;
         for (Nav.Place p : all) {
-            String n = VoiceCommands.norm(p.name);
+            String n = TextNorm.norm(p.name);
             if (!(" " + n).contains(" " + f)) continue;
             boolean dup = false;
             for (Nav.Place o : out) if (dist(o.lat, o.lon, p.lat, p.lon) < 150) dup = true;

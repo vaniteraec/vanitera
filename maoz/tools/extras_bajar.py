@@ -3,7 +3,7 @@
 Uso: python3 extras_bajar.py theme=divisions/type=division division.jsonl   (necesita pyarrow y shapely)"""
 import os, sys, json, pyarrow.fs as pfs, pyarrow.parquet as pq, pyarrow.compute as pc
 from shapely import wkb
-W, E, S, N = -80.30, -79.55, -2.55, -1.70     # Guayaquil y alrededores
+from guayaquil_region import W, E, S, N
 s3 = pfs.S3FileSystem(anonymous=True, region="us-west-2", proxy_options=os.environ.get("HTTPS_PROXY"))
 rel = "overturemaps-us-west-2/release/2026-11-18.0/"
 theme = sys.argv[1]; out = open(sys.argv[2], "w", encoding="utf-8"); total = 0

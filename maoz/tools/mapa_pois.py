@@ -5,6 +5,7 @@ Uso: python3 mapa_pois.py ../src/main/assets/maoz/gye-manabi.map pois.jsonl
 Los puntos del mapa son de OpenStreetMap (© colaboradores de OpenStreetMap, ODbL); Overture places no los trae.
 """
 import json, math, struct, sys
+from guayaquil_region import contains
 
 class Buf:
     def __init__(s, d, p=0): s.d, s.p = d, p
@@ -97,8 +98,9 @@ def main(src, dst):
                 if f & 0x20: bb.svar()
                 if name:
                     name = name.split("\r")[0].strip()
+                    if not name or not contains(la, lo): continue
                     key = (name, round(la, 5), round(lo, 5))
-                    if not name or key in seen: continue
+                    if key in seen: continue
                     seen.add(key)
                     out.write(json.dumps({"n": name, "la": round(la, 6), "lo": round(lo, 6), "t": tg, "hn": hn}, ensure_ascii=False) + "\n"); n += 1
         except (IndexError, struct.error):

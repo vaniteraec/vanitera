@@ -36,7 +36,6 @@ public class NowPlaying {
         // reproductores
         "com.android.music.metachanged", "com.android.music.playstatechanged",
         "com.android.music.playbackcomplete", "com.android.music.queuechanged",
-        "com.spotify.music.metadatachanged", "com.spotify.music.playbackstatechanged",
         "com.tbig.playerpro.metachanged", "com.tbig.playerpro.playstatechanged",
         "com.maxmpz.audioplayer.TRACK_CHANGED", "com.maxmpz.audioplayer.STATUS_CHANGED",
         "com.htc.music.metachanged", "com.htc.music.playstatechanged",
@@ -305,7 +304,6 @@ public class NowPlaying {
     private String sourceFromAction(String a) {
         String l = a.toLowerCase();
         if (l.contains("bluetooth") || l.contains(".bt") || l.contains("avrcp") || l.contains("a2dp")) return "Bluetooth";
-        if (l.contains("spotify")) return "Spotify";
         if (l.contains("playerpro")) return "PlayerPro";
         if (l.contains("maxmpz")) return "Poweramp";
         if (l.contains("deezer")) return "Deezer";

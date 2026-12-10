@@ -296,14 +296,14 @@ final class PhoneDrop {
             final String name = placeName(text);
             ui.post(new Runnable() { public void run() {
                 a.maozNavigateTo(la, lo, name);
-                Jarvis.say(a, "Listo, " + Jarvis.name(a) + ". Te llevo a " + (name != null ? name : "la ubicación que me enviaste") + ".");
+                Nav.speakRaw(a, "Listo. Te llevo a " + (name != null ? name : "la ubicación que me enviaste") + ".");
             } });
             return "¡Listo! La pantalla te está guiando a " + (name != null ? name : String.format(Locale.US, "%.5f, %.5f", la, lo)) + ".";
         }
         if (text.startsWith("http")) return "No encontré coordenadas en ese enlace. Prueba copiando el enlace desde Google Maps o Apple Maps.";
         final String q = text.length() > 120 ? text.substring(0, 120) : text;
         ui.post(new Runnable() { public void run() {
-            a.maozNavigate(q, null, new Main.MaozDone() { public void on(String r) { Jarvis.say(a, r); } });
+            a.maozNavigate(q, null, new Main.MaozDone() { public void on(String r) { Nav.speakRaw(a, r); } });
         } });
         return "Buscando «" + q + "» en la pantalla…";
     }

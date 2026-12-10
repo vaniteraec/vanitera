@@ -1280,12 +1280,14 @@ public class Nav {
                 boolean realJunction = h.deg >= 3 || nameChanged;
                 boolean emit = (absT >= 36 && realJunction && legSince >= 25)
                         || (nameChanged && legSince >= 180 && (absT >= 18 || h.deg >= 3));
-                if (emit) {
+                // MAOZ 3.8: dos vías juntas (bifurcación sin giro marcado): «mantente a la derecha/izquierda», como Google.
+                boolean keep = !emit && h.deg >= 3 && absT >= 8 && legSince >= 40;
+                if (emit || keep) {
                     Step st = new Step();
                     st.lat = r.pts[vIdx * 2];
                     st.lon = r.pts[vIdx * 2 + 1];
                     st.street = nextSt.length() > 0 ? nextSt : curStreet;
-                    st.icon = turnToIcon(turn);
+                    st.icon = keep ? (turn > 0 ? 1 : 7) : turnToIcon(turn);
                     st.instruction = offlineTurnText(st.icon, st.street);
                     r.steps.add(st);
                     ptIndices.add(vIdx);
@@ -1363,10 +1365,10 @@ public class Nav {
         if (icon == 9) return "Llegaste a tu destino";
         if (icon == 8) return hasSt ? "En la rotonda, sigue hacia " + street : "En la rotonda, toma la salida";
         if (icon == 4) return hasSt ? "Haz un giro en U en " + street : "Haz un giro en U";
-        if (icon == 1) return hasSt ? "Gira levemente a la derecha en " + street : "Gira levemente a la derecha";
+        if (icon == 1) return hasSt ? "Mantente a la derecha en " + street : "Mantente a la derecha";
         if (icon == 2) return hasSt ? "Gira a la derecha en " + street : "Gira a la derecha";
         if (icon == 3) return hasSt ? "Gira fuerte a la derecha en " + street : "Gira fuerte a la derecha";
-        if (icon == 7) return hasSt ? "Gira levemente a la izquierda en " + street : "Gira levemente a la izquierda";
+        if (icon == 7) return hasSt ? "Mantente a la izquierda en " + street : "Mantente a la izquierda";
         if (icon == 6) return hasSt ? "Gira a la izquierda en " + street : "Gira a la izquierda";
         if (icon == 5) return hasSt ? "Gira fuerte a la izquierda en " + street : "Gira fuerte a la izquierda";
         return hasSt ? "Continúa por " + street : "Sigue recto";
@@ -2152,10 +2154,10 @@ public class Nav {
             return hasSt ? "En la rotonda, sigue hacia " + street : "En la rotonda, toma la salida";
         }
         if ("uturn".equals(mod)) return hasSt ? "Haz un giro en U en " + street : "Haz un giro en U";
-        if ("slight right".equals(mod)) return hasSt ? "Gira levemente a la derecha en " + street : "Gira levemente a la derecha";
+        if ("slight right".equals(mod)) return hasSt ? "Mantente a la derecha en " + street : "Mantente a la derecha";
         if ("right".equals(mod)) return hasSt ? "Gira a la derecha en " + street : "Gira a la derecha";
         if ("sharp right".equals(mod)) return hasSt ? "Gira fuerte a la derecha en " + street : "Gira fuerte a la derecha";
-        if ("slight left".equals(mod)) return hasSt ? "Gira levemente a la izquierda en " + street : "Gira levemente a la izquierda";
+        if ("slight left".equals(mod)) return hasSt ? "Mantente a la izquierda en " + street : "Mantente a la izquierda";
         if ("left".equals(mod)) return hasSt ? "Gira a la izquierda en " + street : "Gira a la izquierda";
         if ("sharp left".equals(mod)) return hasSt ? "Gira fuerte a la izquierda en " + street : "Gira fuerte a la izquierda";
         if ("merge".equals(type) || "on ramp".equals(type) || "off ramp".equals(type)) {
@@ -2531,6 +2533,17 @@ public class Nav {
         if (c == null || r == null || idx < 0 || idx >= r.steps.size()) return;
         if (!c.getSharedPreferences("launcher", 0).getBoolean("nav_voice", true)) return;
         Step st = r.steps.get(idx);
+        int laneSide = st.icon == 9 ? 0 : LaneGuidance.requiredSide(st.lanes);
+        if (laneSide != 0 && (Double.isNaN(distM) || distM >= 0 && distM <= 650)) {
+            String laneMessage = Double.isNaN(distM) ? "Mantente a la " : "En " + spokenDist(distM, mph) + ", mantente a la ";
+            String instruction = st.instruction == null ? "" : I18n.t(st.instruction);
+            laneMessage += laneSide < 0 ? "izquierda" : "derecha";
+            if (instruction.length() > 0) laneMessage += ". " + instruction;
+            if (Double.isNaN(distM) && chain != null && chain.instruction != null)
+                laneMessage += ". " + I18n.t("Luego") + ", " + I18n.t(chain.instruction);
+            speakRaw(c, laneMessage);
+            return;
+        }
         if (Voz.on(c, mph)) {
             String[] k = idx == 0 && st.icon != 9 ? new String[]{"inicio"}
                     : Voz.forStep(st, distM, chain, st.icon == 9 ? destSide(r) : 0);

@@ -385,13 +385,9 @@ public class Main extends Activity {
                 try { st = i.getIntExtra("android.bluetooth.profile.extra.STATE", -1); } catch (Throwable ignored) { }
                 if (st != 2) return; // 2 = conectado
             }
-            BtBridge.log("celular conectado por Bluetooth");
-            if (clwBt) { if (bt != null && btAutoOn()) bt.connect(); return; }
-            if (!prefs.getBoolean("bt_open_connect", false)) return;
-            long now = SystemClock.elapsedRealtime();
-            if (now - lastBtConnect < 20000) return;
-            lastBtConnect = now;
-            h.postDelayed(new Runnable() { public void run() { openBtAudioApp(false); } }, 4000);
+            // MAOZ 3.7: al conectar el celular MAOZ ya no abre la app de audio ni toca el servicio de fábrica.
+            // El enlace completo del celular es el GPS por Bluetooth (RFCOMM, BtGps), que no depende del audio.
+            BtBridge.log("celular conectado por Bluetooth (MAOZ no abre audio ni llamadas)");
         }
     };
 
@@ -514,9 +510,9 @@ public class Main extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        Jarvis.resume(this);
         Guia.resume(this);
         if (prefs.getBoolean("bt_gps", true)) BtGps.start(this);   // MAOZ 3.2: GPS del celular por Bluetooth
+        if (prefs.getBoolean("wifi_gps", true)) WifiGps.start(this);   // 3.12: GPS del celular por Wi-Fi (punto de acceso)
         Lugares.warm(this);   // MAOZ 3.5: copia la base de lugares en segundo plano (una sola vez)
         h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) NavPanel.suggestOnStart(Main.this); } }, 12000);   // MAOZ 3.3
         h.postDelayed(new Runnable() { public void run() { if (resumed && !isFinishing()) try { refreshHomeReco(); } catch (Throwable ignored) { } } }, 1500);
@@ -672,11 +668,6 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == Jarvis.REQ_MIC) {   // MAOZ: micrófono para Jarvis
-            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) Jarvis.open(this, true);
-            else toast("Los comandos de voz necesitan el micrófono");
-            return;
-        }
         if (req == Guia.REQ_PERMS) { Guia.refresh(this); return; }
         if (req == ObdDialogs.REQ_BT_SCAN) {
             obdDialogs().onPermission(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
@@ -716,7 +707,6 @@ public class Main extends Activity {
     protected void onPause() {
         super.onPause();
         resumed = false;
-        Jarvis.pause(this);
         if (videoCard != null) videoCard.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
@@ -1295,7 +1285,6 @@ public class Main extends Activity {
     @Override
     public void onBackPressed() {
         if (NavPanel.isOpen()) { NavPanel.close(); return; }   // MAOZ 3.3
-        if (Jarvis.isOpen()) { Jarvis.close(); return; }
         if (NavFull.isOpen()) { NavFull.close(this); return; }
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
         if (mirageWallOpen()) { closeMirageWall(); return; }   // 2.46: la ventana del fondo de Mirage Glass
@@ -3168,6 +3157,10 @@ public class Main extends Activity {
             place(clip, card, 0, 0, mapW, mapH);
             mapClipView = clip;
         } else place(board, card, mapX, mapY, mapW, mapH);
+        if (Prem.lc() && !mapOnly) {   // 3.14: el mapa es una tarjeta blanca redondeada, como las demás
+            card.setBackground(round(Prem.glass(LIGHT), 24));
+            if (SDK >= 21) card.setClipToOutline(true);
+        }
         mapCardView = card;
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
         // navegación); la del video, solo el video (sin el mapa de adorno: alrededor se ve el fondo del tema).
@@ -3203,7 +3196,7 @@ public class Main extends Activity {
         if (premium && premBg != null && !Prem.mirage()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
         if (premium && Prem.faroFam()) { liveMap.setAttribution(14 * s, (Prem.cards() ? 82 : 70) * s); liveMap.setTone(Faro.mapTone(MAP_LIGHT)); }
         // Cobalto: el mapa se difumina hasta donde empieza el reproductor (abajo, hacia las tarjetas, en vertical)
-        if (premium && Prem.cob() && !mapOnly && premBg != null) liveMap.setFade(vertical ? 2 : 1, (vertical ? 150 : Math.max(260, mapW * 0.5f)) * s);
+        if (premium && Prem.cob() && !Prem.lc() && !mapOnly && premBg != null) liveMap.setFade(vertical ? 2 : 1, (vertical ? 150 : Math.max(260, mapW * 0.5f)) * s);
         liveMap.setVisibility(premium && Prem.faroFam() ? View.VISIBLE : View.INVISIBLE);
         // 2.35: tocar el mapa entra a «Explorar» (antes cambiaba el zoom); mantener presionado: con la navegación
         // integrada, «Navegar hasta aquí» al punto tocado (también explorando); si no, el diagnóstico de siempre
@@ -4309,7 +4302,7 @@ public class Main extends Activity {
     // Cada botón guarda en "dock_N" una app ("app:paquete/Actividad") o una función ("fn:id"), y en "dock_N_name"
     // un nombre propio opcional. Sin nada guardado, cada botón hace lo de siempre (DOCK_DEFAULT).
 
-    static final String[] DOCK_DEFAULT = {"bt", "cam", "web", "files", "spotify", "voz"};   // MAOZ
+    static final String[] DOCK_DEFAULT = {"bt", "cam", "web", "files", "spotify", "sonido"};   // MAOZ
     /** Funciones que puede tener un botón: id, nombre, ícono. */
     static final String[][] DOCK_FNS = {
         {"radio", "Radio", "radio"}, {"bt", "Bluetooth", "bluetooth"}, {"cam", "Cámara", "photo_camera"},
@@ -4317,7 +4310,7 @@ public class Main extends Activity {
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Navegador web", "public"}, {"files", "Archivos", "folder"},
         {"nav_home", "Ir a Casa", "location_on"}, {"nav_work", "Ir a Trabajo", "directions_car"},
         {"obd", "Vehículo (OBD-II)", "car_repair"}, {"phone", "Celular", "phone_android"},
-        {"spotify", "Spotify", "music_note"}, {"voz", "Jarvis", "jarvis"}, {"sonido", "Sonido", "equalizer"},
+        {"spotify", "Spotify", "music_note"}, {"sonido", "Sonido", "equalizer"},
         {"settings", "Ajustes", "settings"}, {"apps", "Apps", "apps"},
     };
 
@@ -4325,7 +4318,7 @@ public class Main extends Activity {
     private String dockDefault(int i) {
         if (i == dockCount - 1) return "apps";
         if (i < 6) return DOCK_DEFAULT[i];
-        String[] extra = {"sonido", "settings", "music", "nav"};   // MAOZ
+        String[] extra = {"settings", "music", "nav"};   // MAOZ
         return extra[Math.min(extra.length - 1, i - 6)];
     }
 
@@ -4750,7 +4743,7 @@ public class Main extends Activity {
     /** Tarjeta translúcida con un borde fino de luz. */
     private GradientDrawable glass(float r) {
         GradientDrawable d;
-        if (Prem.cob()) {
+        if (Prem.cob() && !Prem.lc()) {   // Light Cockpit (3.13): tarjeta plana, ver round() abajo
             d = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{Cobalto.glassTop(LIGHT), Cobalto.glassBottom(LIGHT)});
             d.setCornerRadius(r * s);
@@ -4821,6 +4814,7 @@ public class Main extends Activity {
         premHeadH = 0;
         premWide = false;
         cobTempH = prefs.getBoolean("weather_on", true) ? 52 : 0;
+        if (Prem.lc() && !vertical && !mapOnly) { lightHorizontalMetrics(W0, bottom); return; }   // 3.14
         mapX = 16;
         if (mapOnly) {
             mapY = premHeadY;
@@ -4843,9 +4837,75 @@ public class Main extends Activity {
         carX = audX = 16; audW = 248;
     }
 
+    /** Light Cockpit en horizontal (3.14): el vehículo a la izquierda; el mapa con la navegación arriba a la derecha; abajo, la música y el clima. */
+    private void lightHorizontalMetrics(float W0, float bottom) {
+        cobTempH = 0;
+        cobColW = 256 + Math.min(60, Math.max(0, ex) / 6f);
+        float rx = 16 + cobColW + 16;
+        float bandH = Math.min(230, (bottom - premHeadY) * 0.42f);
+        mapX = rx;
+        mapY = premHeadY;
+        mapW = W0 - 16 - rx;
+        mapH = Math.max(120, bottom - bandH - 12 - mapY);
+        cardH = mapH; rowY = mapY; insL = insR = 0;
+        carX = audX = 16; audW = 248;
+    }
+
+    /** Light Cockpit horizontal: vehículo, mapa con navegación, música y clima (ver lightHorizontalMetrics). */
+    private void buildLightHorizontal() {
+        float top = premHeadY, bottom = dockTop - (noDock ? 16 : 12);
+        float bandY = mapY + mapH + 12, bandH = bottom - bandY;
+        float x0 = mapX, rw = mapW;
+        buildCobCar(16, top, cobColW, bottom - top);
+        float mw = rw * 0.62f - 6f, cx = x0 + mw + 12f, cw = rw - mw - 12f;
+        buildCobMusic(x0, bandY, mw, bandH);
+        FrameLayout wc = new FrameLayout(this);
+        wc.setBackground(cobCardBg(0));
+        place(board, wc, cx, bandY, cw, bandH);
+        premHeadViews.add(wc);
+        buildCobTemp(cx, bandY, cw, bandH);
+        if ("waze".equals(prefs.getString("lc_map_app", "maoz")) && mapCardView != null) {   // 3.15: Waze en lugar del mapa
+            ((ViewGroup) mapCardView).addView(lcWazePanel(), new FrameLayout.LayoutParams(-1, -1));
+        }
+    }
+
+    /** Light Cockpit con «Mapa del centro: Waze» (3.15): un panel en el lugar del mapa que abre Waze a pantalla completa. */
+    private View lcWazePanel() {
+        final boolean has = getPackageManager().getLaunchIntentForPackage("com.waze") != null;
+        LinearLayout p = new LinearLayout(this);
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setGravity(Gravity.CENTER);
+        p.setBackground(round(Prem.glass(LIGHT), 24));
+        p.setPadding((int) (20 * s), (int) (16 * s), (int) (20 * s), (int) (16 * s));
+        p.addView(tv("Waze", 30, TEXT, true));
+        TextView sub = tv(has ? "Tu mapa y la navegación van en la app de Waze."
+            : "Waze no está instalado en la radio. Instálalo desde la tienda de la radio o cambia a MAOZ en Ajustes.", 14, MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setSingleLine(false);
+        sub.setPadding(0, (int) (6 * s), 0, (int) (12 * s));
+        p.addView(sub);
+        TextView btn = tv("Abrir Waze", 16, Color.WHITE, true);
+        btn.setGravity(Gravity.CENTER);
+        btn.setBackground(round(LightCockpit.ACCENT, 16));
+        btn.setPadding((int) (24 * s), (int) (10 * s), (int) (24 * s), (int) (10 * s));
+        p.addView(btn);
+        View.OnClickListener open = new View.OnClickListener() { public void onClick(View v) { openWaze(); } };
+        p.setOnClickListener(open);
+        btn.setOnClickListener(open);
+        return p;
+    }
+
+    /** Abre Waze si está instalada; si no, lo dice. */
+    private void openWaze() {
+        android.content.Intent i = getPackageManager().getLaunchIntentForPackage("com.waze");
+        if (i == null) { toast("Waze no está instalado en la radio"); return; }
+        try { startActivity(i); } catch (Throwable t) { toast("No pude abrir Waze"); }
+    }
+
     private void buildCobalto() {
         premHeadViews.clear();
         float W0 = premW();
+        if (Prem.lc() && !vertical) { buildLightHorizontal(); return; }   // 3.14
         if (cobTempH > 0) buildCobTemp(24, premHeadY, (vertical ? W0 - 32 : mapW) - 8, cobTempH);
         if (vertical) {
             float cw = (W0 - 32) / 2;
@@ -4890,10 +4950,20 @@ public class Main extends Activity {
     /** Centro horizontal de una tarjeta inclinada a la altura y (el borde izquierdo se corre hacia la derecha al bajar). */
     private static float cobMid(float w, float hh, float sk, float y) { return (w + sk * Math.max(0, Math.min(1, y / hh))) / 2; }
 
+    /** Fondo de las tarjetas de Cobalto: vidrio inclinado con brillo; en Light Cockpit (3.13), una tarjeta plana con borde. */
+    private android.graphics.drawable.Drawable cobCardBg(float sk) {
+        if (Prem.lc()) {
+            GradientDrawable d = round(Prem.glass(LIGHT), 24);
+            d.setStroke(Math.max(1, (int) s), Prem.glassEdge(LIGHT));
+            return d;
+        }
+        return new Cobalto.SkewCard(LIGHT, 24 * s, sk * s, s);
+    }
+
     private void buildCobMusic(float x, float y, float w, float hh) {
         final FrameLayout card = new FrameLayout(this);
-        final float sk = vertical ? 0 : cobSkew(w, hh);   // en vertical, rectas (mismas luces y línea)
-        card.setBackground(new Cobalto.SkewCard(LIGHT, 24 * s, sk * s, s));
+        final float sk = vertical || Prem.lc() ? 0 : cobSkew(w, hh);   // en vertical, rectas (mismas luces y línea); Light Cockpit: rectas
+        card.setBackground(cobCardBg(sk));
         place(board, card, x, y, w, hh);
         premHeadViews.add(card);
         float m = 16;
@@ -4960,8 +5030,8 @@ public class Main extends Activity {
     /** Vehículo: velocímetro arriba (digital, analógico o mixto), el auto en el medio y el mantenimiento abajo. */
     private void buildCobCar(float x, float y, float w, float hh) {
         FrameLayout card = new FrameLayout(this);
-        final float sk = vertical ? 0 : cobSkew(w, hh);
-        card.setBackground(new Cobalto.SkewCard(LIGHT, 24 * s, sk * s, s));
+        final float sk = vertical || Prem.lc() ? 0 : cobSkew(w, hh);
+        card.setBackground(cobCardBg(sk));
         place(board, card, x, y, w, hh);
         premHeadViews.add(card);
         float m = 14;
@@ -5052,6 +5122,11 @@ public class Main extends Activity {
                 slot.getLocationOnScreen(l);
                 android.util.Log.w("StradaPromo", "hueco " + l[0] + "," + l[1] + "," + slot.getWidth() + "," + slot.getHeight());
             }}, 2500);
+        } else if (Prem.lc()) {
+            // Light Cockpit sin foto (3.13): el auto dibujado de perfil; tocarlo elige la foto, como el recuadro de siempre
+            LightCockpit.Car lcCar = new LightCockpit.Car(this, LIGHT);
+            place(card, lcCar, px0, cy + 4, pw, ch - 8);
+            lcCar.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { pickPhoto(); } });
         } else {
             LinearLayout ph = new LinearLayout(this);
             ph.setOrientation(LinearLayout.VERTICAL);
@@ -9249,6 +9324,7 @@ public class Main extends Activity {
     }
 
     private View premiumThumb(String id, boolean portrait, boolean light, boolean sel) {
+        if (LightCockpit.ID.equals(id)) { LightCockpit.Thumb t = new LightCockpit.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Cobalto.ID.equals(id)) { Cobalto.Thumb t = new Cobalto.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Faro.ID.equals(id)) { Faro.Thumb t = new Faro.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Carbono.ID.equals(id)) { Carbono.Thumb t = new Carbono.Thumb(this, s, portrait, light); t.selected = sel; return t; }
@@ -9647,7 +9723,6 @@ public class Main extends Activity {
         else if ("obd".equals(id)) openVehiclePanel();
         else if ("phone".equals(id)) openPhonePanel();
         else if ("spotify".equals(id)) openSpotify();
-        else if ("voz".equals(id)) Jarvis.open(this, true);
         else if ("sonido".equals(id)) AudioFx.open(this);
         else if ("nav_search".equals(id)) openNavSearch();
         else openDrawer();
@@ -9785,9 +9860,9 @@ public class Main extends Activity {
 
     // ── apps preferidas ──
 
-    static final String[] MUSIC_PKGS = {"com.spotify.music", "in.krosbits.musicolet", "com.google.android.apps.youtube.music",
+    static final String[] MUSIC_PKGS = {"in.krosbits.musicolet", "com.google.android.apps.youtube.music",
         "com.maxrave.simpmusic", "com.maxmpz.audioplayer", "org.videolan.vlc", "deezer.android.app", "com.amazon.mp3",
-        "com.apple.android.music", "com.soundcloud.android", "com.google.android.youtube", "com.aspiro.tidal", "com.zionhuang.music",
+        "com.spotify.music", "com.spotify.lite", "com.apple.android.music", "com.soundcloud.android", "com.google.android.youtube", "com.aspiro.tidal", "com.zionhuang.music",
         "it.vfsfitvnm.vimusic", "app.vitune.android", "com.kapp.youtube.final"};
     static final String[] NAV_PKGS = {"com.waze", "com.google.android.apps.maps", "com.google.android.apps.mapslite", "com.sygic.aura",
         "net.osmand", "net.osmand.plus", "app.organicmaps", "com.mapswithme.maps.pro", "com.here.app.maps", "ru.yandex.yandexnavi",
@@ -9814,7 +9889,7 @@ public class Main extends Activity {
     private void askNotifAccess() {
         new TB(this, dlg())
             .setTitle("Ver la canción de tus apps")
-            .setMessage("Para mostrar la canción, el artista y la carátula de Spotify, YouTube Music y otras apps, StradaOS necesita «Acceso a notificaciones». Solo lo usa para leer lo que suena: no guarda ni envía nada.")
+            .setMessage("Para mostrar la canción, el artista y la carátula de apps de música compatibles (Spotify incluido), MAOZ necesita «Acceso a notificaciones». Solo lee lo que suena: no guarda ni envía nada.")
             .setPositiveButton("Activar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
                 catch (Throwable e) { notifAccessAdb(); }
@@ -11157,7 +11232,7 @@ public class Main extends Activity {
         curArt = null;
         renderTrack();
         if (bt != null && bt.isConnected()) bt.refresh();
-        if (prefs.getBoolean("aa_off_bt", true) && (clwBt || btMusicApp() != null)) {
+        if (prefs.getBoolean("aa_off_bt", false) && (clwBt || btMusicApp() != null)) {
             btRouted = false;
             openBtAudioApp(false);
         }
@@ -11958,7 +12033,6 @@ public class Main extends Activity {
         super.onActivityResult(req, res, data);
         if (req == REQ_HOME) { homeResult(); Guia.refresh(this); return; }
         if (req == Fotos.REQ_PICK) { if (res == RESULT_OK && data != null) Fotos.picked(this, data); return; }
-        if (req == Jarvis.REQ_VOICE) { Jarvis.onVoiceResult(this, res == RESULT_OK ? data : null); return; }
         if (Canal.PLAY && (req == REQ_MAP_DOC || req == REQ_VIDEO_TREE)) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
                 if (req == REQ_MAP_DOC) mapDocumentPicked(data.getData()); else videoTreePicked(data.getData());
@@ -13213,7 +13287,7 @@ public class Main extends Activity {
     private String themeOff(String opt) {
         String id = themeId();
         if (id == null) return null;
-        boolean au = Aurora.ID.equals(id), cob = Cobalto.ID.equals(id), fa = Faro.ID.equals(id), cb = Carbono.ID.equals(id),
+        boolean au = Aurora.ID.equals(id), cob = Cobalto.ID.equals(id) || LightCockpit.ID.equals(id), fa = Faro.ID.equals(id), cb = Carbono.ID.equals(id),
             cd = Cards.ID.equals(id), ck = Cockpit.ID.equals(id), mg = Mirage.ID.equals(id);
         String r = null;
         if (mg) {
@@ -13623,6 +13697,13 @@ public class Main extends Activity {
                 prefs.edit().putString(psKey, i == 0 ? "left" : "right").apply(); rebuild();
             }});
         dimLast(lay, themeOff("player_side"));
+        if (Prem.lc()) {   // 3.15: el mapa del centro puede ser el de MAOZ o un panel que abre Waze
+            final boolean wazeMap = "waze".equals(prefs.getString("lc_map_app", "maoz"));
+            segmented(lay, "Mapa del centro", "MAOZ muestra tu mapa y la navegación. Waze abre la app de Waze a pantalla completa (si está instalada en la radio)",
+                new String[]{"MAOZ", "Waze"}, wazeMap ? 1 : 0, new IntCb() { public void on(int i) {
+                    prefs.edit().putString("lc_map_app", i == 1 ? "waze" : "maoz").apply(); rebuild();
+                }});
+        }
         toggle(lay, "Tarjeta del reproductor", "Si la ocultas, el mapa gana espacio", showPlayer, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("show_player", i == 1).apply(); rebuild();
         }});
@@ -13718,7 +13799,7 @@ public class Main extends Activity {
         final int[] lims = {0, 80, 90, 100, 110, 120};
         int cur = prefs.getInt("speed_alert", 110), sel = 4;
         for (int i = 0; i < lims.length; i++) if (lims[i] == cur) sel = i;
-        choice(av, "Aviso de velocidad", "Un aviso rojo arriba (y Jarvis lo dice) al pasar este límite. También por voz: «avísame a 100»",
+        choice(av, "Aviso de velocidad", "Un aviso rojo arriba y un anuncio hablado al pasar este límite",
             new String[]{"Apagado", "80 km/h", "90 km/h", "100 km/h", "110 km/h", "120 km/h"}, sel, new IntCb() { public void on(int i) {
                 prefs.edit().putInt("speed_alert", lims[i]).apply(); showSettings(settingsCat);
             }});
@@ -13752,13 +13833,11 @@ public class Main extends Activity {
                     prefs.edit().remove("maoz_hist").apply(); toast("Historial borrado"); }})
                 .setNegativeButton("Cancelar", null).show();
         }});
-        LinearLayout vz = section(body, "Voz (Jarvis)");
-        row(vz, "Reconocimiento de voz y micrófono", Jarvis.voiceDiag(this).replace('\n', ' ').replace("✓", "·").replace("✗", "·").replace("•", "·").trim(), null,
-            new Runnable() { public void run() { Jarvis.settings(Main.this); } });
     }
 
     /** MAOZ 3.4: GPS del celular por Bluetooth (app «MAOZ GPS»): estado, diagnóstico y lo que se puede hacer desde la radio. */
     private void secBtGps(LinearLayout body) {
+        // 3.11: sin opción de iPhone por internet; solo el GPS del celular Android por Bluetooth
         LinearLayout g = section(body, "GPS del celular (Bluetooth)");
         boolean on = prefs.getBoolean("bt_gps", true);
         String st = !on ? "Apagado" : BtGps.connected() ? "Conectado" : BtGps.status;
@@ -13767,6 +13846,15 @@ public class Main extends Activity {
         toggle(g, "Recibir la ubicación del celular", "La app «MAOZ GPS» del Android manda su GPS y el mapa lo sigue", on, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("bt_gps", i == 1).apply();
             if (i == 1) BtGps.start(Main.this); else BtGps.stop();
+            showSettings(settingsCat);
+        }});
+        // 3.12: el mismo GPS del celular, por Wi-Fi (su punto de acceso); no usa los datos del plan
+        boolean wifiOn = prefs.getBoolean("wifi_gps", true);
+        String wst = !wifiOn ? "Apagado" : WifiGps.status.length() > 28 ? WifiGps.status.substring(0, 27) + "…" : WifiGps.status;
+        row(g, "Wi-Fi del celular", "Punto de acceso del Android personal", wst, null);
+        toggle(g, "Recibir la ubicación del celular por Wi-Fi", "La radio se conecta al punto de acceso del Android", wifiOn, new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("wifi_gps", i == 1).apply();
+            if (i == 1) WifiGps.start(Main.this); else WifiGps.stop();
             showSettings(settingsCat);
         }});
         if (on) {
@@ -13992,7 +14080,7 @@ public class Main extends Activity {
                 prefs.edit().putInt("dock_count", i + 4).apply(); rebuild(); showSettings(settingsCat);
             }});
             // Aurora, Cobalto, Faro y Carbono: la píldora no deja crecer los íconos más allá de «Grande»
-            boolean xlCap = Aurora.ID.equals(tid) || Cobalto.ID.equals(tid) || Faro.ID.equals(tid) || Carbono.ID.equals(tid);
+            boolean xlCap = Aurora.ID.equals(tid) || Cobalto.ID.equals(tid) || LightCockpit.ID.equals(tid) || Faro.ID.equals(tid) || Carbono.ID.equals(tid);
             choice(lay, "Tamaño de los íconos", xlCap ? "Con " + Prem.name(tid) + ", Muy grande y Enorme se ven como Grande" : "«Muy grande» y «Enorme» también agrandan los nombres",
                 new String[]{"Pequeño", "Normal", "Grande", "Muy grande", "Enorme"}, Math.max(0, Math.min(4, prefs.getInt("dock_icon_size", 1))), new IntCb() { public void on(int i) {
                 prefs.edit().putInt("dock_icon_size", i).apply(); rebuild(); showSettings(settingsCat);
@@ -14661,7 +14749,7 @@ public class Main extends Activity {
         // Play pide que la accesibilidad sea solo para personas con discapacidad: en esa versión no va (manifiesto de Play)
         if (!Canal.PLAY) row(c, "Carátula de Android Auto", "Lee la notificación de Open Headunit (accesibilidad)", NotifArt.running ? "Activada" : "Desactivada",
             new Runnable() { public void run() { openAccessibility(); } });
-        if (SDK >= 18) row(c, "Música de cualquier app", "Spotify, YouTube Music y otras apps de la pantalla (acceso a notificaciones)",
+        if (SDK >= 18) row(c, "Música de otras apps", "Spotify, YouTube Music y otras apps compatibles (acceso a notificaciones)",
             Modern.notificationAccess(this) ? "Activado" : "Desactivado",
             new Runnable() { public void run() {
                 try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
@@ -14691,7 +14779,7 @@ public class Main extends Activity {
         LinearLayout b = section(body, "Audio Bluetooth");
         row(b, "¿La música Bluetooth se corta o no aparece?", "Qué hacer en cada caso", null, new Runnable() { public void run() { btHelp(); } });
         toggle(b, "Volver al Bluetooth al desconectar Android Auto", "Al quitar el cable, abre un instante la app de música Bluetooth para que el sonido siga por Bluetooth",
-            prefs.getBoolean("aa_off_bt", true), new IntCb() { public void on(int i) {
+            prefs.getBoolean("aa_off_bt", false), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("aa_off_bt", i == 1).apply(); showSettings(settingsCat);
             }});
         if (clwBt) {
@@ -15137,6 +15225,13 @@ public class Main extends Activity {
         }
     };
 
+    /** MAOZ 3.7: MAOZ nunca abre sola una app de proyección (T-Link, ZLink, AutoKit, CarPlay, Open Headunit…). */
+    static boolean isProjPkg(String p) {
+        if (p == null) return false;
+        for (String k : CARPLAY_PKGS) if (k.equals(p)) return true;
+        return Projection.isProjection(p);
+    }
+
     private void runBootApp(long delay) {
         final String comp = prefs.getString("boot_app", "");
         if (comp.length() == 0 || !prefs.getBoolean("setup_done", false)) return;
@@ -15144,7 +15239,7 @@ public class Main extends Activity {
         h.postDelayed(new Runnable() { public void run() {
             if (isFinishing()) return;
             final ComponentName cn = ComponentName.unflattenFromString(comp);
-            if (cn == null || !launchComponent(cn)) return;
+            if (cn == null || isProjPkg(cn.getPackageName()) || !launchComponent(cn)) return;
             final boolean play = prefs.getBoolean("boot_play", false);
             if (play) bootPlay(cn.getPackageName());
             h.postDelayed(new Runnable() { public void run() {
@@ -15213,7 +15308,7 @@ public class Main extends Activity {
             fy ? (Fyt.lights(this) >= 0 ? "luces detectadas" : "esta pantalla no informa las luces")
                : Fyt.detect(this) ? "pantalla FYT detectada: elígela en Tu vehículo → Equipo" : null);
         if (!Canal.PLAY) compatLine(b, "Carátula de Android Auto (Open Headunit)", "Android 4.1+ · accesibilidad", true, NotifArt.running ? "activada" : "falta activar la accesibilidad");
-        compatLine(b, "Música de cualquier app (Spotify, YouTube…)", "Android 5+", SDK >= 21, SDK >= 21 ? (MediaListener.connected ? "activada" : "falta dar acceso a notificaciones") : "no disponible en " + androidName(SDK));
+        compatLine(b, "Música de apps compatibles (Spotify incluido)", "Android 5+", SDK >= 21, SDK >= 21 ? (MediaListener.connected ? "activada" : "falta dar acceso a notificaciones") : "no disponible en " + androidName(SDK));
         compatLine(b, "Android Auto con Open Headunit", "Android 4.1+ · cable USB", true, installed(PKG_HUR) ? "Open Headunit instalado" : "falta instalar Open Headunit");
         compatLine(b, "Android Auto / CarPlay de la pantalla", "Si la pantalla lo trae", nativeProjectionApp() != null, nativeProjectionApp() != null ? labelOf(nativeProjectionApp()) : "no detectado");
         compatLine(b, "CarPlay", "Pantalla con CarPlay o adaptador USB", carPlayApp() != null, carPlayApp() != null ? labelOf(carPlayApp()) : "no detectado");
@@ -15286,6 +15381,10 @@ public class Main extends Activity {
         row(c, "Android de la pantalla", "Real: " + androidName(SDK) + " · ver qué funciona aquí", android.os.Build.VERSION.RELEASE + " (API " + SDK + ")", new Runnable() { public void run() { showCompat(); } });
         row(c, "Registro de fallos", "Cierres inesperados o bloqueos de StradaOS en esta pantalla", Guard.read(this) == null ? "Sin fallos" : "Ver",
             new Runnable() { public void run() { showGuardLog(); } });
+        row(c, "Guía de MAOZ", "Volver a ver la configuración inicial", null, new Runnable() { public void run() {
+            closeSettings();
+            Guia.open(Main.this, -1);
+        }});
 
         LinearLayout u = section(body, "Actualizaciones");
         if (Canal.PLAY) {   // las actualizaciones las entrega Google Play
@@ -16217,7 +16316,7 @@ public class Main extends Activity {
 
     /** Nombres como se dicen → como están en el mapa. */
     static String maozAlias(String q) {
-        String n = VoiceCommands.norm(q);
+        String n = TextNorm.norm(q);
         if (n.equals("puerto viejo") || n.equals("portoviejo")) return "Portoviejo";
         if (n.equals("el mall del sol") || n.equals("mall del sol")) return "Mall del Sol";
         if (n.equals("san marino") || n.equals("el san marino")) return "San Marino";

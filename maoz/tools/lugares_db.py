@@ -11,6 +11,7 @@ Datos: © Overture Maps Foundation (overturemaps.org), licencia CDLA Permissive 
 import json, math, re, sqlite3, sys, unicodedata, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lugares_extra
+from guayaquil_region import contains
 
 def norm(s):
     s = unicodedata.normalize("NFD", (s or "").lower())
@@ -173,7 +174,7 @@ def pretty(c):
     return c.replace("_", " ").capitalize()
 
 def main(src, dst, osm=None, ovt=None, calles=None):
-    rows = [json.loads(l) for l in open(src, encoding="utf-8")]
+    rows = [r for l in open(src, encoding="utf-8") if contains((r := json.loads(l))["la"], r["lo"])]
     # repetidos: mismo nombre a menos de 40 m → se queda el de más confianza
     rows.sort(key=lambda r: -(r.get("cf") or 0))
     kept, seen = [], {}
@@ -196,6 +197,7 @@ def main(src, dst, osm=None, ovt=None, calles=None):
     extras = []
     if osm: extras += lugares_extra.osm_rows(osm, CAT)
     if ovt: extras += lugares_extra.ovt_rows(ovt)
+    extras = [r for r in extras if contains(r["la"], r["lo"])]
     extras = lugares_extra.dedupe(extras, kept)
     kept += extras
     if os.path.exists(dst): os.remove(dst)
@@ -224,6 +226,9 @@ def main(src, dst, osm=None, ovt=None, calles=None):
     if calles:
         # 3.6: esquinas. cl = calles (k = palabras que la identifican), fc = buscador de calles, x = cruces
         st, inter = lugares_extra.streets(calles)
+        inter = [x for x in inter if contains(x[2], x[3])]
+        used = {edge for x in inter for edge in x[:2]}
+        st = [r for r in st if r[0] in used]
         db.execute("CREATE TABLE cl(id INTEGER PRIMARY KEY, n TEXT, k TEXT)")
         db.execute("CREATE VIRTUAL TABLE fc USING fts4(k, content="", tokenize=simple)")
         db.executemany("INSERT INTO cl VALUES(?,?,?)", st)

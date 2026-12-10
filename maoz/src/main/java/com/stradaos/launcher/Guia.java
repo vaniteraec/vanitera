@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -19,11 +18,9 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -34,7 +31,6 @@ import java.util.List;
 /**
  * MAOZ 3.1: la guía paso a paso. Una tarjeta encima del inicio: «Hacerlo» lleva justo al lugar (ajustes, permisos,
  * el emparejamiento…), se hace lo que pide y al volver la tarjeta sigue ahí, con un visto si ya quedó.
- * Se abre sola la primera vez; después, desde Jarvis → Guía o diciendo «abre la guía».
  * Recuerda en qué paso iba aunque la app se cierre.
  */
 final class Guia {
@@ -64,6 +60,30 @@ final class Guia {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("launcher", 0); }
 
+    private static TextView text(Context a, String value, int sp, int color, boolean bold) {
+        TextView v = new TextView(a);
+        v.setText(value);
+        v.setTextSize(sp);
+        v.setTextColor(color);
+        if (bold) v.setTypeface(Typeface.DEFAULT_BOLD);
+        return v;
+    }
+
+    private static TextView pill(Context a, float s, String label, boolean primary, final Runnable r) {
+        TextView v = text(a, label, 16, primary ? Color.WHITE : Main.TEXT, true);
+        v.setPadding((int) (20 * s), (int) (12 * s), (int) (20 * s), (int) (12 * s));
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(24 * s);
+        g.setColor(primary ? Maoz.PURPLE : (Main.LIGHT ? 0x1A000000 : 0x1FFFFFFF));
+        if (!primary) g.setStroke(Math.max(1, (int) s), Main.LIGHT ? 0x22000000 : 0x33FFFFFF);
+        v.setBackground(g);
+        v.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { r.run(); } });
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.leftMargin = l.rightMargin = (int) (5 * s);
+        v.setLayoutParams(l);
+        return v;
+    }
+
     // ───────────────────────── ciclo de vida (lo llama Main) ─────────────────────────
 
     static void resume(final Main a) {
@@ -84,11 +104,9 @@ final class Guia {
     /** step &lt; 0: donde se quedó. */
     static void open(final Main a, int at) {
         host = a;
-        if (Jarvis.isOpen()) Jarvis.close();
         steps = build();
         SharedPreferences p = prefs(a);
         step = at >= 0 ? at : Math.max(0, Math.min(steps.size() - 1, p.getInt(P_STEP, 0)));
-        boolean greet = !p.getBoolean(P_SEEN, false);
         p.edit().putBoolean(P_OPEN, true).putBoolean(P_SEEN, true).apply();
         if (isOpen()) { show(a, 0); return; }
 
@@ -114,7 +132,7 @@ final class Guia {
         top.setPadding((int) (26 * s), (int) (18 * s), (int) (16 * s), 0);
         progress = new Progress(a);
         top.addView(progress, new LinearLayout.LayoutParams(0, (int) (8 * s), 1));
-        TextView exit = Jarvis.text(a, "Salir", 15, Main.MUTED, true);
+        TextView exit = text(a, "Salir", 15, Main.MUTED, true);
         exit.setPadding((int) (18 * s), (int) (8 * s), (int) (10 * s), (int) (8 * s));
         exit.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { close(true); } });
         top.addView(exit);
@@ -130,17 +148,17 @@ final class Guia {
         mid.addView(badge, bl);
         content = new LinearLayout(a);
         content.setOrientation(LinearLayout.VERTICAL);
-        kicker = Jarvis.text(a, "", 12, Main.LIGHT ? 0xFF6A4FC4 : 0xFFB9A4FF, true);
+        kicker = text(a, "", 12, Main.LIGHT ? 0xFF6A4FC4 : 0xFFB9A4FF, true);
         kicker.setLetterSpacing(0.2f);
         content.addView(kicker);
-        title = Jarvis.text(a, "", 26, Main.TEXT, true);
+        title = text(a, "", 26, Main.TEXT, true);
         title.setPadding(0, (int) (4 * s), 0, 0);
         content.addView(title);
-        body = Jarvis.text(a, "", 16, Main.SOFT, false);
+        body = text(a, "", 16, Main.SOFT, false);
         body.setLineSpacing(0, 1.18f);
         body.setPadding(0, (int) (8 * s), 0, 0);
         content.addView(body);
-        state = Jarvis.text(a, "", 15, Main.MUTED, true);
+        state = text(a, "", 15, Main.MUTED, true);
         state.setPadding(0, (int) (10 * s), 0, 0);
         content.addView(state);
         mid.addView(content, new LinearLayout.LayoutParams(0, -2, 1));
@@ -150,13 +168,13 @@ final class Guia {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding((int) (20 * s), (int) (6 * s), (int) (20 * s), (int) (20 * s));
-        backBtn = Jarvis.pill(a, s, "‹  Atrás", false, new Runnable() { public void run() { go(a, -1); } });
+        backBtn = pill(a, s, "‹  Atrás", false, new Runnable() { public void run() { go(a, -1); } });
         row.addView(backBtn);
         View gap = new View(a);
         row.addView(gap, new LinearLayout.LayoutParams(0, 1, 1));
-        doBtn = Jarvis.pill(a, s, "Hacerlo", true, new Runnable() { public void run() { act(a); } });
+        doBtn = pill(a, s, "Hacerlo", true, new Runnable() { public void run() { act(a); } });
         row.addView(doBtn);
-        nextBtn = Jarvis.pill(a, s, "Siguiente  ›", false, new Runnable() { public void run() { go(a, +1); } });
+        nextBtn = pill(a, s, "Siguiente  ›", false, new Runnable() { public void run() { go(a, +1); } });
         row.addView(nextBtn);
         card.addView(row);
 
@@ -172,7 +190,6 @@ final class Guia {
         show(a, 0);
         ui.removeCallbacks(tick);
         ui.postDelayed(tick, 1500);
-        if (greet || step == 0) Jarvis.say(a, "Hola " + Jarvis.name(a) + ", bienvenido a MAOZ. Te ayudo a configurar todo, paso a paso.");
     }
 
     /** Cerrar: con «Salir» se recuerda el paso para seguir después. */
@@ -189,7 +206,7 @@ final class Guia {
         }
         content = null; badge = null; progress = null; kicker = title = body = state = doBtn = nextBtn = backBtn = null;
         if (byUser && a != null && !prefs(a).getBoolean(P_DONE, false))
-            a.maozToast("La guía sigue en Jarvis → Guía, en el paso " + (step + 1));
+            a.maozToast("El progreso de la guía quedó guardado. Puedes abrirla desde Ajustes → Acerca de.");
     }
 
     /** Al volver de los ajustes, de un permiso o de un diálogo: actualiza el visto. */
@@ -217,7 +234,6 @@ final class Guia {
     private static void finish(Main a) {
         prefs(a).edit().putBoolean(P_DONE, true).putInt(P_STEP, 0).apply();
         close(false);
-        Jarvis.say(a, "Todo listo, " + Jarvis.name(a) + ". Cuando quieras, di: hola Jarvis. Buen viaje.");
     }
 
     private static void act(Main a) {
@@ -233,8 +249,8 @@ final class Guia {
             if (!isOpen()) return;
             int n = steps.size();
             kicker.setText(step == 0 ? "GUÍA MAOZ" : step == n - 1 ? "¡TERMINASTE!" : "PASO " + step + " DE " + (n - 2));
-            title.setText(st.title.replace("{n}", Jarvis.name(a)));
-            body.setText(st.text(a).replace("{n}", Jarvis.name(a)));
+            title.setText(st.title);
+            body.setText(st.text(a));
             badge.set(st.icon, step);
             progress.set(step / (float) (n - 1));
             backBtn.setVisibility(step == 0 ? View.INVISIBLE : View.VISIBLE);
@@ -315,30 +331,10 @@ final class Guia {
 
     private static List<Step> build() {
         List<Step> l = new ArrayList<Step>();
-        l.add(new Step("star", "¡Hola, {n}! Bienvenido a MAOZ",
+        l.add(new Step("star", "Hola, bienvenido a MAOZ",
             "Te acompaño a dejar todo listo en unos minutos. En cada paso toca el botón morado: te llevo justo al lugar, "
             + "haces lo que te pido y vuelves aquí. Si algo ya lo tienes, toca «Siguiente». Puedes salir cuando quieras y seguir después.",
             null) { });
-        l.add(new Step("favorite", "¿Cómo te llamo?",
-            "", "Cambiar nombre") {
-            String text(Main a) { return "Así te saluda la pantalla y así te habla Jarvis. Ahora te llamo «" + Jarvis.name(a) + "»."; }
-            void run(final Main a) {
-                float s = a.getResources().getDisplayMetrics().density;
-                final EditText e = new EditText(a);
-                e.setText(Jarvis.name(a));
-                e.setSelectAllOnFocus(true);
-                e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-                FrameLayout f = new FrameLayout(a);
-                f.setPadding((int) (22 * s), (int) (8 * s), (int) (22 * s), 0);
-                f.addView(e);
-                new TB(a, Main.dlg()).setTitle("Tu nombre").setView(f)
-                    .setPositiveButton("Guardar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
-                        String n = e.getText().toString().trim();
-                        if (n.length() > 0) { prefs(a).edit().putString("user_name", n).apply(); a.maozRebuild(); show(a, 0); }
-                    } }).setNegativeButton("Cancelar", null).show();
-            }
-            Boolean ok(Main a) { return prefs(a).getString("user_name", "").trim().length() > 0; }
-        });
         l.add(new Step("apps", "MAOZ como pantalla de inicio",
             "Así, al encender el carro o al tocar la casita, aparece MAOZ y no el menú de fábrica. "
             + "Toca «Fijar», elige MAOZ y luego «Siempre».", "Fijar") {
@@ -346,20 +342,19 @@ final class Guia {
             Boolean ok(Main a) { return a.maozIsHome(); }
         });
         l.add(new Step("verified_user", "Permisos",
-            "MAOZ necesita tu ubicación (mapa y kilometraje), el micrófono (Jarvis) y la memoria (mapas y fotos). "
+            "MAOZ necesita tu ubicación (mapa y kilometraje) y la memoria (mapas y fotos). "
             + "Toca «Dar permisos» y responde «Permitir» a cada uno. Nada sale de la pantalla.", "Dar permisos") {
             void run(Main a) {
                 if (Build.VERSION.SDK_INT < 23) return;
-                a.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.RECORD_AUDIO,
+                a.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_PERMS);
             }
             Boolean ok(Main a) {
-                return granted(a, Manifest.permission.ACCESS_FINE_LOCATION) && granted(a, Manifest.permission.RECORD_AUDIO)
-                    && granted(a, Manifest.permission.READ_EXTERNAL_STORAGE);
+                return granted(a, Manifest.permission.ACCESS_FINE_LOCATION) && granted(a, Manifest.permission.READ_EXTERNAL_STORAGE);
             }
         });
         l.add(new Step("music_note", "Ver la canción que suena",
-            "Para mostrar la canción, el artista y la carátula de Spotify, activa MAOZ en «Acceso a notificaciones». "
+            "Para mostrar la canción, el artista y la carátula de la app de música que suena, activa MAOZ en «Acceso a notificaciones». "
             + "Toca «Abrir», busca MAOZ en la lista, actívalo y vuelve con la flecha de atrás.", "Abrir") {
             void run(Main a) {
                 if (!start(a, new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))) a.maozAskNotif();
@@ -389,12 +384,12 @@ final class Guia {
             void run(Main a) { a.maozFn("carplay"); }
         });
         l.add(new Step("map", "El mapa sin internet",
-            "El mapa de Guayas, Santa Elena y Manabí ya viene dentro de MAOZ: busca lugares y te guía sin gastar datos. "
+            "El mapa de Guayaquil, Durán, Samborondón y vía a la Costa viene dentro de MAOZ: busca lugares y te guía sin gastar datos. "
             + "Toca «Probar» y escribe, por ejemplo, Mall del Sol.", "Probar") {
             void run(Main a) {
                 step++;   // al volver, la guía sigue en el paso siguiente
                 close(false);
-                a.maozToast("Cuando termines, di «abre la guía» o toca Jarvis → Guía para seguir");
+                a.maozToast("Cuando termines, vuelve a MAOZ para seguir la guía");
                 a.maozFn("nav_search");
             }
             Boolean ok(Main a) { return LiveMapView.fileMap != null; }
@@ -404,23 +399,6 @@ final class Guia {
             + "y te avisa del cambio de aceite.", "Escribir km") {
             void run(final Main a) { a.maozAskOdo(new Runnable() { public void run() { refresh(a); } }); }
             Boolean ok(Main a) { return prefs(a).contains("odo_base_km"); }
-        });
-        l.add(new Step("mic", "La voz sin internet",
-            "Para que Jarvis te entienda sin gastar datos, descarga el español una sola vez (unos 40 MB, mejor con WiFi): "
-            + "toca «Abrir», entra a «Reconocimiento de voz sin conexión» → Todos → Español (Latinoamérica) → Descargar. "
-            + "Si no aparece, Jarvis igual funciona con los datos del iPhone (muy poquito).", "Abrir") {
-            void run(Main a) {
-                Intent g = new Intent();
-                g.setComponent(new ComponentName("com.google.android.googlequicksearchbox", "com.google.android.voicesearch.greco3.languagepack.InstallActivity"));
-                start(a, g, new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS), new Intent("android.settings.VOICE_INPUT_SETTINGS"),
-                    new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
-            }
-        });
-        l.add(new Step("jarvis", "«Hola Jarvis»",
-            "Jarvis aprende tu voz: apaga la música y di «Hola Jarvis» tres veces cuando te lo pida. "
-            + "Después, con solo decirlo, se abre y te responde. Prueba: «pon la ubicación Mall del Sol».", "Enseñar mi voz") {
-            void run(Main a) { Jarvis.enroll(a); }
-            Boolean ok(Main a) { return WakeWord.enrolled(a) && prefs(a).getBoolean(Jarvis.P_WAKE, false); }
         });
         l.add(new Step("equalizer", "Tu sonido",
             "Elige el estilo que más escuchas (reggaetón, trap, pop, bachata…) y ajusta bajo, voz e instrumentos. "
@@ -434,10 +412,9 @@ final class Guia {
             void run(Main a) { PhoneDrop.openFotos(a); }
             Boolean ok(Main a) { return Fotos.count(a) > 0; }
         });
-        l.add(new Step("fact_check", "¡Todo listo, {n}!",
-            "• Di «Hola Jarvis» y pide lo que necesites: «llévame a casa», «volumen a 20», «modo reggaetón».\n"
-            + "• Mantén presionada la tarjeta del carro para ver tus fotos o el carro.\n"
-            + "• Esta guía siempre está en Jarvis → Guía, o di «abre la guía».",
+        l.add(new Step("fact_check", "¡Todo listo!",
+            "• Mantén presionada la tarjeta del carro para ver tus fotos o el carro.\n"
+            + "• Puedes volver a esta guía desde Ajustes.",
             null) { });
         return l;
     }

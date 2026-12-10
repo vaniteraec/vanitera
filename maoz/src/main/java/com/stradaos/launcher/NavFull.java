@@ -27,7 +27,7 @@ import java.util.Calendar;
  *
  * Arriba a la izquierda, la flecha del próximo giro con la distancia y la calle; abajo, la hora de llegada, los
  * minutos y los kilómetros que faltan, y botones grandes (Salir, Menú, Terminar). A la izquierda la velocidad
- * (roja al pasar el límite) y a la derecha centrar y Jarvis.
+ * (roja al pasar el límite) y a la derecha centrar.
  */
 final class NavFull {
     private NavFull() { }
@@ -217,15 +217,11 @@ final class NavFull {
         overlay.addView(limitTv, ll);
         limitTv.setVisibility(View.GONE);
 
-        // ── derecha: centrar y Jarvis ──
+        // ── centrar ──
         LinearLayout right = new LinearLayout(a);
         right.setOrientation(LinearLayout.VERTICAL);
         recenter = circle(a, "my_location", Main.solidCard(), Main.ICON, new Runnable() { public void run() { if (map != null) map.follow(); update(); } });
         right.addView(recenter, new LinearLayout.LayoutParams(px(68), px(68)));
-        View mic = circle(a, "mic", Main.RED, Color.WHITE, new Runnable() { public void run() { Jarvis.open(a, false); } });
-        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(px(68), px(68));
-        ml.topMargin = px(14);
-        right.addView(mic, ml);
         FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.BOTTOM);
         rl.rightMargin = px(18);
         rl.bottomMargin = px(narrow ? 120 : 18);

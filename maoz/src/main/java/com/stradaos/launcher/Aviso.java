@@ -249,7 +249,7 @@ final class Aviso {
                 String sub = "Llevas " + h + " h " + (m > 0 ? m + " min " : "") + "manejando. Para 10 minutos.";
                 show(a, "local_cafe", AMBER, "Hora de un descanso", sub, 9000, null);
                 if (!a.maozResumed()) system(a, 7302, "Hora de un descanso", sub);
-                Jarvis.say(a, "Llevas más de dos horas manejando. Te recomiendo un descanso de diez minutos.");
+                Nav.speakRaw(a, "Llevas más de dos horas manejando. Te recomiendo un descanso de diez minutos.");
             }
         } else if (!tripShown && lastMoving > 0 && now - lastMoving > 3 * 60_000L) {
             tripShown = true;

@@ -1102,7 +1102,7 @@ public class VideoCard extends FrameLayout {
             path.reset();
             path.addRoundRect(new android.graphics.RectF(l, t, r, b), rad, rad, android.graphics.Path.Direction.CW);
             // la línea: fuerte en las dos esquinas con brillo y apagada en las otras dos
-            int ec = Cobalto.glassEdge(light), clear = ec & 0x00FFFFFF;
+            int ec = Prem.lc() ? LightCockpit.glassEdge(light) : Cobalto.glassEdge(light), clear = ec & 0x00FFFFFF;   // 3.13: plata sobre tarjeta blanca
             line.setShader(new LinearGradient(l, t, r, b, new int[]{ec, clear, clear, ec}, new float[]{0f, 0.38f, 0.62f, 1f}, Shader.TileMode.CLAMP));
             float gr = rad * 2.6f, x1 = l + rad * 0.3f, y1 = t + rad * 0.3f, x2 = r - rad * 0.3f, y2 = b - rad * 0.3f;
             int hot = light ? 0xCCFFFFFF : 0xF2D6ECFF, mid = light ? 0x40FFFFFF : 0x807FB6FF, soft = light ? 0x30FFFFFF : 0x557FB6FF;

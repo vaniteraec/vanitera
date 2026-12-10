@@ -108,9 +108,9 @@ final class AudioFx {
 
     /** Desde la voz: pone un estilo por nombre. Devuelve el nombre puesto o null. */
     static String setStyle(Context c, String name) {
-        String n = VoiceCommands.norm(name);
+        String n = TextNorm.norm(name);
         for (Object[] s : STYLES) {
-            if (VoiceCommands.norm((String) s[0]).startsWith(n) || n.startsWith(VoiceCommands.norm((String) s[0]))) {
+            if (TextNorm.norm((String) s[0]).startsWith(n) || n.startsWith(TextNorm.norm((String) s[0]))) {
                 c.getSharedPreferences("launcher", 0).edit().putString(P_STYLE, (String) s[0]).putInt(P_BASS, (Integer) s[1])
                     .putInt(P_VOICE, (Integer) s[2]).putInt(P_TREBLE, (Integer) s[3]).putBoolean(P_ON, true).apply();
                 apply(c);

@@ -141,7 +141,8 @@ final class BtGps {
                     if (SystemClock.elapsedRealtime() - lastLine > 20000) { lastErr = "el celular dejó de mandar datos"; closeActive(); }
                 } else {
                     status = "esperando el celular";
-                    if (SystemClock.elapsedRealtime() - lastOutTry > 20000) callPhone(bt);
+                    // 3.10: reintenta cada 8 s (antes 20 s): tras un bache el GPS vuelve antes
+                    if (SystemClock.elapsedRealtime() - lastOutTry > 8000) callPhone(bt);
                 }
                 sleep(2000);
             } catch (Throwable e) {
@@ -351,6 +352,19 @@ final class BtGps {
             else lastApprox = SystemClock.elapsedRealtime();
             ui.post(new Runnable() { public void run() { Main a = main; if (a != null) a.maozBtFix(l); } });
         }
+    }
+
+    /**
+     * MAOZ 3.9: una línea «lat,lon,kmh,rumbo,precision» que llega por otra fuente (la ubicación del iPhone por internet,
+     * NetGps). Usa el mismo camino que la línea del Bluetooth.
+     */
+    static void feedLine(String line) {
+        final Location l = parse(line);
+        if (l == null) return;
+        lines++;
+        if (l.hasSpeed()) lastFix = SystemClock.elapsedRealtime();
+        else lastApprox = SystemClock.elapsedRealtime();
+        ui.post(new Runnable() { public void run() { Main a = main; if (a != null) a.maozBtFix(l); } });
     }
 
     /** Una línea «lat,lon,kmh,rumbo,precision» a Location. Null si no sirve. */

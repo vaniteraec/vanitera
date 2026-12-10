@@ -62,6 +62,10 @@ public class MediaWatcher {
         } catch (Throwable e) { return false; }
     }
 
+    private static boolean excluded(MediaController m) {
+        return m == null || PlaybackFilter.excludeFromPlayer(m.getPackageName());
+    }
+
     /** Escucha el estado de todas las sesiones (no solo la que se muestra). */
     private void watchAll(List<MediaController> list) {
         for (int i = 0; i < all.size(); i++) try { all.get(i).unregisterCallback(allCb.get(i)); } catch (Throwable ignored) { }
@@ -69,6 +73,7 @@ public class MediaWatcher {
         allCb.clear();
         if (list == null) return;
         for (final MediaController m : list) {
+            if (excluded(m)) continue;
             MediaController.Callback c = new MediaController.Callback() {
                 public void onPlaybackStateChanged(PlaybackState st) {
                     // otra app empezó a sonar y la que se muestra no: pasar a la que suena
@@ -98,11 +103,12 @@ public class MediaWatcher {
         watchAll(list);
         MediaController best = null;
         if (list != null) {
-            for (MediaController m : list) if (playing(m)) { best = m; break; }
+            for (MediaController m : list) if (!excluded(m) && playing(m)) { best = m; break; }
             // nada suena: se mantiene la que se mostraba si sigue activa; si no, la primera de la lista
             if (best == null && current != null)
-                for (MediaController m : list) if (m.getSessionToken().equals(current.getSessionToken())) { best = m; break; }
-            if (best == null && !list.isEmpty()) best = list.get(0);
+                for (MediaController m : list) if (!excluded(m) && m.getSessionToken().equals(current.getSessionToken())) { best = m; break; }
+            if (best == null)
+                for (MediaController m : list) if (!excluded(m)) { best = m; break; }
         }
         switchTo(best);
     }
@@ -118,8 +124,9 @@ public class MediaWatcher {
             return "sin acceso (" + e.getClass().getSimpleName() + ")";
         }
         if (list == null || list.isEmpty()) return "ninguna (ninguna app publica lo que suena)";
-        StringBuilder sb = new StringBuilder(list.size() + "");
+        StringBuilder sb = new StringBuilder();
         for (MediaController m : list) {
+            if (excluded(m)) continue;
             boolean cur = w.current != null && w.current.getSessionToken().equals(m.getSessionToken());
             String st = "?";
             try {
@@ -138,7 +145,7 @@ public class MediaWatcher {
             } catch (Throwable ignored) { }
             sb.append("\n  ").append(cur ? "* " : "· ").append(m.getPackageName()).append(": ").append(st).append(", ").append(song);
         }
-        return sb.toString();
+        return sb.length() == 0 ? "ninguna (ninguna app publica lo que suena)" : sb.toString();
     }
 
     /** true si hay una sesión activa de cualquier app (aunque esté en pausa). */

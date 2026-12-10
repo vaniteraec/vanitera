@@ -19,8 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * MAOZ 3.5: todos los lugares de Guayas y Manabí sin internet (consultorios, torres médicas, gasolineras, farmacias,
- * restaurantes, bancos…), unos 71 mil, desde Overture Maps (© Overture Maps Foundation, licencia CDLA Permissive 2.0).
+ * MAOZ 3.7: más de 53 mil lugares de Guayaquil, Durán, Samborondón y vía a la Costa, desde Overture Maps y OSM.
  *
  * El archivo assets/maoz/lugares.db (SQLite con índice de texto FTS4) se copia una sola vez a la memoria de la radio
  * y se consulta en milisegundos: así salen «Omni Hospital Torre 1», «Primax Juan Tanca Marengo» o «Clínica Úraga»
@@ -30,7 +29,7 @@ final class Lugares {
     private Lugares() { }
 
     /** Subirlo cada vez que cambie el archivo de assets (se vuelve a copiar). */
-    static final int VERSION = 2;   // 3.6: +26 mil lugares (OpenStreetMap, barrios, paradas, edificios) y las esquinas
+    static final int VERSION = 3;   // 3.7: catálogo compacto de Guayaquil, Durán, Samborondón y vía a la Costa
     private static final String ASSET = "maoz/lugares.db";
 
     private static Context app;
@@ -151,7 +150,8 @@ final class Lugares {
             : "(p.la-(" + lat + "))*(p.la-(" + lat + "))+(p.lo-(" + lon + "))*(p.lo-(" + lon + "))";
         Cursor c = null;
         try {
-            c = d.rawQuery("SELECT p.id,p.n,p.s,p.la,p.lo,p.cf,p.g FROM f JOIN p ON p.id=f.docid WHERE f MATCH ? ORDER BY " + order
+            c = d.rawQuery("SELECT p.id,p.n,p.s,p.la,p.lo,p.cf,p.g FROM f JOIN p ON p.id=f.docid WHERE f MATCH ? "
+                + "AND p.la BETWEEN -2.40 AND -1.85 AND p.lo BETWEEN -80.20 AND -79.70 ORDER BY " + order
                 + " LIMIT " + limit, new String[]{m});
             while (c.moveToNext()) {
                 long id = c.getLong(0);
@@ -333,7 +333,8 @@ final class Lugares {
         String qa = TextUtils.join(",", A.keySet()), qb = TextUtils.join(",", B.keySet());
         Cursor c = null;
         try {
-            c = d.rawQuery("SELECT rowid,a,b,la,lo FROM x WHERE (a IN (" + qa + ") AND b IN (" + qb + ")) OR (a IN (" + qb + ") AND b IN (" + qa + ")) LIMIT 200", null);
+            c = d.rawQuery("SELECT rowid,a,b,la,lo FROM x WHERE ((a IN (" + qa + ") AND b IN (" + qb + ")) OR (a IN (" + qb + ") AND b IN (" + qa + "))) "
+                + "AND la BETWEEN -2.40 AND -1.85 AND lo BETWEEN -80.20 AND -79.70 LIMIT 200", null);
             while (c.moveToNext()) {
                 long x = c.getLong(1), y = c.getLong(2);
                 Object[] sa = A.get(x), sb = B.get(y);
@@ -362,7 +363,8 @@ final class Lugares {
         Cursor c = null;
         try {
             double b = 0.012;
-            c = d.rawQuery("SELECT n,la,lo FROM p WHERE c='barrio' AND la BETWEEN ? AND ? AND lo BETWEEN ? AND ?",
+            c = d.rawQuery("SELECT n,la,lo FROM p WHERE c='barrio' AND la BETWEEN ? AND ? AND lo BETWEEN ? AND ? "
+                + "AND la BETWEEN -2.40 AND -1.85 AND lo BETWEEN -80.20 AND -79.70",
                 new String[]{String.valueOf(la - b), String.valueOf(la + b), String.valueOf(lo - b), String.valueOf(lo + b)});
             String best = null;
             double bd = 1300;
@@ -470,7 +472,8 @@ final class Lugares {
             out.clear();
             Cursor c = null;
             try {
-                c = d.rawQuery("SELECT id,n,s,la,lo,cf,g FROM p WHERE la BETWEEN ? AND ? AND lo BETWEEN ? AND ? AND " + where,
+                c = d.rawQuery("SELECT id,n,s,la,lo,cf,g FROM p WHERE la BETWEEN ? AND ? AND lo BETWEEN ? AND ? "
+                    + "AND la BETWEEN -2.40 AND -1.85 AND lo BETWEEN -80.20 AND -79.70 AND " + where,
                     new String[]{String.valueOf(lat - b), String.valueOf(lat + b), String.valueOf(lon - b), String.valueOf(lon + b)});
                 while (c.moveToNext()) {
                     Hit h = new Hit();
@@ -501,7 +504,8 @@ final class Lugares {
         if (d == null) return out;
         Cursor c = null;
         try {
-            c = d.rawQuery("SELECT id,n,la,lo,g,cf FROM p WHERE la BETWEEN ? AND ? AND lo BETWEEN ? AND ? AND g IN (1,2,3,4,5,6,11) AND cf>=0.5 ORDER BY cf DESC LIMIT " + max,
+            c = d.rawQuery("SELECT id,n,la,lo,g,cf FROM p WHERE la BETWEEN ? AND ? AND lo BETWEEN ? AND ? "
+                + "AND la BETWEEN -2.40 AND -1.85 AND lo BETWEEN -80.20 AND -79.70 AND g IN (1,2,3,4,5,6,11) AND cf>=0.5 ORDER BY cf DESC LIMIT " + max,
                 new String[]{String.valueOf(s), String.valueOf(n), String.valueOf(w), String.valueOf(e)});
             while (c.moveToNext()) {
                 Hit h = new Hit();
