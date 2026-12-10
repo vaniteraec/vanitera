@@ -64,8 +64,11 @@ final class WifiSender {
                     t.start();
                 }
             } catch (Throwable e) {
-                status = "Wi-Fi: " + e.getClass().getSimpleName();
-                sleep(3000);
+                // al parar (stop) el socket se cierra a propósito: eso no es un error
+                if (on) {
+                    status = "Wi-Fi: " + e.getClass().getSimpleName();
+                    sleep(3000);
+                }
             } finally {
                 close(ss);
                 if (server == ss) server = null;
