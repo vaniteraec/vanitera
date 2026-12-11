@@ -105,11 +105,11 @@ public class SearchPanel extends LinearLayout {
             if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0)
                 t = cm.getPrimaryClip().getItemAt(0).coerceToText(getContext());
             if (t == null || t.toString().trim().isEmpty()) {
-                status.setText("COPIA PRIMERO UN ENLACE O UNA UBICACIÓN (WHATSAPP, GOOGLE MAPS)");
+                setStatus("COPIA PRIMERO UN ENLACE O UNA UBICACIÓN (WHATSAPP, GOOGLE MAPS)");
                 return;
             }
             hideKeyboard();
-            status.setText("LEYENDO LA UBICACIÓN…");
+            setStatus("LEYENDO LA UBICACIÓN…");
             host.resolveText(t.toString());
         });
         chips.addView(paste, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 0, 8, 0));
