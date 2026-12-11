@@ -1119,7 +1119,7 @@ public class MainActivity extends Activity {
         } else {
             ivArt.setImageResource(R.drawable.ic_music);
             ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            ivArt.setImageTintList(ColorStateList.valueOf(title == null ? 0xFFB5BEC8 : U.ACCENT));
+            ivArt.setImageTintList(ColorStateList.valueOf(source.startsWith("Desde") ? U.ACCENT : 0xFFB5BEC8));
             int p = U.px(60);
             ivArt.setPadding(p, p, p, p);
             miniArt.setImageResource(R.drawable.ic_music);
