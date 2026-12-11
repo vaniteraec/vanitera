@@ -75,6 +75,8 @@ public class MapCard extends FrameLayout {
     private final ImageView navIcon, muteBtn;
     private final TextView navDist, navStreet, navEta, navEtaSub;
     private NavListener.Nav extNav;
+    private final CompassView compass;
+    private boolean headingUp;
 
     MapCard(MainActivity a) {
         super(a);
@@ -103,6 +105,8 @@ public class MapCard extends FrameLayout {
             map = m;
             m.getUiSettings().setAttributionGravity(Gravity.BOTTOM | Gravity.END);
             m.getUiSettings().setAttributionMargins(0, 0, U.px(6), U.px(6));
+            m.addOnCameraMoveListener(() -> compass.setBearing((float) m.getCameraPosition().bearing));
+            m.addOnCameraIdleListener(() -> compass.setBearing((float) m.getCameraPosition().bearing));
             m.addOnCameraMoveStartedListener(reason -> {
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false;
             });
@@ -152,6 +156,11 @@ public class MapCard extends FrameLayout {
 
         // Botones de vidrio a la derecha.
         LinearLayout btns = U.col(c);
+        headingUp = act.headingUp();
+        compass = new CompassView(c);
+        compass.setHeadingUp(headingUp);
+        compass.setOnClickListener(v -> toggleHeadingUp());
+        btns.addView(compass, U.margins(U.lp(U.px(48), U.px(48)), 0, 0, 0, 10));
         ImageView layers = U.roundButton(c, R.drawable.ic_layers, 48, U.INK);
         ImageView mic = U.roundButton(c, R.drawable.ic_mic, 48, U.INK);
         ImageView search = U.roundButton(c, R.drawable.ic_search, 48, U.INK);
@@ -310,14 +319,27 @@ public class MapCard extends FrameLayout {
         if (follow) camera(900);
     }
 
+    /** Cambia entre "dirección de viaje arriba" (como Google Maps) y "norte arriba". */
+    void toggleHeadingUp() {
+        headingUp = !headingUp;
+        act.setHeadingUp(headingUp);
+        compass.setHeadingUp(headingUp);
+        android.widget.Toast.makeText(getContext(), headingUp ? "El mapa gira según hacia dónde vas" : "Norte arriba", android.widget.Toast.LENGTH_SHORT).show();
+        follow = true;
+        camera(600);
+    }
+
     private void camera(int ms) {
         if (map == null || Double.isNaN(lat)) return;
         boolean navigating = nav != null;
-        double z = navigating ? (speedKmh > 70 ? 15.5 : speedKmh > 35 ? 16.3 : 17.0) : (speedKmh > 60 ? 15.0 : 16.0);
+        boolean moving = speedKmh > 5;
+        double z = navigating ? (speedKmh > 70 ? 15.5 : speedKmh > 35 ? 16.3 : 17.0) : (speedKmh > 60 ? 15.0 : moving ? 16.3 : 16.0);
         double left = navPanel.getVisibility() == VISIBLE ? navPanel.getWidth() : 0;
+        boolean rotate = headingUp && (navigating || moving || heading != 0);
+        double tilt = headingUp && (navigating || moving) ? (navigating ? 50 : 40) : 0;
         CameraPosition cp = new CameraPosition.Builder().target(new LatLng(lat, lon)).zoom(z)
-                .bearing(navigating ? heading : 0).tilt(navigating ? 50 : 0)
-                .padding(left, navigating ? getHeight() * 0.35 : 0, 0, 0).build();
+                .bearing(rotate ? heading : 0).tilt(tilt)
+                .padding(left, tilt > 0 ? getHeight() * 0.35 : 0, 0, 0).build();
         if (ms <= 0) map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
         else map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), ms);
     }

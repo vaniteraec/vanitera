@@ -142,7 +142,11 @@ jobs:
             sleep 1
             adb emu geo fix -79.8891 -2.1894
             adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_nav true
-            sleep 20
+            sleep 14
+            adb emu geo fix -79.88915 -2.18920
+            sleep 3
+            adb emu geo fix -79.88905 -2.18890
+            sleep 3
             adb emu geo fix -79.8890 -2.1890
             sleep 6
             adb exec-out screencap -p > shots/9-navegando.png

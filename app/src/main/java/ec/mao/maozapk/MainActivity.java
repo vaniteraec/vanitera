@@ -475,6 +475,10 @@ public class MainActivity extends Activity {
 
     String mapStyle() { return prefs.getString("mapStyle", "google"); }
 
+    boolean headingUp() { return prefs.getBoolean("headingUp", true); }
+
+    void setHeadingUp(boolean h) { prefs.edit().putBoolean("headingUp", h).apply(); }
+
     private void showPageInternal(int p) {
         if (p == P_BT) {
             openBluetoothApp();
