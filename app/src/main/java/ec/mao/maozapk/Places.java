@@ -43,8 +43,9 @@ final class Places {
     };
 
     static List<Place> search(String q, double lat, double lon) throws Exception {
-        String url = "https://photon.komoot.io/api/?limit=15&q=" + URLEncoder.encode(q, "UTF-8")
-                + String.format(Locale.US, "&lat=%.5f&lon=%.5f&location_bias_scale=0.4", lat, lon);
+        // Solo Ecuador continental y Galápagos.
+        String url = "https://photon.komoot.io/api/?limit=20&bbox=-92.1,-5.1,-75.1,1.7&q=" + URLEncoder.encode(q, "UTF-8")
+                + String.format(Locale.US, "&lat=%.5f&lon=%.5f&location_bias_scale=0.3", lat, lon);
         JSONObject root = new JSONObject(get(url));
         JSONArray feats = root.getJSONArray("features");
         List<Place> out = new ArrayList<>();
@@ -70,14 +71,17 @@ final class Places {
             }
             p.detail = android.text.TextUtils.join(", ", parts);
             p.dist = dist(lat, lon, p.lat, p.lon);
-            out.add(p);
+            if (p.dist > 1_200_000f) continue;
+            boolean dup = false;
+            for (Place o : out) if (o.name.equalsIgnoreCase(p.name) && dist(o.lat, o.lon, p.lat, p.lon) < 300) { dup = true; break; }
+            if (!dup) out.add(p);
         }
         return out;
     }
 
     static List<Place> nearby(String filter, String label, double lat, double lon) throws Exception {
         String q = String.format(Locale.US,
-                "[out:json][timeout:20];nwr%s(around:6000,%.5f,%.5f);out center 60;", filter, lat, lon);
+                "[out:json][timeout:25];nwr%s(around:5000,%.5f,%.5f);out center 50;", filter, lat, lon);
         JSONObject root = new JSONObject(get("https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(q, "UTF-8")));
         JSONArray els = root.getJSONArray("elements");
         List<Place> out = new ArrayList<>();
@@ -141,7 +145,7 @@ final class Places {
     private static String get(String u) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         c.setConnectTimeout(10000);
-        c.setReadTimeout(20000);
+        c.setReadTimeout(30000);
         c.setRequestProperty("User-Agent", "MAOZAPK/1.0 (launcher personal de auto)");
         c.setRequestProperty("Accept-Language", "es");
         try (InputStream in = c.getInputStream()) {
