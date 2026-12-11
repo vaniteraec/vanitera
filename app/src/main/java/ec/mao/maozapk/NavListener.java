@@ -27,6 +27,16 @@ public class NavListener extends NotificationListenerService {
     static volatile boolean connected;
     private static final Handler main = new Handler(Looper.getMainLooper());
 
+    /** Última notificación de música (respaldo cuando la app no publica sesión). */
+    static volatile Music music;
+    static volatile Runnable onMusic;
+
+    static final class Music {
+        String pkg = "", title = "", text = "";
+        Bitmap art;
+        android.media.session.MediaSession.Token token;
+    }
+
     static final class Nav {
         String title = "", text = "", sub = "", app = "";
         Bitmap icon;
@@ -58,8 +68,43 @@ public class NavListener extends NotificationListenerService {
         handle(sbn, true);
     }
 
+    private static boolean musicPkg(String pkg) {
+        String p = pkg.toLowerCase(java.util.Locale.ROOT);
+        return p.contains("music") || p.contains("bt") || p.contains("bluetooth") || p.contains("a2dp")
+                || p.contains("spotify") || p.contains("player") || p.contains("audio") || p.contains("media");
+    }
+
+    private void handleMusic(StatusBarNotification sbn, boolean removed) {
+        String pkg = sbn.getPackageName();
+        if (pkg.equals(getPackageName()) || MAPS.equals(pkg) || WAZE.equals(pkg)) return;
+        Notification n = sbn.getNotification();
+        Bundle e = n.extras;
+        Object tok = e == null ? null : e.get(Notification.EXTRA_MEDIA_SESSION);
+        boolean transport = Notification.CATEGORY_TRANSPORT.equals(n.category);
+        if (tok == null && !transport && !musicPkg(pkg)) return;
+        if (removed) {
+            Music m = music;
+            if (m != null && m.pkg.equals(pkg)) { music = null; post(onMusic); }
+            return;
+        }
+        if (e == null) return;
+        CharSequence title = e.getCharSequence(Notification.EXTRA_TITLE);
+        if (title == null || title.length() == 0) return;
+        if (tok == null && !transport && (n.flags & Notification.FLAG_ONGOING_EVENT) == 0) return;
+        Music m = new Music();
+        m.pkg = pkg;
+        m.title = title.toString();
+        CharSequence text = e.getCharSequence(Notification.EXTRA_TEXT);
+        m.text = text == null ? "" : text.toString();
+        m.art = largeIcon(n, e);
+        if (tok instanceof android.media.session.MediaSession.Token) m.token = (android.media.session.MediaSession.Token) tok;
+        music = m;
+        post(onMusic);
+    }
+
     private void handle(StatusBarNotification sbn, boolean removed) {
         String pkg = sbn.getPackageName();
+        try { handleMusic(sbn, removed); } catch (Exception ignored) {}
         if (!MAPS.equals(pkg) && !WAZE.equals(pkg)) return;
         Notification n = sbn.getNotification();
         boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
@@ -111,8 +156,7 @@ public class NavListener extends NotificationListenerService {
         return null;
     }
 
-    private static void notifyChange() {
-        Runnable r = onChange;
-        if (r != null) main.post(r);
-    }
+    private static void notifyChange() { post(onChange); }
+
+    private static void post(Runnable r) { if (r != null) main.post(r); }
 }

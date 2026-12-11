@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
     private View homePage, mapPage, musicPage, appsPage, setPage;
     private FrameLayout homeMapSlot, mapPageSlot;
     private MapCard mapCard;
+    private SearchPanel search;
     private final LinearLayout[] navItems = new LinearLayout[6];
     private int page = P_HOME;
 
@@ -167,6 +168,8 @@ public class MainActivity extends Activity {
         MapCard.configure(getApplicationContext());
         setContentView(buildRoot());
         loadCarPhoto();
+        registerTrackReceiver();
+        NavListener.onMusic = this::useNotificationSession;
         NavListener.onChange = () -> {
             if (mapCard != null) mapCard.updateNav(NavListener.current);
         };
@@ -179,6 +182,13 @@ public class MainActivity extends Activity {
 
     /** Solo para capturas de prueba: am start --ei demo_speed 45 */
     private void readDemo(Intent i) {
+        if (i != null && i.hasExtra("demo_search")) {
+            String q = i.getStringExtra("demo_search");
+            ui.postDelayed(() -> openSearch(q), 300);
+        }
+        if (i != null && i.hasExtra("demo_cat")) {
+            ui.postDelayed(() -> openSearch(null), 300);
+        }
         if (i != null && i.hasExtra("demo_speed")) {
             demoSpeed = i.getIntExtra("demo_speed", 0);
             setSpeedUi(demoSpeed);
@@ -207,6 +217,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         NavListener.onChange = null;
+        NavListener.onMusic = null;
+        try { unregisterReceiver(trackRx); } catch (Exception ignored) {}
         try { if (lm != null) { lm.removeUpdates(locListener); lm.unregisterGnssStatusCallback(gnss); } } catch (Exception ignored) {}
         bg.shutdownNow();
         mapCard.destroy();
@@ -222,6 +234,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (search != null && search.getVisibility() == View.VISIBLE) { closeSearch(); return; }
         if (page != P_HOME) showPage(P_HOME);
     }
 
@@ -344,6 +357,7 @@ public class MainActivity extends Activity {
             openBluetoothApp();
             return;
         }
+        if (p != P_MAP) closeSearch();
         page = p;
         homePage.setVisibility(p == P_HOME ? View.VISIBLE : View.GONE);
         mapPage.setVisibility(p == P_MAP ? View.VISIBLE : View.GONE);
@@ -488,10 +502,58 @@ public class MainActivity extends Activity {
     }
 
     private View buildMapPage() {
+        FrameLayout pg = new FrameLayout(this);
         mapPageSlot = new FrameLayout(this);
-        mapPageSlot.setPadding(0, U.px(6), 0, U.px(10));
-        mapPageSlot.setClipToPadding(false);
-        return mapPageSlot;
+        pg.addView(mapPageSlot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        search = new SearchPanel(this, new SearchPanel.Host() {
+            @Override public double[] here() {
+                return lastLoc != null ? new double[]{lastLoc.getLatitude(), lastLoc.getLongitude()} : new double[]{-2.1894, -79.8891};
+            }
+            @Override public void go(Places.Place p) { navigateTo(p); }
+            @Override public void goText(String t) { closeSearch(); startNavigation(t); }
+            @Override public void showOnMap(List<Places.Place> list, int sel) { mapCard.showResults(list, sel); }
+            @Override public void voice() { voiceDestination(); }
+            @Override public void close() { closeSearch(); }
+            @Override public List<String> recents() { return MainActivity.this.recents(); }
+            @Override public String place(String key) { return prefs.getString(key, null); }
+        });
+        search.setVisibility(View.GONE);
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(U.px(480), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
+        sl.setMargins(U.px(14), U.px(14), 0, U.px(14));
+        pg.addView(search, sl);
+        mapCard.results.onPick = i -> search.selectFromMap(i);
+        return pg;
+    }
+
+    void openSearch(String query) {
+        if (page != P_MAP) showPage(P_MAP);
+        mapCard.setSearching(true);
+        search.open(query);
+    }
+
+    private void closeSearch() {
+        if (search == null || search.getVisibility() != View.VISIBLE) return;
+        search.hideKeyboard();
+        search.setVisibility(View.GONE);
+        mapCard.setSearching(false);
+        mapCard.recenter();
+    }
+
+    private void navigateTo(Places.Place p) {
+        saveRecent(p.name);
+        closeSearch();
+        String ll = String.format(Locale.US, "%.6f,%.6f", p.lat, p.lon);
+        Intent i;
+        if (isWaze() && installed(NavListener.WAZE)) {
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?ll=" + ll + "&navigate=yes"));
+            i.setPackage(NavListener.WAZE);
+        } else if (installed(NavListener.MAPS)) {
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + ll));
+            i.setPackage(NavListener.MAPS);
+        } else {
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + ll + "?q=" + ll + "(" + Uri.encode(p.name) + ")"));
+        }
+        if (!launch(i)) Toast.makeText(this, "Instala Google Maps o Waze en la radio", Toast.LENGTH_LONG).show();
     }
 
     private View buildMusic() {
@@ -868,37 +930,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    void askDestination() {
-        LinearLayout box = U.col(this);
-        box.setPadding(U.px(28), U.px(16), U.px(28), 0);
-        EditText et = new EditText(this);
-        et.setHint("Lugar, dirección o negocio");
-        et.setSingleLine(true);
-        et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        et.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(24));
-        box.addView(et);
-        AlertDialog[] dlg = new AlertDialog[1];
-        List<String> quick = new ArrayList<>();
-        String home = prefs.getString("home", null), work = prefs.getString("work", null);
-        if (home != null) quick.add("🏠  Casa|" + home);
-        if (work != null) quick.add("💼  Trabajo|" + work);
-        for (String r : recents()) quick.add("🕑  " + r + "|" + r);
-        for (String q : quick) {
-            String[] parts = q.split("\\|", 2);
-            TextView t = U.text(this, parts[0], 20, U.INK, false);
-            t.setPadding(U.px(4), U.px(14), U.px(4), U.px(14));
-            t.setOnClickListener(v -> { if (dlg[0] != null) dlg[0].dismiss(); startNavigation(parts[1]); });
-            box.addView(t);
-        }
-        dlg[0] = new AlertDialog.Builder(this)
-                .setTitle("¿A dónde vamos?")
-                .setView(box)
-                .setPositiveButton("Ir", (d, w) -> startNavigation(et.getText().toString()))
-                .setNegativeButton("Cancelar", null)
-                .create();
-        et.setOnEditorActionListener((v, a, e) -> { dlg[0].dismiss(); startNavigation(et.getText().toString()); return true; });
-        dlg[0].show();
-    }
+    void askDestination() { openSearch(null); }
 
     private List<String> recents() {
         List<String> out = new ArrayList<>();
@@ -911,7 +943,7 @@ public class MainActivity extends Activity {
         List<String> r = recents();
         r.remove(d);
         r.add(0, d);
-        while (r.size() > 4) r.remove(r.size() - 1);
+        while (r.size() > 6) r.remove(r.size() - 1);
         prefs.edit().putString("recents", android.text.TextUtils.join("\n", r)).apply();
     }
 
@@ -937,7 +969,7 @@ public class MainActivity extends Activity {
         if (result != RESULT_OK || data == null) return;
         if (code == REQ_VOICE) {
             ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (r != null && !r.isEmpty()) startNavigation(r.get(0));
+            if (r != null && !r.isEmpty()) openSearch(r.get(0));
         } else if (code == REQ_CAR && data.getData() != null) {
             saveCarPhoto(data.getData());
         }
@@ -961,7 +993,7 @@ public class MainActivity extends Activity {
     private final MediaController.Callback mediaCb = new MediaController.Callback() {
         @Override public void onPlaybackStateChanged(PlaybackState s) { updateMusicUi(); }
         @Override public void onMetadataChanged(MediaMetadata m) { updateMusicUi(); }
-        @Override public void onSessionDestroyed() { controller = null; setupMediaAgain(); }
+        @Override public void onSessionDestroyed() { controller = null; setupMediaAgain(); useNotificationSession(); }
     };
 
     private void setupMediaAgain() { mediaReady = false; setupMedia(); }
@@ -995,94 +1027,177 @@ public class MainActivity extends Activity {
         updateMusicUi();
     }
 
-    private void updateMusicUi() {
-        if (tvTitle == null) return;
-        MediaController c = controller;
-        MediaMetadata m = c == null ? null : c.getMetadata();
-        if (c == null || m == null) {
-            tvSrc.setText(notifAllowed() ? "Reproductor" : "Da el permiso en Ajustes para ver la canción");
-            tvTitle.setText("Sin música sonando");
-            tvArtist.setText("Bluetooth, Spotify, YouTube Music…");
-            ivArt.setImageBitmap(null);
-            ivArt.setImageResource(R.drawable.ic_music);
-            ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            ivArt.setImageTintList(ColorStateList.valueOf(0xFFB5BEC8));
-            int p = U.px(60);
-            ivArt.setPadding(p, p, p, p);
-            ivPlay.setImageResource(R.drawable.ic_play);
-            miniPlay.setImageResource(R.drawable.ic_play);
-            miniTitle.setText("Sin música sonando");
-            miniArtist.setText("Toca para abrir el reproductor");
-            miniArt.setImageResource(R.drawable.ic_music);
-            miniArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-            int mp = U.px(16);
-            miniArt.setPadding(mp, mp, mp, mp);
-            miniArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            miniSeek.setProgress(0f);
-            tvPos.setText("0:00");
-            tvDur.setText("0:00");
-            seek.setProgress(0f);
-            return;
+    // Respaldo: lo que llega por Bluetooth (AVRCP) o por avisos de otras apps.
+    private String fbTitle, fbArtist, fbSource;
+    private boolean fbPlaying;
+    private long fbDur, fbPos, fbPosAt;
+
+    private final android.content.BroadcastReceiver trackRx = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            String a = i.getAction();
+            if (a == null) return;
+            try {
+                if (a.startsWith("android.bluetooth.avrcp-controller")) {
+                    MediaMetadata md = i.getParcelableExtra("android.bluetooth.avrcp-controller.profile.extra.TRACK");
+                    PlaybackState ps = i.getParcelableExtra("android.bluetooth.avrcp-controller.profile.extra.PLAYBACK");
+                    if (md != null) {
+                        fbTitle = md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                        fbArtist = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                        fbDur = md.getLong(MediaMetadata.METADATA_KEY_DURATION);
+                        fbSource = "Bluetooth del teléfono";
+                    }
+                    if (ps != null) {
+                        fbPlaying = ps.getState() == PlaybackState.STATE_PLAYING;
+                        fbPos = ps.getPosition();
+                        fbPosAt = SystemClock.elapsedRealtime();
+                    }
+                } else {
+                    String t = i.getStringExtra("track");
+                    if (t != null) {
+                        fbTitle = t;
+                        fbArtist = i.getStringExtra("artist");
+                        fbSource = a.contains("spotify") ? "Spotify" : "Reproductor";
+                    }
+                    if (i.hasExtra("playing")) fbPlaying = i.getBooleanExtra("playing", false);
+                    if (i.hasExtra("isPlaying")) fbPlaying = i.getBooleanExtra("isPlaying", false);
+                    long d = i.getLongExtra("duration", 0);
+                    if (d == 0) d = i.getIntExtra("length", 0);
+                    if (d > 0) fbDur = d;
+                    long ps = i.getLongExtra("position", -1);
+                    if (ps == -1) ps = i.getIntExtra("playbackPosition", -1);
+                    if (ps >= 0) { fbPos = ps; fbPosAt = SystemClock.elapsedRealtime(); }
+                }
+            } catch (Exception ignored) {
+            }
+            updateMusicUi();
         }
-        tvSrc.setText("Desde: " + appLabel(c.getPackageName()));
-        String title = m.getString(MediaMetadata.METADATA_KEY_TITLE);
-        String artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST);
-        if (artist == null) artist = m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
-        tvTitle.setText(title == null ? "Sin título" : title);
+    };
+
+    private void registerTrackReceiver() {
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction("android.bluetooth.avrcp-controller.profile.action.TRACK_EVENT");
+        f.addAction("com.android.music.metachanged");
+        f.addAction("com.android.music.playstatechanged");
+        f.addAction("com.android.music.queuechanged");
+        f.addAction("com.spotify.music.metadatachanged");
+        f.addAction("com.spotify.music.playbackstatechanged");
+        f.addAction("com.sec.android.app.music.metachanged");
+        f.addAction("com.htc.music.metachanged");
+        f.addAction("com.miui.player.metachanged");
+        try { registerReceiver(trackRx, f); } catch (Exception ignored) {}
+    }
+
+    /** Si hay una notificación de música con sesión, la usa para controlar. */
+    private void useNotificationSession() {
+        NavListener.Music m = NavListener.music;
+        if (controller == null && m != null && m.token != null) {
+            try {
+                controller = new MediaController(this, m.token);
+                controller.registerCallback(mediaCb, ui);
+            } catch (Exception ignored) {
+            }
+        }
+        updateMusicUi();
+    }
+
+    private void showSong(String source, String title, String artist, Bitmap art, boolean playing) {
+        tvSrc.setText(source);
+        tvTitle.setText(title);
         tvArtist.setText(artist == null ? "" : artist);
-        Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
-        if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
-        if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+        miniTitle.setText(title);
+        miniArtist.setText(artist == null || artist.isEmpty() ? source : artist);
         if (art != null) {
             ivArt.setPadding(0, 0, 0, 0);
             ivArt.setImageTintList(null);
             ivArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
             ivArt.setImageBitmap(art);
-        } else {
-            ivArt.setImageResource(R.drawable.ic_music);
-            ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            ivArt.setImageTintList(ColorStateList.valueOf(U.ACCENT));
-            int p = U.px(60);
-            ivArt.setPadding(p, p, p, p);
-        }
-        PlaybackState s = c.getPlaybackState();
-        boolean playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
-        ivPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
-        miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
-        miniTitle.setText(tvTitle.getText());
-        miniArtist.setText(artist == null || artist.isEmpty() ? appLabel(c.getPackageName()) : artist);
-        if (art != null) {
             miniArt.setPadding(0, 0, 0, 0);
             miniArt.setImageTintList(null);
             miniArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
             miniArt.setImageBitmap(art);
         } else {
+            ivArt.setImageResource(R.drawable.ic_music);
+            ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            ivArt.setImageTintList(ColorStateList.valueOf(title == null ? 0xFFB5BEC8 : U.ACCENT));
+            int p = U.px(60);
+            ivArt.setPadding(p, p, p, p);
             miniArt.setImageResource(R.drawable.ic_music);
             miniArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
             int mp = U.px(16);
             miniArt.setPadding(mp, mp, mp, mp);
             miniArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
         }
-        updateProgress();
+        ivPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+    }
+
+    private void updateMusicUi() {
+        if (tvTitle == null) return;
+        MediaController c = controller;
+        MediaMetadata m = c == null ? null : c.getMetadata();
+        String mt = m == null ? null : m.getString(MediaMetadata.METADATA_KEY_TITLE);
+        if (m != null && mt != null && !mt.isEmpty()) {
+            String artist = m.getString(MediaMetadata.METADATA_KEY_ARTIST);
+            if (artist == null) artist = m.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+            Bitmap art = m.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (art == null) art = m.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+            PlaybackState s = c.getPlaybackState();
+            showSong("Desde: " + appLabel(c.getPackageName()), mt, artist, art,
+                    s != null && s.getState() == PlaybackState.STATE_PLAYING);
+            updateProgress();
+            return;
+        }
+        if (fbTitle != null && !fbTitle.isEmpty()) {
+            showSong("Desde: " + fbSource, fbTitle, fbArtist, null, fbPlaying);
+            updateProgress();
+            return;
+        }
+        NavListener.Music nm = NavListener.music;
+        if (nm != null) {
+            boolean playing = false;
+            if (c != null && c.getPlaybackState() != null) playing = c.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
+            showSong("Desde: " + appLabel(nm.pkg), nm.title, nm.text, nm.art, playing);
+            tvPos.setText("");
+            tvDur.setText("");
+            seek.setProgress(0f);
+            miniSeek.setProgress(0f);
+            return;
+        }
+        showSong(notifAllowed() ? "Reproductor" : "Falta el permiso en Ajustes > Indicaciones y música",
+                "Sin música sonando", "Pon música por Bluetooth o en una app", null, false);
+        tvPos.setText("0:00");
+        tvDur.setText("0:00");
+        seek.setProgress(0f);
+        miniSeek.setProgress(0f);
     }
 
     private void updateProgress() {
+        if (seek == null) return;
         MediaController c = controller;
-        if (c == null || c.getMetadata() == null || seek == null) return;
-        long dur = c.getMetadata().getLong(MediaMetadata.METADATA_KEY_DURATION);
-        PlaybackState s = c.getPlaybackState();
-        long pos = 0;
-        if (s != null) {
-            pos = s.getPosition();
-            if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
-                pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+        long dur = 0, pos = 0;
+        if (c != null && c.getMetadata() != null && c.getMetadata().getString(MediaMetadata.METADATA_KEY_TITLE) != null) {
+            dur = c.getMetadata().getLong(MediaMetadata.METADATA_KEY_DURATION);
+            PlaybackState s = c.getPlaybackState();
+            if (s != null) {
+                pos = s.getPosition();
+                if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) {
+                    pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+                }
             }
+        } else if (fbTitle != null) {
+            dur = fbDur;
+            pos = fbPos + (fbPlaying && fbPosAt > 0 ? SystemClock.elapsedRealtime() - fbPosAt : 0);
+        } else {
+            return;
         }
         if (dur > 0) pos = Math.min(pos, dur);
         tvPos.setText(mmss(pos));
         tvDur.setText(dur > 0 ? mmss(dur) : "--:--");
-        seek.setProgress(dur > 0 ? pos / (float) dur : 0f);
-        miniSeek.setProgress(dur > 0 ? pos / (float) dur : 0f);
+        float f = dur > 0 ? pos / (float) dur : 0f;
+        seek.setProgress(f);
+        miniSeek.setProgress(f);
     }
 
     private static String mmss(long ms) {
@@ -1103,6 +1218,7 @@ public class MainActivity extends Activity {
         AudioManager am = getSystemService(AudioManager.class);
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
         am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && fbTitle != null) { fbPlaying = !fbPlaying; updateMusicUi(); }
     }
 
     private void openMusicApp() {
@@ -1110,7 +1226,7 @@ public class MainActivity extends Activity {
             Intent i = getPackageManager().getLaunchIntentForPackage(controller.getPackageName());
             if (i != null && launch(i)) return;
         }
-        Intent i = findApp(new String[]{"music", "música", "musica", "spotify", "bt music"}, null);
+        Intent i = findApp(new String[]{"bt music", "música bt", "musica bt", "bluetooth music", "música bluetooth", "a2dp", "bt音乐", "music", "música", "musica", "spotify"}, new String[]{"btmusic", "bt.music", "a2dp", "music"});
         if (i != null) launch(i); else showPage(P_APPS);
     }
 

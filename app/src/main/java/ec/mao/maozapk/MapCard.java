@@ -29,6 +29,10 @@ import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Overlay;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.osmdroid.util.BoundingBox;
 
 /**
  * Tarjeta de vidrio con el mapa (OpenStreetMap en tonos suaves), tu posición y,
@@ -39,6 +43,9 @@ public class MapCard extends FrameLayout {
 
     final MapView map;
     private final PositionOverlay pos = new PositionOverlay();
+    final ResultsOverlay results = new ResultsOverlay();
+    private boolean searching;
+    private NavListener.Nav lastNav;
     private final LinearLayout navPanel, idlePill;
     private final ImageView navIcon;
     private final TextView navDist, navStreet, navEta;
@@ -92,6 +99,7 @@ public class MapCard extends FrameLayout {
         map.setMaxZoomLevel(19.0);
         map.getController().setZoom(zoom);
         map.getController().setCenter(GUAYAQUIL);
+        map.getOverlays().add(results);
         map.getOverlays().add(pos);
         map.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE) follow = false;
@@ -193,7 +201,34 @@ public class MapCard extends FrameLayout {
         map.invalidate();
     }
 
+    void setSearching(boolean s) {
+        searching = s;
+        if (!s) { results.list = new ArrayList<>(); results.sel = -1; map.invalidate(); }
+        updateNav(lastNav);
+    }
+
+    void showResults(List<Places.Place> list, int sel) {
+        results.list = list;
+        results.sel = sel;
+        follow = false;
+        if (sel >= 0 && sel < list.size()) {
+            Places.Place p = list.get(sel);
+            map.getController().animateTo(new GeoPoint(p.lat, p.lon), Math.max(map.getZoomLevelDouble(), 15.5), 600L);
+        } else if (list.size() > 1) {
+            List<GeoPoint> pts = new ArrayList<>();
+            for (Places.Place p : list) pts.add(new GeoPoint(p.lat, p.lon));
+            try { map.zoomToBoundingBox(BoundingBox.fromGeoPoints(pts).increaseByScale(1.3f), true); } catch (Exception ignored) {}
+        }
+        map.invalidate();
+    }
+
     void updateNav(NavListener.Nav n) {
+        lastNav = n;
+        if (searching) {
+            navPanel.setVisibility(GONE);
+            idlePill.setVisibility(GONE);
+            return;
+        }
         if (n == null) {
             navPanel.setVisibility(GONE);
             idlePill.setVisibility(VISIBLE);
@@ -219,6 +254,61 @@ public class MapCard extends FrameLayout {
     void pause() { map.onPause(); }
 
     void destroy() { map.onDetach(); }
+
+    /** Pines numerados de los resultados de búsqueda. */
+    static final class ResultsOverlay extends Overlay {
+        interface OnPick { void pick(int i); }
+        List<Places.Place> list = new ArrayList<>();
+        int sel = -1;
+        OnPick onPick;
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Point pt = new Point();
+
+        ResultsOverlay() {
+            txt.setColor(Color.WHITE);
+            txt.setTextAlign(Paint.Align.CENTER);
+            txt.setFakeBoldText(true);
+        }
+
+        @Override
+        public void draw(Canvas c, MapView mv, boolean shadow) {
+            if (shadow || list.isEmpty()) return;
+            float r = U.px(15);
+            txt.setTextSize(U.px(15));
+            for (int pass = 0; pass < 2; pass++) {
+                for (int i = 0; i < list.size(); i++) {
+                    boolean s = i == sel;
+                    if ((pass == 1) != s) continue;
+                    Places.Place p = list.get(i);
+                    mv.getProjection().toPixels(new GeoPoint(p.lat, p.lon), pt);
+                    float rr = s ? r * 1.3f : r;
+                    fill.setColor(0x40203860);
+                    c.drawCircle(pt.x, pt.y + U.px(3), rr + U.px(3), fill);
+                    fill.setColor(Color.WHITE);
+                    c.drawCircle(pt.x, pt.y, rr + U.px(3), fill);
+                    fill.setColor(s ? 0xFFE0453A : U.ACCENT);
+                    c.drawCircle(pt.x, pt.y, rr, fill);
+                    c.drawText(String.valueOf(i + 1), pt.x, pt.y + U.px(5), txt);
+                }
+            }
+        }
+
+        @Override
+        public boolean onSingleTapConfirmed(MotionEvent e, MapView mv) {
+            if (list.isEmpty()) return false;
+            float best = U.px(30);
+            int idx = -1;
+            for (int i = 0; i < list.size(); i++) {
+                Places.Place p = list.get(i);
+                mv.getProjection().toPixels(new GeoPoint(p.lat, p.lon), pt);
+                float d = (float) Math.hypot(pt.x - e.getX(), pt.y - e.getY());
+                if (d < best) { best = d; idx = i; }
+            }
+            if (idx >= 0 && onPick != null) { onPick.pick(idx); return true; }
+            return false;
+        }
+    }
 
     /** Flecha de tu posición. */
     static final class PositionOverlay extends Overlay {

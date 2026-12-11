@@ -1,0 +1,157 @@
+package ec.mao.maozapk;
+
+import android.location.Location;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Búsqueda de lugares con datos de OpenStreetMap, sin claves:
+ * Photon para sugerencias mientras escribes y Overpass para "cerca de mí".
+ */
+final class Places {
+    private Places() {}
+
+    static final class Place {
+        String name, detail, cat;
+        double lat, lon;
+        float dist = -1f;
+    }
+
+    /** Categorías rápidas: etiqueta, filtros de OpenStreetMap. */
+    static final String[][] CATS = {
+            {"Gasolineras", "[amenity=fuel]"},
+            {"Restaurantes", "[amenity~\"^(restaurant|fast_food)$\"]"},
+            {"Farmacias", "[amenity=pharmacy]"},
+            {"Cajeros y bancos", "[amenity~\"^(atm|bank)$\"]"},
+            {"Supermercados", "[shop~\"^(supermarket|convenience)$\"]"},
+            {"Hospitales", "[amenity~\"^(hospital|clinic)$\"]"},
+            {"Parqueaderos", "[amenity=parking]"},
+            {"Cafeterías", "[amenity=cafe]"},
+            {"Talleres", "[shop~\"^(car_repair|tyres)$\"]"},
+            {"Centros comerciales", "[shop=mall]"},
+    };
+
+    static List<Place> search(String q, double lat, double lon) throws Exception {
+        String url = "https://photon.komoot.io/api/?limit=15&q=" + URLEncoder.encode(q, "UTF-8")
+                + String.format(Locale.US, "&lat=%.5f&lon=%.5f&location_bias_scale=0.4", lat, lon);
+        JSONObject root = new JSONObject(get(url));
+        JSONArray feats = root.getJSONArray("features");
+        List<Place> out = new ArrayList<>();
+        for (int i = 0; i < feats.length(); i++) {
+            JSONObject f = feats.getJSONObject(i);
+            JSONObject pr = f.getJSONObject("properties");
+            JSONArray c = f.getJSONObject("geometry").getJSONArray("coordinates");
+            Place p = new Place();
+            p.lon = c.getDouble(0);
+            p.lat = c.getDouble(1);
+            String street = pr.optString("street", "");
+            String hn = pr.optString("housenumber", "");
+            String name = pr.optString("name", "");
+            if (name.isEmpty()) name = (street + " " + hn).trim();
+            if (name.isEmpty()) continue;
+            p.name = name;
+            p.cat = catName(pr.optString("osm_value", ""), pr.optString("type", ""));
+            List<String> parts = new ArrayList<>();
+            if (!street.isEmpty() && !name.startsWith(street)) parts.add((street + " " + hn).trim());
+            for (String k : new String[]{"district", "city", "state"}) {
+                String v = pr.optString(k, "");
+                if (!v.isEmpty() && !parts.contains(v) && !v.equals(name)) parts.add(v);
+            }
+            p.detail = android.text.TextUtils.join(", ", parts);
+            p.dist = dist(lat, lon, p.lat, p.lon);
+            out.add(p);
+        }
+        return out;
+    }
+
+    static List<Place> nearby(String filter, String label, double lat, double lon) throws Exception {
+        String q = String.format(Locale.US,
+                "[out:json][timeout:20];nwr%s(around:6000,%.5f,%.5f);out center 60;", filter, lat, lon);
+        JSONObject root = new JSONObject(get("https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(q, "UTF-8")));
+        JSONArray els = root.getJSONArray("elements");
+        List<Place> out = new ArrayList<>();
+        for (int i = 0; i < els.length(); i++) {
+            JSONObject e = els.getJSONObject(i);
+            JSONObject t = e.optJSONObject("tags");
+            Place p = new Place();
+            if (e.has("lat")) { p.lat = e.getDouble("lat"); p.lon = e.getDouble("lon"); }
+            else if (e.has("center")) { p.lat = e.getJSONObject("center").getDouble("lat"); p.lon = e.getJSONObject("center").getDouble("lon"); }
+            else continue;
+            String name = t == null ? "" : t.optString("name", t.optString("brand", t.optString("operator", "")));
+            p.name = name.isEmpty() ? label.replaceAll("s$", "").replace("Cajeros y banco", "Cajero o banco") : name;
+            p.cat = label;
+            String street = t == null ? "" : t.optString("addr:street", "");
+            p.detail = street;
+            p.dist = dist(lat, lon, p.lat, p.lon);
+            out.add(p);
+        }
+        Collections.sort(out, (a, b) -> Float.compare(a.dist, b.dist));
+        return out.size() > 25 ? new ArrayList<>(out.subList(0, 25)) : out;
+    }
+
+    static float dist(double la1, double lo1, double la2, double lo2) {
+        float[] r = new float[1];
+        Location.distanceBetween(la1, lo1, la2, lo2, r);
+        return r[0];
+    }
+
+    static String fmtDist(float m) {
+        if (m < 0) return "";
+        if (m < 1000) return Math.round(m / 10f) * 10 + " m";
+        return String.format(Locale.US, "%.1f km", m / 1000f);
+    }
+
+    private static String catName(String v, String type) {
+        switch (v) {
+            case "restaurant": return "Restaurante";
+            case "fast_food": return "Comida rápida";
+            case "fuel": return "Gasolinera";
+            case "pharmacy": return "Farmacia";
+            case "hospital": return "Hospital";
+            case "clinic": return "Clínica";
+            case "bank": return "Banco";
+            case "atm": return "Cajero";
+            case "supermarket": return "Supermercado";
+            case "mall": return "Centro comercial";
+            case "cafe": return "Cafetería";
+            case "school": return "Escuela";
+            case "university": return "Universidad";
+            case "parking": return "Parqueadero";
+            case "hotel": return "Hotel";
+            case "residential": case "house": return "Residencial";
+            case "city": case "town": case "village": return "Ciudad";
+            default:
+                if ("street".equals(type)) return "Calle";
+                if ("house".equals(type)) return "Dirección";
+                return "Lugar";
+        }
+    }
+
+    private static String get(String u) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(20000);
+        c.setRequestProperty("User-Agent", "MAOZAPK/1.0 (launcher personal de auto)");
+        c.setRequestProperty("Accept-Language", "es");
+        try (InputStream in = c.getInputStream()) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+}
