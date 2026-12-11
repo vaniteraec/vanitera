@@ -4,6 +4,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Point;
@@ -18,7 +20,7 @@ import android.widget.TextView;
 
 import org.osmdroid.config.Configuration;
 import org.osmdroid.config.IConfigurationProvider;
-import org.osmdroid.tileprovider.tilesource.XYTileSource;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.CustomZoomButtonsController;
 import org.osmdroid.views.MapView;
@@ -27,7 +29,7 @@ import org.osmdroid.views.overlay.Overlay;
 import java.io.File;
 
 /**
- * Tarjeta del mapa: mapa claro y liviano (teselas CARTO Voyager de OpenStreetMap),
+ * Tarjeta del mapa: mapa claro y liviano (OpenStreetMap con colores suavizados),
  * flecha con tu posición, la indicación de Google Maps en verde y el tiempo de llegada.
  */
 public class MapCard extends FrameLayout {
@@ -65,11 +67,18 @@ public class MapCard extends FrameLayout {
         setElevation(U.px(6));
 
         map = new MapView(c);
-        map.setTileSource(new XYTileSource("CartoVoyager", 3, 19, 256, ".png", new String[]{
-                "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                "https://c.basemaps.cartocdn.com/rastertiles/voyager/"},
-                "© OpenStreetMap © CARTO"));
+        map.setTileSource(TileSourceFactory.MAPNIK);
+        // Colores suaves y claros, al estilo de la referencia.
+        ColorMatrix cm = new ColorMatrix();
+        cm.setSaturation(0.6f);
+        cm.postConcat(new ColorMatrix(new float[]{
+                0.9f, 0, 0, 0, 24,
+                0, 0.9f, 0, 0, 24,
+                0, 0, 0.9f, 0, 28,
+                0, 0, 0, 1, 0}));
+        map.getOverlayManager().getTilesOverlay().setColorFilter(new ColorMatrixColorFilter(cm));
+        map.getOverlayManager().getTilesOverlay().setLoadingBackgroundColor(0xFFF2F0EC);
+        map.getOverlayManager().getTilesOverlay().setLoadingLineColor(0xFFF2F0EC);
         map.setMultiTouchControls(true);
         map.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
         map.setTilesScaledToDpi(true);
@@ -138,7 +147,7 @@ public class MapCard extends FrameLayout {
         addView(eta, elp);
 
         // Créditos del mapa (obligatorios).
-        TextView attr = U.text(c, "© OpenStreetMap © CARTO", 11, U.INK2, false);
+        TextView attr = U.text(c, "© OpenStreetMap", 11, U.INK2, false);
         attr.setBackground(U.round(0xB3FFFFFF, 6));
         attr.setPadding(U.px(6), U.px(3), U.px(6), U.px(3));
         LayoutParams alp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);

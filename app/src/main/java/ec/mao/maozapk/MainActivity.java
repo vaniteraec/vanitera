@@ -406,7 +406,7 @@ public class MainActivity extends Activity {
 
         LinearLayout info = U.col(this);
         tvSrc = U.text(this, "Sin música sonando", 16, U.INK2, false);
-        tvTitle = U.text(this, "Pon música en el teléfono o en una app", 32, U.INK, true);
+        tvTitle = U.text(this, "Sin música sonando", 32, U.INK, true);
         tvArtist = U.text(this, "Bluetooth, Spotify, YouTube Music…", 20, U.INK2, false);
         info.addView(tvSrc);
         info.addView(tvTitle, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 10, 0, 6));
@@ -848,12 +848,12 @@ public class MainActivity extends Activity {
         MediaController c = controller;
         MediaMetadata m = c == null ? null : c.getMetadata();
         if (c == null || m == null) {
-            tvSrc.setText(notifAllowed() ? "Sin música sonando" : "Da el permiso en Ajustes para ver la canción");
-            tvTitle.setText("Pon música en el teléfono o en una app");
+            tvSrc.setText(notifAllowed() ? "Reproductor" : "Da el permiso en Ajustes para ver la canción");
+            tvTitle.setText("Sin música sonando");
             tvArtist.setText("Bluetooth, Spotify, YouTube Music…");
             ivArt.setImageBitmap(null);
             ivArt.setImageResource(R.drawable.ic_music);
-            ivArt.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
             ivArt.setImageTintList(ColorStateList.valueOf(0xFFB5BEC8));
             int p = U.px(60);
             ivArt.setPadding(p, p, p, p);
@@ -879,7 +879,7 @@ public class MainActivity extends Activity {
             ivArt.setImageBitmap(art);
         } else {
             ivArt.setImageResource(R.drawable.ic_music);
-            ivArt.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            ivArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
             ivArt.setImageTintList(ColorStateList.valueOf(U.ACCENT));
             int p = U.px(60);
             ivArt.setPadding(p, p, p, p);
