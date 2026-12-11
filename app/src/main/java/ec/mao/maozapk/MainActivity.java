@@ -186,6 +186,7 @@ public class MainActivity extends Activity {
         NavListener.onChange = null;
         try { if (lm != null) { lm.removeUpdates(locListener); lm.unregisterGnssStatusCallback(gnss); } } catch (Exception ignored) {}
         bg.shutdownNow();
+        mapCard.destroy();
         super.onDestroy();
     }
 

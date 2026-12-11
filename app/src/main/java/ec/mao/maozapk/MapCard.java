@@ -67,6 +67,8 @@ public class MapCard extends FrameLayout {
         setElevation(U.px(6));
 
         map = new MapView(c);
+        // Al mover el mapa entre Inicio y Mapa no debe destruirse.
+        map.setDestroyMode(false);
         map.setTileSource(TileSourceFactory.MAPNIK);
         // Colores suaves y claros, al estilo de la referencia.
         ColorMatrix cm = new ColorMatrix();
@@ -161,6 +163,8 @@ public class MapCard extends FrameLayout {
         if (getParent() == parent) return;
         if (getParent() != null) ((ViewGroup) getParent()).removeView(this);
         parent.addView(this, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (pos.gp != null && follow) map.getController().setCenter(pos.gp);
+        map.invalidate();
     }
 
     void recenter() {
@@ -208,6 +212,8 @@ public class MapCard extends FrameLayout {
     void resume() { map.onResume(); }
 
     void pause() { map.onPause(); }
+
+    void destroy() { map.onDetach(); }
 
     /** Flecha azul de tu posición. */
     static final class PositionOverlay extends Overlay {
