@@ -20,7 +20,9 @@ final class Library {
     static final class Song {
         String title, artist, path, folder;
         long duration;
-        boolean usb;
+        boolean usb, phone;
+        int mtp;
+        String ext = "";
         Uri uri() { return Uri.fromFile(new File(path)); }
     }
 

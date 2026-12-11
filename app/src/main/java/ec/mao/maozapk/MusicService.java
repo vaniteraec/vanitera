@@ -45,6 +45,7 @@ public class MusicService extends Service implements AudioManager.OnAudioFocusCh
     private AudioManager am;
     private AudioFocusRequest focus;
     private boolean prepared, resumeOnFocus;
+    static volatile boolean loading;
     private Bitmap art;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Random rnd = new Random();
@@ -58,7 +59,7 @@ public class MusicService extends Service implements AudioManager.OnAudioFocusCh
 
     static boolean active() {
         MusicService s = instance;
-        return s != null && s.mp != null;
+        return s != null && (s.mp != null || loading);
     }
 
     static Library.Song current() {
@@ -104,6 +105,36 @@ public class MusicService extends Service implements AudioManager.OnAudioFocusCh
         release();
         prepared = false;
         art = null;
+        loading = false;
+        if (s.phone) {
+            // Canción del teléfono por cable: primero se copia a la caché.
+            loading = true;
+            meta(s);
+            state();
+            new Thread(() -> {
+                java.io.File f = PhoneUsb.fetch(this, s);
+                ui.post(() -> {
+                    if (current() != s) return;
+                    loading = false;
+                    if (f == null) { ui.postDelayed(() -> next(false), 400); return; }
+                    start(s, android.net.Uri.fromFile(f));
+                    prefetchNext();
+                });
+            }, "telefono").start();
+            return;
+        }
+        start(s, s.uri());
+    }
+
+    private void prefetchNext() {
+        if (queue.size() < 2 || shuffle) return;
+        Library.Song n = queue.get((index + 1) % queue.size());
+        if (n.phone) new Thread(() -> PhoneUsb.fetch(this, n), "telefono-sig").start();
+    }
+
+    private void start(Library.Song s, android.net.Uri uri) {
+        release();
+        prepared = false;
         mp = new MediaPlayer();
         mp.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -117,15 +148,16 @@ public class MusicService extends Service implements AudioManager.OnAudioFocusCh
         mp.setOnCompletionListener(p -> next(false));
         mp.setOnErrorListener((p, w, e) -> { ui.postDelayed(() -> next(false), 500); return true; });
         try {
-            mp.setDataSource(this, s.uri());
+            mp.setDataSource(this, uri);
             mp.prepareAsync();
         } catch (Exception e) {
             ui.postDelayed(() -> next(false), 300);
         }
         meta(s);
         state();
+        String artPath = uri.getPath();
         new Thread(() -> {
-            Bitmap b = loadArt(s.path);
+            Bitmap b = loadArt(artPath);
             ui.post(() -> { if (current() == s) { art = b; meta(s); startFg(); } });
         }, "caratula").start();
     }
@@ -187,7 +219,8 @@ public class MusicService extends Service implements AudioManager.OnAudioFocusCh
     private void meta(Library.Song s) {
         MediaMetadata.Builder b = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, s.title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, s.artist.isEmpty() ? (s.usb ? "Memoria USB" : "Memoria interna") + " · " + s.folder : s.artist)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, loading ? "Cargando desde el teléfono…"
+                        : s.artist.isEmpty() ? (s.phone ? PhoneUsb.name : s.usb ? "Memoria USB" : "Memoria interna") + " · " + s.folder : s.artist)
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, prepared ? mp.getDuration() : s.duration);
         if (art != null) b.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, art);
         session.setMetadata(b.build());

@@ -138,6 +138,10 @@ public class MapCard extends FrameLayout {
         ImageView mic = U.roundButton(c, R.drawable.ic_mic, 48, U.INK);
         ImageView search = U.roundButton(c, R.drawable.ic_search, 48, U.INK);
         ImageView center = U.roundButton(c, R.drawable.ic_my_location, 48, U.ACCENT);
+        ImageView layers = U.roundButton(c, R.drawable.ic_layers, 48, U.INK);
+        layers.setOnClickListener(v -> act.chooseMap());
+        btns.addView(layers);
+        btns.addView(new android.widget.Space(c), new LinearLayout.LayoutParams(1, U.px(10)));
         btns.addView(mic);
         btns.addView(search, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
         btns.addView(center, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));

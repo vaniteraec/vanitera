@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
     private FrameLayout homeMapSlot, mapPageSlot;
     private MapCard mapCard;
     private SearchPanel search;
+    private FrameLayout rootFrame;
+    private View sheet;
     private final LinearLayout[] navItems = new LinearLayout[6];
     private int page = P_HOME;
 
@@ -118,7 +120,9 @@ public class MainActivity extends Activity {
 
     // Reproductor propio.
     private static final int REQ_STORAGE = 4;
-    private TextView chipLocal, chipBt, chipYt, tvLibTitle, tvLibStatus;
+    private TextView chipLocal, chipPhone, chipBt, chipYt, tvLibTitle, tvLibStatus;
+    private List<Library.Song> localSongs = new ArrayList<>(), phoneSongs = new ArrayList<>();
+    private boolean phoneView;
     private ImageView ivShuffle, ivRepeat;
     private android.widget.ListView songList;
     private SongAdapter songAdapter;
@@ -130,7 +134,7 @@ public class MainActivity extends Activity {
     private boolean appsLoaded;
 
     // Ajustes.
-    private TextView tvSetNav, tvSetNotif, tvSetLoc, tvSetHome, tvSetWork;
+    private TextView tvSetMap, tvSetNav, tvSetNotif, tvSetLoc, tvSetHome, tvSetWork;
 
     // GPS.
     private LocationManager lm;
@@ -180,6 +184,10 @@ public class MainActivity extends Activity {
         loadCarPhoto();
         registerTrackReceiver();
         registerUsbReceiver();
+        android.content.IntentFilter uf = new android.content.IntentFilter(USB_PERM);
+        uf.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED);
+        uf.addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED);
+        try { registerReceiver(phoneRx, uf); } catch (Exception ignored) {}
         MusicService.onState = this::useOwnPlayer;
         NavListener.onMusic = this::useNotificationSession;
         NavListener.onChange = () -> {
@@ -197,6 +205,9 @@ public class MainActivity extends Activity {
         if (i != null && i.hasExtra("demo_search")) {
             String q = i.getStringExtra("demo_search");
             ui.postDelayed(() -> openSearch(q), 300);
+        }
+        if (i != null && i.hasExtra("demo_choose")) {
+            ui.postDelayed(this::chooseMap, 300);
         }
         if (i != null && i.hasExtra("demo_cat")) {
             ui.postDelayed(() -> openSearch(null), 300);
@@ -232,6 +243,8 @@ public class MainActivity extends Activity {
         NavListener.onMusic = null;
         try { unregisterReceiver(trackRx); } catch (Exception ignored) {}
         try { unregisterReceiver(usbRx); } catch (Exception ignored) {}
+        try { unregisterReceiver(phoneRx); } catch (Exception ignored) {}
+        PhoneUsb.close();
         MusicService.onState = null;
         try { if (lm != null) { lm.removeUpdates(locListener); lm.unregisterGnssStatusCallback(gnss); } } catch (Exception ignored) {}
         bg.shutdownNow();
@@ -248,6 +261,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (sheet != null) { closeSheet(); return; }
         if (search != null && search.getVisibility() == View.VISIBLE) { closeSearch(); return; }
         if (page != P_HOME) showPage(P_HOME);
     }
@@ -270,6 +284,7 @@ public class MainActivity extends Activity {
 
     private View buildRoot() {
         FrameLayout frame = new FrameLayout(this);
+        rootFrame = frame;
         frame.addView(new SkyView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout root = U.col(this);
         frame.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -366,7 +381,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    private String mapApp() { return prefs.getString("mapApp", "maozapk"); }
+
     private void showPage(int p) {
+        if (p == P_MAP && !"maozapk".equals(mapApp())) {
+            if (openMapApp()) return;
+        }
+        showPageInternal(p);
+    }
+
+    private void showPageInternal(int p) {
         if (p == P_BT) {
             openBluetoothApp();
             return;
@@ -381,7 +405,7 @@ public class MainActivity extends Activity {
         if (p == P_HOME) mapCard.moveTo(homeMapSlot);
         if (p == P_MAP) mapCard.moveTo(mapPageSlot);
         if (p == P_APPS && !appsLoaded) loadApps();
-        if (p == P_MUSIC) { setupMedia(); useOwnPlayer(); if (songs.isEmpty()) rescan(true); }
+        if (p == P_MUSIC) { setupMedia(); useOwnPlayer(); if (!phoneView && localSongs.isEmpty()) rescan(true); }
         if (p == P_SET) refreshSettings();
         styleNav();
     }
@@ -540,7 +564,7 @@ public class MainActivity extends Activity {
     }
 
     void openSearch(String query) {
-        if (page != P_MAP) showPage(P_MAP);
+        if (page != P_MAP) showPageInternal(P_MAP);
         mapCard.setSearching(true);
         search.open(query);
     }
@@ -551,6 +575,75 @@ public class MainActivity extends Activity {
         search.setVisibility(View.GONE);
         mapCard.setSearching(false);
         mapCard.recenter();
+    }
+
+    private boolean openMapApp() {
+        String pkg = "waze".equals(mapApp()) ? NavListener.WAZE : NavListener.MAPS;
+        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        return i != null && launch(i);
+    }
+
+    /** Hoja de vidrio para elegir el mapa: el de MAOZAPK, Google Maps o Waze. */
+    void chooseMap() {
+        closeSheet();
+        FrameLayout scrim = new FrameLayout(this);
+        scrim.setBackgroundColor(0x66203048);
+        scrim.setOnClickListener(v -> closeSheet());
+        LinearLayout card = U.col(this);
+        card.setBackground(U.glassStrong(28));
+        card.setPadding(U.px(26), U.px(22), U.px(26), U.px(18));
+        card.setClickable(true);
+        card.addView(U.text(this, "Elige el mapa", 24, U.INK, true));
+        TextView sub = U.text(this, "Google Maps y Waze se abren a pantalla completa con su voz. El mapa MAOZAPK se queda en el launcher.", 15, U.INK2, false);
+        sub.setSingleLine(false);
+        card.addView(sub, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 12));
+        sheetOption(card, "maozapk", "Mapa MAOZAPK", "Liviano, dentro del launcher, con buscador de lugares", R.drawable.ic_place, U.ACCENT, null);
+        sheetOption(card, "maps", "Google Maps", "Rutas con voz, tráfico, todos los negocios", R.drawable.ic_nav, 0xFF1E8E3E, NavListener.MAPS);
+        sheetOption(card, "waze", "Waze", "Rutas con voz, alertas de tráfico y policía", R.drawable.ic_turn, 0xFF33CCFF, NavListener.WAZE);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(U.px(640), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        scrim.addView(card, lp);
+        rootFrame.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        sheet = scrim;
+    }
+
+    private void sheetOption(LinearLayout card, String key, String title, String desc, int icon, int color, String pkg) {
+        boolean inst = pkg == null || installed(pkg);
+        boolean cur = key.equals(mapApp());
+        LinearLayout r = U.row(this);
+        r.setPadding(U.px(12), U.px(12), U.px(14), U.px(12));
+        r.setBackground(cur ? U.roundStroke(0xE6FFFFFF, 18, 0xFF9FBDF2) : null);
+        ImageView ic = U.icon(this, icon, 52, Color.WHITE);
+        int p = U.px(12);
+        ic.setPadding(p, p, p, p);
+        ic.setBackground(U.round(color, 16));
+        r.addView(ic);
+        LinearLayout t = U.col(this);
+        t.setPadding(U.px(16), 0, U.px(8), 0);
+        t.addView(U.text(this, title, 20, U.INK, true));
+        t.addView(U.text(this, inst ? desc : "No está instalado · toca para instalarlo", 15, inst ? U.INK2 : U.ORANGE, false));
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (cur) r.addView(U.icon(this, R.drawable.ic_check, 28, U.ACCENT));
+        r.setOnClickListener(v -> {
+            closeSheet();
+            if (!inst) {
+                if (!launch(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg))))
+                    launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+                return;
+            }
+            prefs.edit().putString("mapApp", key).apply();
+            if (!"maozapk".equals(key)) {
+                prefs.edit().putString("nav", key).apply();
+                openMapApp();
+            } else {
+                showPageInternal(P_MAP);
+            }
+            refreshSettings();
+        });
+        card.addView(r, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+    }
+
+    private void closeSheet() {
+        if (sheet != null) { rootFrame.removeView(sheet); sheet = null; }
     }
 
     private void navigateTo(Places.Place p) {
@@ -580,13 +673,19 @@ public class MainActivity extends Activity {
         player.setBackground(U.glass(28));
         player.setPadding(U.px(26), U.px(20), U.px(26), U.px(20));
         LinearLayout head = U.row(this);
-        chipLocal = chip("Mis canciones", v -> { if (songs.isEmpty()) rescan(true); else if (!MusicService.active()) MusicService.play(this, songs, 0); });
+        chipLocal = chip("Memoria USB", v -> showSource(false));
+        chipPhone = chip("Teléfono (cable)", v -> connectPhone(true));
         chipBt = chip("Bluetooth", v -> openBluetoothMusic());
+        TextView chipSp = chip("Spotify", v -> openSpotify());
         chipYt = chip("YouTube", v -> openYouTube());
         head.addView(chipLocal);
-        head.addView(chipBt, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 8, 0, 0, 0));
-        head.addView(chipYt, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 8, 0, 0, 0));
-        player.addView(head);
+        for (TextView ch : new TextView[]{chipPhone, chipBt, chipSp, chipYt}) {
+            head.addView(ch, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 8, 0, 0, 0));
+        }
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.addView(head);
+        player.addView(hsv);
 
         LinearLayout body = U.row(this);
         player.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -649,7 +748,7 @@ public class MainActivity extends Activity {
         lh.addView(tvLibTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView refresh = U.text(this, "Actualizar", 15, U.ACCENT, true);
         refresh.setPadding(U.px(12), U.px(6), U.px(4), U.px(6));
-        refresh.setOnClickListener(v -> rescan(true));
+        refresh.setOnClickListener(v -> { if (phoneView) { phoneSongs = new ArrayList<>(); PhoneUsb.close(); connectPhone(true); } else rescan(true); });
         lh.addView(refresh);
         lib.addView(lh);
         tvLibStatus = U.text(this, "", 15, U.INK2, false);
@@ -692,9 +791,90 @@ public class MainActivity extends Activity {
         ivRepeat.setImageTintList(ColorStateList.valueOf(MusicService.repeat ? U.ACCENT : 0xFF9AA7B6));
     }
 
-    private void markChips(boolean local) {
-        chipLocal.setBackground(local ? U.round(U.ACCENT, 16) : U.glass(16));
-        chipLocal.setTextColor(local ? Color.WHITE : U.INK);
+    private void markChips(boolean ignored) {
+        chipLocal.setBackground(!phoneView ? U.round(U.ACCENT, 16) : U.glass(16));
+        chipLocal.setTextColor(!phoneView ? Color.WHITE : U.INK);
+        chipPhone.setBackground(phoneView ? U.round(U.ACCENT, 16) : U.glass(16));
+        chipPhone.setTextColor(phoneView ? Color.WHITE : U.INK);
+    }
+
+    /** Cambia la lista entre memoria USB/interna y teléfono por cable. */
+    private void showSource(boolean phone) {
+        phoneView = phone;
+        songs = phone ? phoneSongs : localSongs;
+        songAdapter.notifyDataSetChanged();
+        markChips(false);
+        if (phone) {
+            tvLibTitle.setText("TELÉFONO · " + phoneSongs.size());
+            if (phoneSongs.isEmpty()) tvLibStatus.setText(PhoneUsb.connected() ? "No encontré canciones en el teléfono." : "Conecta el teléfono por cable USB.");
+            else tvLibStatus.setText(PhoneUsb.name + " por cable · toca una canción");
+        } else {
+            tvLibTitle.setText("MEMORIA USB · " + localSongs.size());
+            if (localSongs.isEmpty()) rescan(true);
+            else {
+                int usb = 0;
+                for (Library.Song x : localSongs) if (x.usb) usb++;
+                tvLibStatus.setText(usb + " en memoria USB · " + (localSongs.size() - usb) + " en la radio");
+            }
+        }
+    }
+
+    private static final String USB_PERM = "ec.mao.maozapk.USB_PERMISSION";
+
+    private void connectPhone(boolean ask) {
+        android.hardware.usb.UsbManager um = getSystemService(android.hardware.usb.UsbManager.class);
+        showSource(true);
+        if (PhoneUsb.connected() && !phoneSongs.isEmpty()) return;
+        android.hardware.usb.UsbDevice d = PhoneUsb.find(um);
+        if (d == null) {
+            tvLibStatus.setText("No veo el teléfono. Conéctalo por cable USB y en el teléfono elige \u201cTransferencia de archivos\u201d (Android Auto o Samsung DeX deben estar desactivados para ese cable).");
+            return;
+        }
+        if (!um.hasPermission(d)) {
+            if (!ask) return;
+            tvLibStatus.setText("Acepta el permiso en la pantalla para leer la música del teléfono…");
+            int fl = android.os.Build.VERSION.SDK_INT >= 31 ? 0x02000000 : 0;
+            um.requestPermission(d, android.app.PendingIntent.getBroadcast(this, 9, new Intent(USB_PERM).setPackage(getPackageName()), fl));
+            return;
+        }
+        tvLibStatus.setText("Leyendo canciones del teléfono… (la primera vez puede tardar un minuto)");
+        bg.execute(() -> {
+            boolean ok = PhoneUsb.open(getApplicationContext(), d);
+            List<Library.Song> list = ok ? PhoneUsb.listAudio() : new ArrayList<>();
+            ui.post(() -> {
+                phoneSongs = list;
+                if (!ok) tvLibStatus.setText("No se pudo abrir el teléfono. En el teléfono baja la barra de notificaciones, toca \u201cUSB\u201d y elige \u201cTransferencia de archivos\u201d. Luego toca otra vez Teléfono.");
+                if (phoneView) showSource(true);
+                if (!ok) tvLibStatus.setText("No se pudo abrir el teléfono. En el teléfono elige \u201cTransferencia de archivos\u201d en la notificación USB y toca otra vez \u201cTeléfono (cable)\u201d.");
+            });
+        });
+    }
+
+    private final android.content.BroadcastReceiver phoneRx = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            String a = i.getAction();
+            if (USB_PERM.equals(a)) {
+                if (i.getBooleanExtra(android.hardware.usb.UsbManager.EXTRA_PERMISSION_GRANTED, false)) connectPhone(false);
+                else tvLibStatus.setText("Permiso rechazado. Toca \u201cTeléfono (cable)\u201d para intentar de nuevo.");
+            } else if (android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED.equals(a)) {
+                PhoneUsb.close();
+                phoneSongs = new ArrayList<>();
+                if (phoneView) showSource(true);
+            } else if (android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(a)) {
+                ui.postDelayed(() -> {
+                    if (PhoneUsb.find(getSystemService(android.hardware.usb.UsbManager.class)) != null)
+                        Toast.makeText(c, "Teléfono conectado por cable: abre Música > Teléfono (cable)", Toast.LENGTH_LONG).show();
+                }, 2000);
+            }
+        }
+    };
+
+    private void openSpotify() {
+        Intent i = getPackageManager().getLaunchIntentForPackage("com.spotify.music");
+        if (i != null && launch(i)) return;
+        if (!launch(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.spotify.music"))))
+            launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.spotify.music")));
     }
 
     // ---- biblioteca de canciones
@@ -720,11 +900,13 @@ public class MainActivity extends Activity {
             List<Library.Song> found = Library.scan(getApplicationContext());
             ui.post(() -> {
                 scanning = false;
+                localSongs = found;
+                if (phoneView) return;
                 songs = found;
                 songAdapter.notifyDataSetChanged();
                 int usb = 0;
                 for (Library.Song x : found) if (x.usb) usb++;
-                tvLibTitle.setText("MIS CANCIONES · " + found.size());
+                tvLibTitle.setText("MEMORIA USB · " + found.size());
                 tvLibStatus.setText(found.isEmpty()
                         ? "No encontré canciones. Conecta una memoria USB con música (MP3, M4A, FLAC, WAV) y toca Actualizar."
                         : usb + " en memoria USB · " + (found.size() - usb) + " en la radio");
@@ -806,14 +988,15 @@ public class MainActivity extends Activity {
                 row.addView(U.text(MainActivity.this, "", 13, U.INK2, false));
             }
             Library.Song s = songs.get(i);
-            boolean cur = MusicService.active() && MusicService.current() != null && MusicService.current().path.equals(s.path);
+            Library.Song now = MusicService.current();
+            boolean cur = MusicService.active() && now != null && now.path.equals(s.path);
             ImageView ic = (ImageView) row.getChildAt(0);
             ic.setBackground(U.round(cur ? U.ACCENT : (s.usb ? 0xFF6F8FC4 : 0xFF9AAAC0), 19));
             LinearLayout t = (LinearLayout) row.getChildAt(1);
             TextView tt = (TextView) t.getChildAt(0);
             tt.setText(s.title);
             tt.setTextColor(cur ? U.ACCENT : U.INK);
-            ((TextView) t.getChildAt(1)).setText((s.artist.isEmpty() ? "" : s.artist + " · ") + (s.usb ? "USB · " : "") + s.folder);
+            ((TextView) t.getChildAt(1)).setText((s.artist.isEmpty() ? "" : s.artist + " · ") + (s.phone ? "Teléfono · " : s.usb ? "USB · " : "") + s.folder);
             ((TextView) row.getChildAt(2)).setText(s.duration > 0 ? mmss(s.duration) : "");
             row.setBackground(cur ? U.roundStroke(0xCCFFFFFF, 16, 0xFFA9C4F2) : null);
             return row;
@@ -855,6 +1038,7 @@ public class MainActivity extends Activity {
             appsLoaded = false;
             Toast.makeText(this, "Todas las apps vuelven a aparecer", Toast.LENGTH_SHORT).show();
         });
+        tvSetMap = setRow(list, "Mapa", "", "Cambiar", v -> chooseMap());
         setRow(list, "Pantalla de inicio", "Elige MAOZAPK y toca \"Siempre\"", "Elegir", v -> openHomeSettings());
         setRow(list, "Ajustes de Android", "Wi-Fi, Bluetooth, pantalla, sonido", "Abrir", v -> launch(new Intent(Settings.ACTION_SETTINGS)));
         setRow(list, "MAOZAPK 1.0", "Launcher liviano para la radio del Chevrolet Sail", null, null);
@@ -890,6 +1074,8 @@ public class MainActivity extends Activity {
 
     private void refreshSettings() {
         if (tvSetNav == null) return;
+        String ma = mapApp();
+        tvSetMap.setText("maps".equals(ma) ? "Google Maps (se abre al tocar Mapa)" : "waze".equals(ma) ? "Waze (se abre al tocar Mapa)" : "Mapa MAOZAPK dentro del launcher");
         tvSetNav.setText(isWaze() ? "Waze" : "Google Maps (recomendado: habla en español y avisa pasos a desnivel)");
         boolean notif = notifAllowed();
         tvSetNotif.setText(notif ? "Activado" : "Desactivado: la tarjeta verde y los controles de música no funcionarán");
