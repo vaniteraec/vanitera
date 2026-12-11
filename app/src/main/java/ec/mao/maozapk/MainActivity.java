@@ -231,7 +231,9 @@ public class MainActivity extends Activity {
     }
 
     private void resolveShared(String text) {
-        openSearch(null);
+        if (page != P_MAP) showPageInternal(P_MAP);
+        mapCard.setSearching(true);
+        search.open(null, false);
         search.hideKeyboard();
         search.setStatus("LEYENDO LA UBICACIÓN…");
         bg.execute(() -> {

@@ -51,6 +51,7 @@ public class SearchPanel extends LinearLayout {
     private int selected = -1;
     private int requestId;
     private final Runnable debounced = this::runSearch;
+    private boolean quiet;
 
     SearchPanel(Context c, Host h) {
         super(c);
@@ -137,6 +138,7 @@ public class SearchPanel extends LinearLayout {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int d) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int d) {}
             @Override public void afterTextChanged(Editable s) {
+                if (quiet) return;
                 ui.removeCallbacks(debounced);
                 if (s.toString().trim().length() >= 2) ui.postDelayed(debounced, 450);
                 else if (s.length() == 0) showHome();
@@ -145,8 +147,11 @@ public class SearchPanel extends LinearLayout {
         edit.setOnEditorActionListener((v, a, e) -> { ui.removeCallbacks(debounced); runSearch(); hideKeyboard(); return true; });
     }
 
-    void open(String query) {
+    void open(String query) { open(query, true); }
+
+    void open(String query, boolean keyboard) {
         setVisibility(VISIBLE);
+        if (!keyboard) { ui.removeCallbacks(debounced); return; }
         if (query != null && !query.isEmpty()) {
             edit.setText(query);
             edit.setSelection(query.length());
@@ -206,6 +211,10 @@ public class SearchPanel extends LinearLayout {
     /** Muestra lugares ya resueltos (por ejemplo, una ubicación compartida). */
     void showPlaces(List<Places.Place> list, String title) {
         setVisibility(VISIBLE);
+        quiet = true;
+        edit.setText("");
+        quiet = false;
+        hideKeyboard();
         requestId++;
         show(list, null, title);
     }
