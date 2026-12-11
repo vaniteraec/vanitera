@@ -75,7 +75,7 @@ public class MapCard extends FrameLayout {
     private final ImageView navIcon, muteBtn;
     private final TextView navDist, navStreet, navEta, navEtaSub;
     private NavListener.Nav extNav;
-    private final CompassView compass;
+    private CompassView compass;
     private boolean headingUp;
 
     MapCard(MainActivity a) {
@@ -105,8 +105,8 @@ public class MapCard extends FrameLayout {
             map = m;
             m.getUiSettings().setAttributionGravity(Gravity.BOTTOM | Gravity.END);
             m.getUiSettings().setAttributionMargins(0, 0, U.px(6), U.px(6));
-            m.addOnCameraMoveListener(() -> compass.setBearing((float) m.getCameraPosition().bearing));
-            m.addOnCameraIdleListener(() -> compass.setBearing((float) m.getCameraPosition().bearing));
+            m.addOnCameraMoveListener(() -> { if (compass != null) compass.setBearing((float) m.getCameraPosition().bearing); });
+            m.addOnCameraIdleListener(() -> { if (compass != null) compass.setBearing((float) m.getCameraPosition().bearing); });
             m.addOnCameraMoveStartedListener(reason -> {
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false;
             });
