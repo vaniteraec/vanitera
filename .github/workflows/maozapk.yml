@@ -36,7 +36,7 @@ jobs:
           for h in valhalla1.openstreetmap.de photon.komoot.io overpass-api.de overpass.kumi.systems tiles.openfreemap.org api.open-meteo.com; do
             echo | openssl s_client -connect $h:443 -servername $h -showcerts 2>/dev/null \
               | awk '/BEGIN CERTIFICATE/{n++} n>1' | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/' >> $OUT
-            echo | openssl s_client -connect $h:443 -servername $h 2>/dev/null | grep -E "^ *[0-9] s:|i:" | head -6
+            echo | openssl s_client -connect $h:443 -servername $h -tls1_2 2>&1 | grep -E "Protocol|Cipher is|alert" | head -2 | sed "s/^/$h tls1.2: /"
           done
           echo "Certificados: $(grep -c 'BEGIN CERTIFICATE' $OUT)"
 

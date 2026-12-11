@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
         U.u = Math.min(w / 1280f, h / 720f);
+        Net.init();
         org.maplibre.android.MapLibre.getInstance(getApplicationContext());
         speaker = new Speaker(this);
         setContentView(buildRoot());
