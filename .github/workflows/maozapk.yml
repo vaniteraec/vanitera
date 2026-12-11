@@ -78,6 +78,9 @@ jobs:
             adb emu geo fix -79.8893 -2.1897
             sleep 15
             adb exec-out screencap -p > shots/1-inicio.png
+            adb shell am start -n ec.mao.maozapk/.MainActivity --ei demo_speed 48
+            sleep 4
+            adb exec-out screencap -p > shots/1b-en-marcha.png
             adb shell input tap 538 665
             sleep 4
             adb exec-out screencap -p > shots/2-musica.png

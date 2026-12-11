@@ -36,6 +36,24 @@ final class U {
         return g;
     }
 
+    /** Tarjeta "liquid glass": blanco translúcido con brillo arriba y borde blanco. */
+    static GradientDrawable glass(float r) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xC8FFFFFF, 0x8CFFFFFF, 0x73F4F8FF});
+        g.setCornerRadius(px(r));
+        g.setStroke(Math.max(1, px(1.3f)), 0xE6FFFFFF);
+        return g;
+    }
+
+    /** Vidrio más opaco, para textos sobre el mapa. */
+    static GradientDrawable glassStrong(float r) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xF2FFFFFF, 0xDDF7FAFF});
+        g.setCornerRadius(px(r));
+        g.setStroke(Math.max(1, px(1.2f)), 0xFFFFFFFF);
+        return g;
+    }
+
     static GradientDrawable roundStroke(int color, float r, int strokeColor) {
         GradientDrawable g = round(color, r);
         g.setStroke(Math.max(1, px(1.2f)), strokeColor);
@@ -66,10 +84,9 @@ final class U {
     /** Botón redondo blanco con un ícono, como los del mapa. */
     static ImageView roundButton(Context c, int res, float size, int tint) {
         ImageView iv = icon(c, res, size, tint);
-        int p = px(size * 0.24f);
+        int p = px(size * 0.26f);
         iv.setPadding(p, p, p, p);
-        iv.setBackground(round(CARD, size / 2f));
-        iv.setElevation(px(3));
+        iv.setBackground(glassStrong(size / 2f));
         return iv;
     }
 

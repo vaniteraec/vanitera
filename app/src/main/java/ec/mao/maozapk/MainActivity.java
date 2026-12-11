@@ -91,7 +91,20 @@ public class MainActivity extends Activity {
 
     // Velocidad (inicio y música).
     private TextView tvSpeed, tvSpeed2, tvGpsChip, tvInfoKm, tvInfoTime, tvInfoGps, tvInfoTemp;
-    private CarView carHome, carMusic;
+    private ParkedView parked, parkedMusic;
+    private DriveView drive;
+    private boolean driving;
+    private long slowSince;
+    private float demoSpeed = -1f;
+    private float lastKmh;
+
+    // Inicio: mini reproductor y tarjetas.
+    private ImageView miniArt, miniPlay;
+    private TextView miniTitle, miniArtist, statTrip, statTripSub, statTemp, statTempSub;
+    private SeekLine miniSeek;
+    private Charts.Spark spark;
+    private Charts.Ring ring;
+    private long movingSecs;
 
     // Música.
     private ImageView ivArt, ivPlay;
@@ -135,7 +148,7 @@ public class MainActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             updateStatus();
-            if (page == P_MUSIC) updateProgress();
+            updateProgress();
             ui.postDelayed(this, 1000);
         }
     };
@@ -160,6 +173,15 @@ public class MainActivity extends Activity {
         mapCard.updateNav(NavListener.current);
         showPage(P_HOME);
         startGps();
+        readDemo(getIntent());
+    }
+
+    /** Solo para capturas de prueba: am start --ei demo_speed 45 */
+    private void readDemo(Intent i) {
+        if (i != null && i.hasExtra("demo_speed")) {
+            demoSpeed = i.getIntExtra("demo_speed", 0);
+            setSpeedUi(demoSpeed);
+        }
     }
 
     @Override
@@ -194,6 +216,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         showPage(P_HOME);
+        readDemo(i);
     }
 
     @Override
@@ -218,14 +241,15 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ estructura
 
     private View buildRoot() {
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(new SkyView(this), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout root = U.col(this);
-        GradientDrawable bgd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{U.BG_TOP, U.BG_BOTTOM});
-        root.setBackground(bgd);
+        frame.addView(root, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.addView(buildTopBar(), U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(60)));
 
         pages = new FrameLayout(this);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        plp.setMargins(U.px(18), U.px(2), U.px(18), U.px(8));
+        plp.setMargins(U.px(18), U.px(2), U.px(18), U.px(10));
         root.addView(pages, plp);
 
         mapCard = new MapCard(this);
@@ -239,10 +263,10 @@ public class MainActivity extends Activity {
             pages.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
-        LinearLayout.LayoutParams nlp = U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(78));
-        nlp.setMargins(U.px(18), 0, U.px(18), U.px(16));
+        LinearLayout.LayoutParams nlp = U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(76));
+        nlp.setMargins(U.px(18), 0, U.px(18), U.px(14));
         root.addView(buildNavBar(), nlp);
-        return root;
+        return frame;
     }
 
     private View buildTopBar() {
@@ -251,10 +275,10 @@ public class MainActivity extends Activity {
         ImageView avatar = U.icon(this, R.drawable.ic_person, 36, U.ACCENT);
         int p = U.px(6);
         avatar.setPadding(p, p, p, p);
-        avatar.setBackground(U.round(0xFFDCE7FB, 18));
+        avatar.setBackground(U.glassStrong(18));
         avatar.setOnClickListener(v -> showPage(P_SET));
         bar.addView(avatar);
-        TextView brand = U.text(this, "MAOZAPK", 17, U.INK2, true);
+        TextView brand = U.text(this, "MAO", 18, U.INK, true);
         brand.setPadding(U.px(12), 0, 0, 0);
         bar.addView(brand);
         View sp = new View(this);
@@ -282,8 +306,7 @@ public class MainActivity extends Activity {
 
     private View buildNavBar() {
         LinearLayout bar = U.row(this);
-        bar.setBackground(U.round(0xF2FFFFFF, 24));
-        bar.setElevation(U.px(5));
+        bar.setBackground(U.glass(26));
         bar.setPadding(U.px(10), U.px(9), U.px(10), U.px(9));
         String[] names = {"Inicio", "Mapa", "Música", "Bluetooth", "Apps", "Ajustes"};
         int[] icons = {R.drawable.ic_home, R.drawable.ic_place, R.drawable.ic_music, R.drawable.ic_bluetooth, R.drawable.ic_apps, R.drawable.ic_settings};
@@ -308,8 +331,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 6; i++) {
             boolean sel = i == page;
             LinearLayout it = navItems[i];
-            it.setBackground(sel ? U.round(Color.WHITE, 16) : null);
-            it.setElevation(sel ? U.px(4) : 0);
+            it.setBackground(sel ? U.glassStrong(18) : null);
             int col = sel ? U.INK : U.INK2;
             ((ImageView) it.getChildAt(0)).setImageTintList(ColorStateList.valueOf(sel ? U.ACCENT : U.INK2));
             ((TextView) it.getChildAt(1)).setTextColor(col);
@@ -341,33 +363,127 @@ public class MainActivity extends Activity {
         LinearLayout home = U.row(this);
         home.setGravity(Gravity.NO_GRAVITY);
 
+        // Izquierda: velocidad + carro (detenido) o carretera (en marcha).
         FrameLayout left = new FrameLayout(this);
+        left.setBackground(U.glass(28));
+        left.setClipToOutline(true);
         LinearLayout sp = U.col(this);
-        sp.setPadding(U.px(30), U.px(18), 0, 0);
-        tvSpeed = U.text(this, "0", 120, U.INK, true);
-        sp.addView(tvSpeed);
-        TextView unit = U.text(this, "km/h", 24, U.INK2, false);
-        unit.setPadding(U.px(6), U.px(2), 0, U.px(14));
-        sp.addView(unit);
-        tvGpsChip = U.text(this, "Buscando GPS", 16, U.INK, true);
-        tvGpsChip.setBackground(U.round(U.CHIP, 10));
-        tvGpsChip.setPadding(U.px(12), U.px(7), U.px(12), U.px(7));
-        LinearLayout.LayoutParams clp = U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.leftMargin = U.px(4);
-        sp.addView(tvGpsChip, clp);
-        left.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
+        sp.setGravity(Gravity.CENTER_HORIZONTAL);
+        sp.setPadding(0, U.px(18), 0, 0);
+        TextView cap = U.text(this, "VELOCIDAD", 13, U.ACCENT, true);
+        cap.setLetterSpacing(0.25f);
+        sp.addView(cap);
+        LinearLayout num = U.row(this);
+        num.setGravity(Gravity.BOTTOM);
+        tvSpeed = U.text(this, "0", 104, U.INK, true);
+        tvSpeed.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        num.addView(tvSpeed);
+        TextView unit = U.text(this, "km/h", 22, U.INK2, false);
+        unit.setPadding(U.px(8), 0, 0, U.px(16));
+        num.addView(unit);
+        sp.addView(num);
+        tvGpsChip = U.text(this, "Buscando GPS", 14, U.INK, true);
+        tvGpsChip.setBackground(U.glassStrong(12));
+        tvGpsChip.setPadding(U.px(12), U.px(6), U.px(12), U.px(6));
+        sp.addView(tvGpsChip, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
 
-        carHome = new CarView(this);
-        FrameLayout.LayoutParams car = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.px(300), Gravity.BOTTOM);
-        car.setMargins(U.px(20), 0, U.px(10), U.px(30));
-        left.addView(carHome, car);
-        home.addView(left, U.lpw(46f));
+        parked = new ParkedView(this);
+        drive = new DriveView(this);
+        drive.setVisibility(View.GONE);
+        FrameLayout.LayoutParams stage = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        stage.topMargin = U.px(190);
+        FrameLayout.LayoutParams stage2 = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        stage2.topMargin = U.px(170);
+        left.addView(drive, stage2);
+        FrameLayout.LayoutParams pk = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        pk.setMargins(U.px(14), U.px(180), U.px(14), U.px(6));
+        left.addView(parked, pk);
+        left.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        home.addView(left, U.lpw(43f));
 
+        // Derecha: mapa, reproductor y dos tarjetas.
+        LinearLayout right = U.col(this);
         homeMapSlot = new FrameLayout(this);
-        LinearLayout.LayoutParams mlp = U.lpw(54f);
-        mlp.setMargins(U.px(12), U.px(6), 0, U.px(10));
-        home.addView(homeMapSlot, mlp);
+        right.addView(homeMapSlot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        right.addView(buildMiniPlayer(), U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
+        LinearLayout stats = U.row(this);
+        stats.setGravity(Gravity.NO_GRAVITY);
+        stats.addView(buildTripCard(), U.lpw(1f));
+        LinearLayout.LayoutParams s2 = U.lpw(1f);
+        s2.leftMargin = U.px(12);
+        stats.addView(buildGpsCard(), s2);
+        right.addView(stats, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
+        LinearLayout.LayoutParams rl = U.lpw(57f);
+        rl.leftMargin = U.px(14);
+        home.addView(right, rl);
         return home;
+    }
+
+    private View buildMiniPlayer() {
+        FrameLayout card = new FrameLayout(this);
+        card.setBackground(U.glass(22));
+        LinearLayout row = U.row(this);
+        row.setPadding(U.px(14), U.px(10), U.px(18), U.px(14));
+        miniArt = new ImageView(this);
+        miniArt.setBackground(U.round(0x803F7BEA, 14));
+        miniArt.setClipToOutline(true);
+        miniArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        row.addView(miniArt, U.lp(U.px(62), U.px(62)));
+        LinearLayout t = U.col(this);
+        t.setPadding(U.px(14), 0, U.px(8), 0);
+        miniTitle = U.text(this, "Sin música sonando", 19, U.INK, true);
+        miniArtist = U.text(this, "Toca para abrir el reproductor", 14, U.INK2, false);
+        t.addView(miniTitle);
+        t.addView(miniArtist, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 5, 0, 0));
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView prev = U.icon(this, R.drawable.ic_prev, 34, U.INK);
+        miniPlay = U.icon(this, R.drawable.ic_play, 44, U.INK);
+        ImageView next = U.icon(this, R.drawable.ic_next, 34, U.INK);
+        row.addView(prev);
+        row.addView(miniPlay, U.margins(U.lp(U.px(44), U.px(44)), 20, 0, 20, 0));
+        row.addView(next);
+        prev.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        next.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_NEXT));
+        miniPlay.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        card.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        miniSeek = new SeekLine(this);
+        miniSeek.thin = true;
+        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, U.px(8), Gravity.BOTTOM);
+        sl.setMargins(U.px(16), 0, U.px(16), U.px(6));
+        card.addView(miniSeek, sl);
+        card.setOnClickListener(v -> showPage(P_MUSIC));
+        return card;
+    }
+
+    private View buildTripCard() {
+        LinearLayout c = U.row(this);
+        c.setBackground(U.glass(22));
+        c.setPadding(U.px(18), U.px(12), U.px(16), U.px(12));
+        LinearLayout t = U.col(this);
+        statTrip = U.text(this, "0.0 km", 28, U.INK, true);
+        statTripSub = U.text(this, "Viaje de hoy", 13, U.INK2, false);
+        t.addView(statTrip);
+        t.addView(statTripSub, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+        c.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        spark = new Charts.Spark(this);
+        c.addView(spark, U.margins(new LinearLayout.LayoutParams(0, U.px(52), 1f), 14, 0, 0, 0));
+        c.setOnLongClickListener(v -> { resetTrip(); return true; });
+        return c;
+    }
+
+    private View buildGpsCard() {
+        LinearLayout c = U.row(this);
+        c.setBackground(U.glass(22));
+        c.setPadding(U.px(18), U.px(12), U.px(14), U.px(12));
+        LinearLayout t = U.col(this);
+        statTemp = U.text(this, "--°C", 28, U.INK, true);
+        statTempSub = U.text(this, "Guayaquil", 13, U.INK2, false);
+        t.addView(statTemp);
+        t.addView(statTempSub, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+        c.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ring = new Charts.Ring(this);
+        c.addView(ring, U.lp(U.px(64), U.px(64)));
+        return c;
     }
 
     private View buildMapPage() {
@@ -384,8 +500,7 @@ public class MainActivity extends Activity {
 
         // Reproductor.
         LinearLayout player = U.col(this);
-        player.setBackground(U.round(0xF7FFFFFF, 22));
-        player.setElevation(U.px(5));
+        player.setBackground(U.glass(28));
         player.setPadding(U.px(28), U.px(22), U.px(28), U.px(22));
         LinearLayout head = U.row(this);
         TextView hdr = U.text(this, "REPRODUCTOR", 17, U.INK, true);
@@ -400,9 +515,8 @@ public class MainActivity extends Activity {
 
         ivArt = new ImageView(this);
         ivArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        ivArt.setBackground(U.round(0xFFF1F4F8, 20));
+        ivArt.setBackground(U.glassStrong(22));
         ivArt.setClipToOutline(true);
-        ivArt.setElevation(U.px(6));
         body.addView(ivArt, U.margins(U.lp(U.px(230), U.px(230)), 0, 0, 30, 0));
 
         LinearLayout info = U.col(this);
@@ -447,15 +561,13 @@ public class MainActivity extends Activity {
         // Tarjeta lateral de velocidad.
         LinearLayout side = U.col(this);
         side.setGravity(Gravity.CENTER_HORIZONTAL);
-        side.setBackground(U.round(0xF7FFFFFF, 22));
-        side.setElevation(U.px(5));
+        side.setBackground(U.glass(28));
         side.setPadding(U.px(20), U.px(18), U.px(20), U.px(18));
         tvSpeed2 = U.text(this, "0", 64, U.INK, true);
         side.addView(tvSpeed2);
         side.addView(U.text(this, "km/h", 18, U.INK2, false));
-        carMusic = new CarView(this);
-        carMusic.setStreaks(false);
-        side.addView(carMusic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        parkedMusic = new ParkedView(this);
+        side.addView(parkedMusic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         LinearLayout r1 = U.row(this), r2 = U.row(this);
         tvInfoKm = U.text(this, "0.0 km", 16, U.INK, false);
         tvInfoGps = U.text(this, "GPS", 16, U.INK, false);
@@ -477,7 +589,7 @@ public class MainActivity extends Activity {
         ScrollView sv = new ScrollView(this);
         sv.setVerticalScrollBarEnabled(false);
         FrameLayout card = new FrameLayout(this);
-        card.setBackground(U.round(0xF7FFFFFF, 22));
+        card.setBackground(U.glass(28));
         card.setPadding(U.px(20), U.px(16), U.px(20), U.px(16));
         appsGrid = U.col(this);
         card.addView(appsGrid);
@@ -491,15 +603,15 @@ public class MainActivity extends Activity {
     private View buildSettings() {
         ScrollView sv = new ScrollView(this);
         LinearLayout list = U.col(this);
-        list.setBackground(U.round(0xF7FFFFFF, 22));
+        list.setBackground(U.glass(28));
         list.setPadding(U.px(28), U.px(12), U.px(28), U.px(12));
         sv.addView(list);
 
         tvSetNav = setRow(list, "App para rutas con voz", "", "Cambiar", v -> toggleNavApp());
         tvSetNotif = setRow(list, "Indicaciones en el mapa y control de música", "", "Dar permiso", v -> openNotifAccess());
         tvSetLoc = setRow(list, "Permiso de ubicación (GPS)", "", "Dar permiso", v -> requestLocation());
-        setRow(list, "Imagen del carro", "Usa una foto de tu carro (PNG sin fondo se ve mejor)", "Elegir foto", v -> pickCarPhoto());
-        setRow(list, "Volver al dibujo del carro", "Quita la foto elegida", "Restablecer", v -> clearCarPhoto());
+        setRow(list, "Imagen del carro", "Por defecto: tu Chevrolet Sail. Puedes usar otra foto (PNG sin fondo)", "Elegir foto", v -> pickCarPhoto());
+        setRow(list, "Volver a la foto del Sail", "Quita la foto elegida", "Restablecer", v -> clearCarPhoto());
         tvSetHome = setRow(list, "Casa", "", "Editar", v -> editPlace("home", "Dirección de tu casa"));
         tvSetWork = setRow(list, "Trabajo", "", "Editar", v -> editPlace("work", "Dirección de tu trabajo"));
         setRow(list, "Kilómetros del viaje", "También puedes mantener presionado el contador de arriba", "Reiniciar", v -> resetTrip());
@@ -531,7 +643,7 @@ public class MainActivity extends Activity {
         }
         list.addView(r);
         View line = new View(this);
-        line.setBackgroundColor(U.LINE);
+        line.setBackgroundColor(0x80FFFFFF);
         list.addView(line, U.lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, U.px(1))));
         return s;
     }
@@ -584,9 +696,7 @@ public class MainActivity extends Activity {
         lastFixAt = SystemClock.elapsedRealtime();
         float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0f;
         if (kmh < 2f) kmh = 0f;
-        String s = String.valueOf(Math.round(kmh));
-        tvSpeed.setText(s);
-        tvSpeed2.setText(s);
+        if (demoSpeed < 0) setSpeedUi(kmh);
         if (lastLoc != null && l.hasAccuracy() && l.getAccuracy() < 30 && kmh > 3) {
             float d = lastLoc.distanceTo(l);
             if (d < 200) tripKm += d / 1000f;
@@ -598,6 +708,39 @@ public class MainActivity extends Activity {
             lastWeatherAt = now;
             fetchWeather(l.getLatitude(), l.getLongitude());
         }
+    }
+
+    private void setSpeedUi(float kmh) {
+        lastKmh = kmh;
+        String s = String.valueOf(Math.round(kmh));
+        tvSpeed.setText(s);
+        tvSpeed2.setText(s);
+        long now = SystemClock.elapsedRealtime();
+        if (kmh > 6f) {
+            slowSince = 0;
+            if (!driving) setDriving(true);
+            drive.setSpeed(kmh);
+        } else if (driving) {
+            drive.setSpeed(kmh);
+            if (kmh < 2f) {
+                if (slowSince == 0) slowSince = now;
+                else if (now - slowSince > 4000) setDriving(false);
+            }
+        }
+    }
+
+    /** Cambia con un fundido entre el carro detenido y la carretera. */
+    private void setDriving(boolean d) {
+        driving = d;
+        View in = d ? drive : parked, out = d ? parked : drive;
+        in.setAlpha(0f);
+        in.setVisibility(View.VISIBLE);
+        in.animate().alpha(1f).setDuration(500).start();
+        out.animate().alpha(0f).setDuration(500).withEndAction(() -> {
+            out.setVisibility(View.GONE);
+            out.setAlpha(1f);
+        }).start();
+        if (!d) drive.stop(); else drive.setSpeed(lastKmh);
     }
 
     private void updateStatus() {
@@ -616,7 +759,14 @@ public class MainActivity extends Activity {
         tvGpsChip.setText(chip);
         tvGpsChip.setTextColor(fix ? U.GREEN : U.ORANGE);
         tvInfoGps.setText(fix ? "GPS ✓" : "GPS …");
-        if (!fix) { tvSpeed.setText("0"); tvSpeed2.setText("0"); }
+        if (!fix && demoSpeed < 0) setSpeedUi(0f);
+        if (lastKmh > 3f) movingSecs++;
+        spark.add(lastKmh);
+        statTrip.setText(km);
+        statTripSub.setText(movingSecs < 60 ? "Viaje de hoy" : "Viaje · " + (movingSecs / 60) + " min en marcha");
+        statTemp.setText(temp);
+        statTempSub.setText(fix ? "GPS · " + satsUsed + " satélites" : "Guayaquil · buscando GPS");
+        ring.set(fix ? Math.min(1f, satsUsed / 12f) : 0.05f, fix ? String.valueOf(satsUsed) : "…", fix ? U.GREEN : U.ORANGE);
 
         boolean wifi = false;
         try {
@@ -859,6 +1009,15 @@ public class MainActivity extends Activity {
             int p = U.px(60);
             ivArt.setPadding(p, p, p, p);
             ivPlay.setImageResource(R.drawable.ic_play);
+            miniPlay.setImageResource(R.drawable.ic_play);
+            miniTitle.setText("Sin música sonando");
+            miniArtist.setText("Toca para abrir el reproductor");
+            miniArt.setImageResource(R.drawable.ic_music);
+            miniArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+            int mp = U.px(16);
+            miniArt.setPadding(mp, mp, mp, mp);
+            miniArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            miniSeek.setProgress(0f);
             tvPos.setText("0:00");
             tvDur.setText("0:00");
             seek.setProgress(0f);
@@ -888,6 +1047,21 @@ public class MainActivity extends Activity {
         PlaybackState s = c.getPlaybackState();
         boolean playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
         ivPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        miniTitle.setText(tvTitle.getText());
+        miniArtist.setText(artist == null || artist.isEmpty() ? appLabel(c.getPackageName()) : artist);
+        if (art != null) {
+            miniArt.setPadding(0, 0, 0, 0);
+            miniArt.setImageTintList(null);
+            miniArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            miniArt.setImageBitmap(art);
+        } else {
+            miniArt.setImageResource(R.drawable.ic_music);
+            miniArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+            int mp = U.px(16);
+            miniArt.setPadding(mp, mp, mp, mp);
+            miniArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        }
         updateProgress();
     }
 
@@ -907,6 +1081,7 @@ public class MainActivity extends Activity {
         tvPos.setText(mmss(pos));
         tvDur.setText(dur > 0 ? mmss(dur) : "--:--");
         seek.setProgress(dur > 0 ? pos / (float) dur : 0f);
+        miniSeek.setProgress(dur > 0 ? pos / (float) dur : 0f);
     }
 
     private static String mmss(long ms) {
@@ -1024,8 +1199,7 @@ public class MainActivity extends Activity {
             ImageView iv = new ImageView(this);
             int p = U.px(14);
             iv.setPadding(p, p, p, p);
-            iv.setBackground(U.round(Color.WHITE, 20));
-            iv.setElevation(U.px(4));
+            iv.setBackground(U.glassStrong(22));
             cell.addView(iv, U.lp(U.px(84), U.px(84)));
             TextView t = U.text(this, label, 16, U.INK, false);
             t.setGravity(Gravity.CENTER);
@@ -1067,7 +1241,7 @@ public class MainActivity extends Activity {
                 if (s < 1f) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * s), Math.round(b.getHeight() * s), true);
                 try (FileOutputStream out = new FileOutputStream(carFile())) { b.compress(Bitmap.CompressFormat.PNG, 100, out); }
                 Bitmap fb = b;
-                ui.post(() -> { carHome.setPhoto(fb); carMusic.setPhoto(fb); });
+                ui.post(() -> { parked.setPhoto(fb); parkedMusic.setPhoto(fb); });
             } catch (Exception e) {
                 ui.post(() -> Toast.makeText(this, "No se pudo abrir la imagen", Toast.LENGTH_LONG).show());
             }
@@ -1078,14 +1252,14 @@ public class MainActivity extends Activity {
         File f = carFile();
         if (!f.exists()) return;
         Bitmap b = BitmapFactory.decodeFile(f.getAbsolutePath());
-        if (b != null) { carHome.setPhoto(b); carMusic.setPhoto(b); }
+        if (b != null) { parked.setPhoto(b); parkedMusic.setPhoto(b); }
     }
 
     private void clearCarPhoto() {
         //noinspection ResultOfMethodCallIgnored
         carFile().delete();
-        carHome.setPhoto(null);
-        carMusic.setPhoto(null);
+        parked.setPhoto(null);
+        parkedMusic.setPhoto(null);
     }
 
     // ------------------------------------------------------------------ utilidades
@@ -1110,6 +1284,7 @@ public class MainActivity extends Activity {
     static final class SeekLine extends View {
         interface OnSeek { void seek(float f); }
         private float progress;
+        boolean thin;
         private OnSeek cb;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -1121,7 +1296,16 @@ public class MainActivity extends Activity {
 
         @Override
         protected void onDraw(Canvas c) {
-            float h = getHeight() / 2f, r = U.px(9), w = getWidth() - 2 * r;
+            float h = getHeight() / 2f, r = thin ? U.px(2) : U.px(9), w = getWidth() - 2 * r;
+            if (thin) {
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeWidth(U.px(4));
+                p.setColor(0x4D2F6FED);
+                c.drawLine(r, h, r + w, h, p);
+                p.setColor(U.ACCENT);
+                c.drawLine(r, h, r + w * progress, h, p);
+                return;
+            }
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeWidth(U.px(6));
             p.setColor(0xFFDCE2EA);
@@ -1136,6 +1320,7 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onTouchEvent(MotionEvent e) {
+            if (thin) return false;
             if (e.getAction() == MotionEvent.ACTION_UP && cb != null) {
                 float f = e.getX() / Math.max(1, getWidth());
                 setProgress(f);

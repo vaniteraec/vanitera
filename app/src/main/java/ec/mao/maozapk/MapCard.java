@@ -2,6 +2,7 @@ package ec.mao.maozapk;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -9,6 +10,7 @@ import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Point;
+import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -29,18 +31,17 @@ import org.osmdroid.views.overlay.Overlay;
 import java.io.File;
 
 /**
- * Tarjeta del mapa: mapa claro y liviano (OpenStreetMap con colores suavizados),
- * flecha con tu posición, la indicación de Google Maps en verde y el tiempo de llegada.
+ * Tarjeta de vidrio con el mapa (OpenStreetMap en tonos suaves), tu posición y,
+ * cuando Google Maps está guiando, un panel con la siguiente maniobra.
  */
 public class MapCard extends FrameLayout {
     private static final GeoPoint GUAYAQUIL = new GeoPoint(-2.1894, -79.8891);
 
     final MapView map;
     private final PositionOverlay pos = new PositionOverlay();
-    private final LinearLayout banner;
-    private final ImageView bannerIcon;
-    private final TextView bannerTitle, bannerText;
-    private final TextView etaTitle, etaSub;
+    private final LinearLayout navPanel, idlePill;
+    private final ImageView navIcon;
+    private final TextView navDist, navStreet, navEta;
     private boolean follow = true;
     private double zoom = 16.5;
     private final MainActivity act;
@@ -62,25 +63,28 @@ public class MapCard extends FrameLayout {
         super(a);
         act = a;
         Context c = a;
-        setBackground(U.round(0xFFEFF2F5, 22));
-        setClipToOutline(true);
-        setElevation(U.px(6));
+        setBackground(U.glass(26));
+        int pad = U.px(7);
+        setPadding(pad, pad, pad, pad);
+
+        FrameLayout inner = new FrameLayout(c);
+        inner.setBackground(U.round(0xFFF1F3F6, 20));
+        inner.setClipToOutline(true);
+        addView(inner, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         map = new MapView(c);
-        // Al mover el mapa entre Inicio y Mapa no debe destruirse.
         map.setDestroyMode(false);
         map.setTileSource(TileSourceFactory.MAPNIK);
-        // Colores suaves y claros, al estilo de la referencia.
         ColorMatrix cm = new ColorMatrix();
-        cm.setSaturation(0.6f);
+        cm.setSaturation(0.45f);
         cm.postConcat(new ColorMatrix(new float[]{
-                0.9f, 0, 0, 0, 24,
-                0, 0.9f, 0, 0, 24,
-                0, 0, 0.9f, 0, 28,
+                0.86f, 0, 0, 0, 30,
+                0, 0.88f, 0, 0, 32,
+                0, 0, 0.9f, 0, 40,
                 0, 0, 0, 1, 0}));
         map.getOverlayManager().getTilesOverlay().setColorFilter(new ColorMatrixColorFilter(cm));
-        map.getOverlayManager().getTilesOverlay().setLoadingBackgroundColor(0xFFF2F0EC);
-        map.getOverlayManager().getTilesOverlay().setLoadingLineColor(0xFFF2F0EC);
+        map.getOverlayManager().getTilesOverlay().setLoadingBackgroundColor(0xFFEEF2F7);
+        map.getOverlayManager().getTilesOverlay().setLoadingLineColor(0xFFEEF2F7);
         map.setMultiTouchControls(true);
         map.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
         map.setTilesScaledToDpi(true);
@@ -93,68 +97,70 @@ public class MapCard extends FrameLayout {
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE) follow = false;
             return false;
         });
-        addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        inner.addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // Indicación de navegación (verde, arriba a la izquierda).
-        banner = U.row(c);
-        banner.setBackground(U.round(U.GREEN, 14));
-        banner.setElevation(U.px(4));
-        banner.setPadding(U.px(14), U.px(10), U.px(18), U.px(10));
-        bannerIcon = U.icon(c, R.drawable.ic_turn, 40, Color.WHITE);
-        banner.addView(bannerIcon);
-        LinearLayout bt = U.col(c);
-        bt.setPadding(U.px(12), 0, 0, 0);
-        bannerTitle = U.text(c, "", 24, Color.WHITE, true);
-        bannerText = U.text(c, "", 16, 0xDDFFFFFF, false);
-        bt.addView(bannerTitle);
-        bt.addView(bannerText);
-        banner.addView(bt, U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        banner.setOnClickListener(v -> act.openNavApp());
-        LayoutParams blp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        blp.setMargins(U.px(14), U.px(14), U.px(80), 0);
-        addView(banner, blp);
+        // Panel de navegación (izquierda), como en la referencia.
+        navPanel = U.col(c);
+        GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xF7FFFFFF, 0xF0FFFFFF, 0x00FFFFFF});
+        navPanel.setBackground(fade);
+        navPanel.setPadding(U.px(26), U.px(22), U.px(60), U.px(20));
+        navDist = U.text(c, "", 34, U.INK, true);
+        navStreet = U.text(c, "", 17, U.INK2, false);
+        navStreet.setMaxLines(2);
+        navStreet.setSingleLine(false);
+        navIcon = U.icon(c, R.drawable.ic_turn, 78, U.INK);
+        navEta = U.text(c, "", 16, U.INK, true);
+        navEta.setSingleLine(false);
+        navEta.setMaxLines(2);
+        navPanel.addView(navDist);
+        navPanel.addView(navStreet, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
+        navPanel.addView(navIcon, U.margins(U.lp(U.px(78), U.px(78)), 0, 18, 0, 0));
+        android.view.View sp = new android.view.View(c);
+        navPanel.addView(sp, new LinearLayout.LayoutParams(1, 0, 1f));
+        TextView lbl = U.text(c, "LLEGADA", 12, U.INK2, true);
+        lbl.setLetterSpacing(0.08f);
+        navPanel.addView(lbl);
+        navPanel.addView(navEta, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
+        navPanel.setOnClickListener(v -> act.openNavApp());
+        inner.addView(navPanel, new LayoutParams(U.px(300), LayoutParams.MATCH_PARENT, Gravity.START));
 
-        // Botones a la derecha: voz, buscar, centrar.
+        // Botones de vidrio a la derecha.
         LinearLayout btns = U.col(c);
-        ImageView mic = U.roundButton(c, R.drawable.ic_mic, 46, U.INK);
-        ImageView search = U.roundButton(c, R.drawable.ic_search, 46, U.INK);
-        ImageView center = U.roundButton(c, R.drawable.ic_my_location, 46, U.ACCENT);
+        ImageView mic = U.roundButton(c, R.drawable.ic_mic, 48, U.INK);
+        ImageView search = U.roundButton(c, R.drawable.ic_search, 48, U.INK);
+        ImageView center = U.roundButton(c, R.drawable.ic_my_location, 48, U.ACCENT);
         btns.addView(mic);
-        btns.addView(search, U.margins(U.lp(U.px(46), U.px(46)), 0, 12, 0, 0));
-        btns.addView(center, U.margins(U.lp(U.px(46), U.px(46)), 0, 12, 0, 0));
+        btns.addView(search, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
+        btns.addView(center, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
         mic.setOnClickListener(v -> act.voiceDestination());
         search.setOnClickListener(v -> act.askDestination());
         center.setOnClickListener(v -> recenter());
         LayoutParams rlp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        rlp.setMargins(0, U.px(14), U.px(14), 0);
-        btns.setPadding(U.px(4), U.px(4), U.px(4), U.px(4));
-        addView(btns, rlp);
+        rlp.setMargins(0, U.px(12), U.px(12), 0);
+        inner.addView(btns, rlp);
 
-        // Tarjeta de llegada (abajo a la izquierda).
-        LinearLayout eta = U.row(c);
-        eta.setBackground(U.round(U.CARD, 14));
-        eta.setElevation(U.px(4));
-        eta.setPadding(U.px(14), U.px(10), U.px(18), U.px(10));
-        eta.addView(U.icon(c, R.drawable.ic_time, 26, U.INK2));
-        LinearLayout et = U.col(c);
-        et.setPadding(U.px(10), 0, 0, 0);
-        etaTitle = U.text(c, "Sin ruta activa", 18, U.INK, true);
-        etaSub = U.text(c, "Toca la lupa o el micrófono", 14, U.INK2, false);
-        et.addView(etaTitle);
-        et.addView(etaSub);
-        eta.addView(et);
-        eta.setOnClickListener(v -> act.openNavApp());
-        LayoutParams elp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
-        elp.setMargins(U.px(14), 0, U.px(120), U.px(14));
-        addView(eta, elp);
+        // Píldora "sin ruta".
+        idlePill = U.row(c);
+        idlePill.setBackground(U.glassStrong(18));
+        idlePill.setPadding(U.px(14), U.px(10), U.px(18), U.px(10));
+        idlePill.addView(U.icon(c, R.drawable.ic_search, 22, U.ACCENT));
+        LinearLayout it = U.col(c);
+        it.setPadding(U.px(10), 0, 0, 0);
+        it.addView(U.text(c, "¿A dónde vamos?", 17, U.INK, true));
+        it.addView(U.text(c, "Toca para buscar o di el destino con 🎤", 13, U.INK2, false));
+        idlePill.addView(it);
+        idlePill.setOnClickListener(v -> act.askDestination());
+        LayoutParams ilp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+        ilp.setMargins(U.px(12), 0, 0, U.px(12));
+        inner.addView(idlePill, ilp);
 
-        // Créditos del mapa (obligatorios).
-        TextView attr = U.text(c, "© OpenStreetMap", 11, U.INK2, false);
+        TextView attr = U.text(c, "© OpenStreetMap", 10.5f, U.INK2, false);
         attr.setBackground(U.round(0xB3FFFFFF, 6));
-        attr.setPadding(U.px(6), U.px(3), U.px(6), U.px(3));
+        attr.setPadding(U.px(6), U.px(2), U.px(6), U.px(2));
         LayoutParams alp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
         alp.setMargins(0, 0, U.px(10), U.px(8));
-        addView(attr, alp);
+        inner.addView(attr, alp);
 
         updateNav(null);
     }
@@ -189,24 +195,23 @@ public class MapCard extends FrameLayout {
 
     void updateNav(NavListener.Nav n) {
         if (n == null) {
-            banner.setVisibility(GONE);
-            etaTitle.setText("Sin ruta activa");
-            etaSub.setText("Toca la lupa o el micrófono para ir a un destino");
+            navPanel.setVisibility(GONE);
+            idlePill.setVisibility(VISIBLE);
             return;
         }
-        banner.setVisibility(VISIBLE);
-        bannerTitle.setText(n.title);
-        bannerText.setText(n.text);
-        bannerText.setVisibility(n.text.isEmpty() ? GONE : VISIBLE);
+        idlePill.setVisibility(GONE);
+        navPanel.setVisibility(VISIBLE);
+        navDist.setText(n.title);
+        navStreet.setText(n.text);
+        navStreet.setVisibility(n.text.isEmpty() ? GONE : VISIBLE);
         if (n.icon != null) {
-            bannerIcon.setImageTintList(null);
-            bannerIcon.setImageBitmap(n.icon);
+            navIcon.setImageTintList(ColorStateList.valueOf(U.INK));
+            navIcon.setImageBitmap(n.icon);
         } else {
-            bannerIcon.setImageResource(R.drawable.ic_turn);
-            bannerIcon.setImageTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+            navIcon.setImageResource(R.drawable.ic_turn);
+            navIcon.setImageTintList(ColorStateList.valueOf(U.INK));
         }
-        etaTitle.setText(n.sub.isEmpty() ? "Ruta activa" : n.sub);
-        etaSub.setText(NavListener.WAZE.equals(n.app) ? "Waze · toca para abrir" : "Google Maps · toca para abrir");
+        navEta.setText(n.sub.isEmpty() ? (NavListener.WAZE.equals(n.app) ? "Waze" : "Google Maps") : n.sub);
     }
 
     void resume() { map.onResume(); }
@@ -215,7 +220,7 @@ public class MapCard extends FrameLayout {
 
     void destroy() { map.onDetach(); }
 
-    /** Flecha azul de tu posición. */
+    /** Flecha de tu posición. */
     static final class PositionOverlay extends Overlay {
         GeoPoint gp;
         float bearing;
