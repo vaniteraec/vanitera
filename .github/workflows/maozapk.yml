@@ -24,6 +24,22 @@ jobs:
           gradle-version: '8.14.3'
           cache-read-only: false
 
+      - name: Certificados para Android 8
+        run: |
+          mkdir -p app/src/main/res/raw
+          OUT=app/src/main/res/raw/extra_cas
+          : > $OUT
+          for u in https://letsencrypt.org/certs/isrg-root-x1.pem https://letsencrypt.org/certs/isrg-root-x2.pem \
+                   https://letsencrypt.org/certs/gen-y/root-ye.pem https://letsencrypt.org/certs/gen-y/root-yr.pem; do
+            curl -sfL "$u" -o /tmp/c.pem && grep -q "BEGIN CERTIFICATE" /tmp/c.pem && cat /tmp/c.pem >> $OUT && echo >> $OUT && echo "ok $u" || echo "sin $u"
+          done
+          for h in valhalla1.openstreetmap.de photon.komoot.io overpass-api.de overpass.kumi.systems tiles.openfreemap.org api.open-meteo.com; do
+            echo | openssl s_client -connect $h:443 -servername $h -showcerts 2>/dev/null \
+              | awk '/BEGIN CERTIFICATE/{n++} n>1' | awk '/BEGIN CERTIFICATE/,/END CERTIFICATE/' >> $OUT
+            echo | openssl s_client -connect $h:443 -servername $h 2>/dev/null | grep -E "^ *[0-9] s:|i:" | head -6
+          done
+          echo "Certificados: $(grep -c 'BEGIN CERTIFICATE' $OUT)"
+
       - name: Compilar APK
         run: gradle :app:assembleRelease --no-daemon --stacktrace
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 no trae las raíces de certificados más nuevas: se agregan las que
+     usan los servidores de mapas y rutas, además de las del sistema. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/extra_cas" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

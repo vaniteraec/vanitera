@@ -32,6 +32,7 @@
         android:icon="@drawable/ic_launcher"
         android:label="MAOZAPK"
         android:hardwareAccelerated="true"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:largeHeap="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar.Fullscreen">
 
