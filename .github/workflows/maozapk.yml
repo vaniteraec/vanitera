@@ -149,6 +149,12 @@ jobs:
             adb shell input keyevent 3
             sleep 6
             adb exec-out screencap -p > shots/9b-inicio-navegando.png
+            adb shell am start -a android.intent.action.VIEW -d "geo:-2.17120,-79.90015?q=-2.17120,-79.90015(Tienda%20de%20prueba)" -n ec.mao.maozapk/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > shots/10-ubicacion-compartida.png
+            adb shell am start -a android.intent.action.VIEW -d "https://maps.app.goo.gl/X4Swmr9k8eCbZZsB8" -n ec.mao.maozapk/.MainActivity
+            sleep 10
+            adb exec-out screencap -p > shots/11-enlace-corto.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
             adb logcat -d -s MAOZAPK:I > shots/maozapk-log.txt || true
 

@@ -34,6 +34,7 @@ public class SearchPanel extends LinearLayout {
         void goText(String text);
         void showOnMap(List<Places.Place> list, int selected);
         void voice();
+        void resolveText(String text);
         void close();
         List<String> recents();
         String place(String key);
@@ -95,6 +96,23 @@ public class SearchPanel extends LinearLayout {
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout chips = U.row(c);
+        TextView paste = U.text(c, "📋 Pegar ubicación", 16, Color.WHITE, true);
+        paste.setBackground(U.round(U.ACCENT, 16));
+        paste.setPadding(U.px(14), U.px(9), U.px(14), U.px(9));
+        paste.setOnClickListener(v -> {
+            android.content.ClipboardManager cm = getContext().getSystemService(android.content.ClipboardManager.class);
+            CharSequence t = null;
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0)
+                t = cm.getPrimaryClip().getItemAt(0).coerceToText(getContext());
+            if (t == null || t.toString().trim().isEmpty()) {
+                status.setText("COPIA PRIMERO UN ENLACE O UNA UBICACIÓN (WHATSAPP, GOOGLE MAPS)");
+                return;
+            }
+            hideKeyboard();
+            status.setText("LEYENDO LA UBICACIÓN…");
+            host.resolveText(t.toString());
+        });
+        chips.addView(paste, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 0, 8, 0));
         for (String[] cat : Places.CATS) {
             TextView chip = U.text(c, cat[0], 16, U.INK, true);
             chip.setBackground(U.glass(16));
@@ -185,9 +203,23 @@ public class SearchPanel extends LinearLayout {
         list.addView(r);
     }
 
+    /** Muestra lugares ya resueltos (por ejemplo, una ubicación compartida). */
+    void showPlaces(List<Places.Place> list, String title) {
+        setVisibility(VISIBLE);
+        requestId++;
+        show(list, null, title);
+    }
+
+    void setStatus(String t) { status.setText(t); }
+
     private void runSearch() {
         String q = edit.getText().toString().trim();
         if (q.length() < 2) return;
+        if (q.contains("http") || q.startsWith("geo:") || q.matches(".*-?\\d{1,2}\\.\\d{3,}\\s*,\\s*-?\\d{1,3}\\.\\d{3,}.*")) {
+            status.setText("LEYENDO LA UBICACIÓN…");
+            host.resolveText(q);
+            return;
+        }
         final int id = ++requestId;
         status.setText("BUSCANDO…");
         double[] h = host.here();

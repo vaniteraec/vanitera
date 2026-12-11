@@ -208,9 +208,56 @@ public class MainActivity extends Activity {
         showPage(P_HOME);
         startGps();
         readDemo(getIntent());
+        handleShared(getIntent());
     }
 
     /** Solo para capturas de prueba: am start --ei demo_speed 45 */
+    /** Enlace o ubicación que llegó desde WhatsApp, Google Maps, Waze o "Compartir". */
+    private void handleShared(Intent i) {
+        if (i == null) return;
+        String text = null;
+        if (Intent.ACTION_VIEW.equals(i.getAction()) && i.getData() != null) text = i.getDataString();
+        else if (Intent.ACTION_SEND.equals(i.getAction())) {
+            CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT);
+            if (t != null) text = t.toString();
+            String subj = i.getStringExtra(Intent.EXTRA_SUBJECT);
+            if (subj != null && text != null && !text.contains(subj)) text = subj + " " + text;
+        }
+        if (text == null || text.trim().isEmpty()) return;
+        String ft = text;
+        i.setAction(Intent.ACTION_MAIN);
+        i.setData(null);
+        ui.postDelayed(() -> resolveShared(ft), 400);
+    }
+
+    private void resolveShared(String text) {
+        openSearch(null);
+        search.hideKeyboard();
+        search.setStatus("LEYENDO LA UBICACIÓN…");
+        bg.execute(() -> {
+            LinkParser.Result r = LinkParser.parse(text);
+            android.util.Log.i("MAOZAPK", "ubicación compartida: " + r.lat + "," + r.lon + " " + r.name);
+            ui.post(() -> {
+                if (r.hasCoords()) {
+                    Places.Place p = new Places.Place();
+                    p.lat = r.lat;
+                    p.lon = r.lon;
+                    p.name = r.name.isEmpty() ? "Ubicación compartida" : r.name;
+                    p.cat = "Ubicación exacta";
+                    p.detail = String.format(Locale.US, "%.5f, %.5f", r.lat, r.lon);
+                    if (lastLoc != null) p.dist = Places.dist(lastLoc.getLatitude(), lastLoc.getLongitude(), p.lat, p.lon);
+                    List<Places.Place> one = new ArrayList<>();
+                    one.add(p);
+                    search.showPlaces(one, "UBICACIÓN COMPARTIDA · TOCA IR");
+                } else if (!r.name.isEmpty() && !r.name.startsWith("http")) {
+                    search.open(r.name);
+                } else {
+                    search.setStatus("ESE ENLACE NO TRAE COORDENADAS. PIDE QUE TE ENVÍEN LA UBICACIÓN DESDE WHATSAPP O GOOGLE MAPS.");
+                }
+            });
+        });
+    }
+
     private void readDemo(Intent i) {
         if (i != null && i.hasExtra("demo_search")) {
             String q = i.getStringExtra("demo_search");
@@ -293,7 +340,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        showPage(P_HOME);
+        if (Intent.ACTION_VIEW.equals(i.getAction()) || Intent.ACTION_SEND.equals(i.getAction())) handleShared(i);
+        else showPage(P_HOME);
         readDemo(i);
     }
 
@@ -598,6 +646,7 @@ public class MainActivity extends Activity {
             @Override public void goText(String t) { closeSearch(); navigateToText(t); }
             @Override public void showOnMap(List<Places.Place> list, int sel) { mapCard.showResults(list, sel); }
             @Override public void voice() { voiceDestination(); }
+            @Override public void resolveText(String t) { resolveShared(t); }
             @Override public void close() { closeSearch(); }
             @Override public List<String> recents() { return MainActivity.this.recents(); }
             @Override public String place(String key) { return prefs.getString(key, null); }
