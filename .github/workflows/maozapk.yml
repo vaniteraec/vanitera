@@ -97,3 +97,11 @@ jobs:
         with:
           name: capturas
           path: shots/
+
+      - name: Subir capturas al release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="maozapk-v${{ github.run_number }}"
+          gh release upload "$TAG" shots/* --repo "${{ github.repository }}" --clobber
