@@ -83,6 +83,11 @@ public class MainActivity extends Activity {
     private View homePage, mapPage, musicPage, appsPage, setPage;
     private FrameLayout homeMapSlot, mapPageSlot;
     private MapCard mapCard;
+    private Speaker speaker;
+    private NavEngine nav;
+    private Places.Place navDest;
+    private long lastRouteAt;
+    private boolean routing;
     private SearchPanel search;
     private FrameLayout rootFrame;
     private View sheet;
@@ -179,7 +184,8 @@ public class MainActivity extends Activity {
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
         int w = Math.max(dm.widthPixels, dm.heightPixels), h = Math.min(dm.widthPixels, dm.heightPixels);
         U.u = Math.min(w / 1280f, h / 720f);
-        MapCard.configure(getApplicationContext());
+        org.maplibre.android.MapLibre.getInstance(getApplicationContext());
+        speaker = new Speaker(this);
         setContentView(buildRoot());
         loadCarPhoto();
         registerTrackReceiver();
@@ -206,6 +212,15 @@ public class MainActivity extends Activity {
             String q = i.getStringExtra("demo_search");
             ui.postDelayed(() -> openSearch(q), 300);
         }
+        if (i != null && i.hasExtra("demo_nav")) {
+            ui.postDelayed(() -> {
+                Places.Place d = new Places.Place();
+                d.name = "Mall del Sol";
+                d.lat = -2.1554;
+                d.lon = -79.8929;
+                startInternalNav(d);
+            }, 1500);
+        }
         if (i != null && i.hasExtra("demo_choose")) {
             ui.postDelayed(this::chooseMap, 300);
         }
@@ -216,6 +231,24 @@ public class MainActivity extends Activity {
             demoSpeed = i.getIntExtra("demo_speed", 0);
             setSpeedUi(demoSpeed);
         }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        mapCard.start();
+    }
+
+    @Override
+    protected void onStop() {
+        mapCard.stop();
+        super.onStop();
+    }
+
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        mapCard.lowMemory();
     }
 
     @Override
@@ -249,6 +282,7 @@ public class MainActivity extends Activity {
         try { if (lm != null) { lm.removeUpdates(locListener); lm.unregisterGnssStatusCallback(gnss); } } catch (Exception ignored) {}
         bg.shutdownNow();
         mapCard.destroy();
+        speaker.shutdown();
         super.onDestroy();
     }
 
@@ -383,12 +417,9 @@ public class MainActivity extends Activity {
 
     private String mapApp() { return prefs.getString("mapApp", "maozapk"); }
 
-    private void showPage(int p) {
-        if (p == P_MAP && !"maozapk".equals(mapApp())) {
-            if (openMapApp()) return;
-        }
-        showPageInternal(p);
-    }
+    private void showPage(int p) { showPageInternal(p); }
+
+    String mapStyle() { return prefs.getString("mapStyle", "google"); }
 
     private void showPageInternal(int p) {
         if (p == P_BT) {
@@ -548,7 +579,7 @@ public class MainActivity extends Activity {
                 return lastLoc != null ? new double[]{lastLoc.getLatitude(), lastLoc.getLongitude()} : new double[]{-2.1894, -79.8891};
             }
             @Override public void go(Places.Place p) { navigateTo(p); }
-            @Override public void goText(String t) { closeSearch(); startNavigation(t); }
+            @Override public void goText(String t) { closeSearch(); navigateToText(t); }
             @Override public void showOnMap(List<Places.Place> list, int sel) { mapCard.showResults(list, sel); }
             @Override public void voice() { voiceDestination(); }
             @Override public void close() { closeSearch(); }
@@ -559,7 +590,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(U.px(480), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
         sl.setMargins(U.px(14), U.px(14), 0, U.px(14));
         pg.addView(search, sl);
-        mapCard.results.onPick = i -> search.selectFromMap(i);
+        mapCard.setOnPick(i -> search.selectFromMap(i));
         return pg;
     }
 
@@ -577,13 +608,15 @@ public class MainActivity extends Activity {
         mapCard.recenter();
     }
 
-    private boolean openMapApp() {
-        String pkg = "waze".equals(mapApp()) ? NavListener.WAZE : NavListener.MAPS;
+    private boolean openApp(String pkg) {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-        return i != null && launch(i);
+        if (i != null && launch(i)) return true;
+        if (!launch(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg))))
+            launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+        return false;
     }
 
-    /** Hoja de vidrio para elegir el mapa: el de MAOZAPK, Google Maps o Waze. */
+    /** Hoja de vidrio: cambia el estilo de ESTE mapa (no abre otras apps). */
     void chooseMap() {
         closeSheet();
         FrameLayout scrim = new FrameLayout(this);
@@ -591,55 +624,58 @@ public class MainActivity extends Activity {
         scrim.setOnClickListener(v -> closeSheet());
         LinearLayout card = U.col(this);
         card.setBackground(U.glassStrong(28));
-        card.setPadding(U.px(26), U.px(22), U.px(26), U.px(18));
+        card.setPadding(U.px(26), U.px(20), U.px(26), U.px(16));
         card.setClickable(true);
-        card.addView(U.text(this, "Elige el mapa", 24, U.INK, true));
-        TextView sub = U.text(this, "Google Maps y Waze se abren a pantalla completa con su voz. El mapa MAOZAPK se queda en el launcher.", 15, U.INK2, false);
+        card.addView(U.text(this, "Estilo del mapa", 24, U.INK, true));
+        TextView sub = U.text(this, "Cambia cómo se ve el mapa del launcher. Las rutas con voz siguen funcionando aquí mismo.", 15, U.INK2, false);
         sub.setSingleLine(false);
-        card.addView(sub, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 12));
-        sheetOption(card, "maozapk", "Mapa MAOZAPK", "Liviano, dentro del launcher, con buscador de lugares", R.drawable.ic_place, U.ACCENT, null);
-        sheetOption(card, "maps", "Google Maps", "Rutas con voz, tráfico, todos los negocios", R.drawable.ic_nav, 0xFF1E8E3E, NavListener.MAPS);
-        sheetOption(card, "waze", "Waze", "Rutas con voz, alertas de tráfico y policía", R.drawable.ic_turn, 0xFF33CCFF, NavListener.WAZE);
+        card.addView(sub, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 8));
+        int[] colors = {0xFF1E8E3E, 0xFF8FA3BF, 0xFFF2A33A, 0xFF2B3445};
+        for (int k = 0; k < MapCard.STYLES.length; k++) {
+            String[] st = MapCard.STYLES[k];
+            styleOption(card, st[0], st[1], st[2], colors[k]);
+        }
+        LinearLayout ext = U.row(this);
+        ext.setGravity(Gravity.CENTER_VERTICAL);
+        ext.addView(U.text(this, "Abrir aparte:", 15, U.INK2, false));
+        TextView gm = U.text(this, "Google Maps", 15, U.ACCENT, true);
+        gm.setPadding(U.px(14), U.px(10), U.px(10), U.px(10));
+        gm.setOnClickListener(v -> { closeSheet(); openApp(NavListener.MAPS); });
+        TextView wz = U.text(this, "Waze", 15, U.ACCENT, true);
+        wz.setPadding(U.px(10), U.px(10), U.px(10), U.px(10));
+        wz.setOnClickListener(v -> { closeSheet(); openApp(NavListener.WAZE); });
+        ext.addView(gm);
+        ext.addView(wz);
+        card.addView(ext, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 4, 6, 0, 0));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(U.px(640), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         scrim.addView(card, lp);
         rootFrame.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         sheet = scrim;
     }
 
-    private void sheetOption(LinearLayout card, String key, String title, String desc, int icon, int color, String pkg) {
-        boolean inst = pkg == null || installed(pkg);
-        boolean cur = key.equals(mapApp());
+    private void styleOption(LinearLayout card, String key, String title, String desc, int color) {
+        boolean cur = key.equals(mapStyle());
         LinearLayout r = U.row(this);
-        r.setPadding(U.px(12), U.px(12), U.px(14), U.px(12));
+        r.setPadding(U.px(12), U.px(10), U.px(14), U.px(10));
         r.setBackground(cur ? U.roundStroke(0xE6FFFFFF, 18, 0xFF9FBDF2) : null);
-        ImageView ic = U.icon(this, icon, 52, Color.WHITE);
-        int p = U.px(12);
+        ImageView ic = U.icon(this, R.drawable.ic_layers, 46, Color.WHITE);
+        int p = U.px(11);
         ic.setPadding(p, p, p, p);
-        ic.setBackground(U.round(color, 16));
+        ic.setBackground(U.round(color, 14));
         r.addView(ic);
         LinearLayout t = U.col(this);
         t.setPadding(U.px(16), 0, U.px(8), 0);
-        t.addView(U.text(this, title, 20, U.INK, true));
-        t.addView(U.text(this, inst ? desc : "No está instalado · toca para instalarlo", 15, inst ? U.INK2 : U.ORANGE, false));
+        t.addView(U.text(this, title, 19, U.INK, true));
+        t.addView(U.text(this, desc, 14, U.INK2, false));
         r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (cur) r.addView(U.icon(this, R.drawable.ic_check, 28, U.ACCENT));
         r.setOnClickListener(v -> {
             closeSheet();
-            if (!inst) {
-                if (!launch(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg))))
-                    launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
-                return;
-            }
-            prefs.edit().putString("mapApp", key).apply();
-            if (!"maozapk".equals(key)) {
-                prefs.edit().putString("nav", key).apply();
-                openMapApp();
-            } else {
-                showPageInternal(P_MAP);
-            }
+            prefs.edit().putString("mapStyle", key).apply();
+            mapCard.applyStyle(key);
             refreshSettings();
         });
-        card.addView(r, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+        card.addView(r, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
     }
 
     private void closeSheet() {
@@ -649,18 +685,98 @@ public class MainActivity extends Activity {
     private void navigateTo(Places.Place p) {
         saveRecent(p.name);
         closeSearch();
-        String ll = String.format(Locale.US, "%.6f,%.6f", p.lat, p.lon);
+        String mode = navMode();
+        if (!"maozapk".equals(mode)) { externalNav(p.lat, p.lon, p.name, "waze".equals(mode)); return; }
+        startInternalNav(p);
+    }
+
+    private String navMode() { return prefs.getString("navMode", "maozapk"); }
+
+    private void externalNav(double la, double lo, String name, boolean waze) {
+        String ll = String.format(Locale.US, "%.6f,%.6f", la, lo);
         Intent i;
-        if (isWaze() && installed(NavListener.WAZE)) {
+        if (waze && installed(NavListener.WAZE)) {
             i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://waze.com/ul?ll=" + ll + "&navigate=yes"));
             i.setPackage(NavListener.WAZE);
-        } else if (installed(NavListener.MAPS)) {
-            i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + ll));
-            i.setPackage(NavListener.MAPS);
         } else {
-            i = new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + ll + "?q=" + ll + "(" + Uri.encode(p.name) + ")"));
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + ll));
+            if (installed(NavListener.MAPS)) i.setPackage(NavListener.MAPS);
         }
-        if (!launch(i)) Toast.makeText(this, "Instala Google Maps o Waze en la radio", Toast.LENGTH_LONG).show();
+        if (!launch(i)) Toast.makeText(this, "No se pudo abrir la app de mapas", Toast.LENGTH_LONG).show();
+    }
+
+    /** Navegación con voz dentro del launcher. */
+    private void startInternalNav(Places.Place p) {
+        double[] here = lastLoc != null ? new double[]{lastLoc.getLatitude(), lastLoc.getLongitude()} : null;
+        if (here == null) { Toast.makeText(this, "Esperando señal GPS para calcular la ruta…", Toast.LENGTH_LONG).show(); return; }
+        navDest = p;
+        if (page != P_MAP) showPageInternal(P_MAP);
+        requestRoute(here[0], here[1], lastLoc.hasBearing() && lastLoc.getSpeed() > 2 ? lastLoc.getBearing() : -1, false);
+    }
+
+    private void requestRoute(double la, double lo, double bearing, boolean reroute) {
+        if (routing || navDest == null) return;
+        routing = true;
+        lastRouteAt = SystemClock.elapsedRealtime();
+        if (!reroute) Toast.makeText(this, "Calculando ruta a " + navDest.name + "…", Toast.LENGTH_SHORT).show();
+        Places.Place d = navDest;
+        bg.execute(() -> {
+            Route r = null;
+            String err = null;
+            try { r = Route.request(la, lo, d.lat, d.lon, bearing); } catch (Exception e) { err = e.getMessage(); }
+            Route fr = r;
+            String fe = err;
+            ui.post(() -> {
+                routing = false;
+                if (navDest != d) return;
+                if (fr == null) {
+                    if (!reroute) {
+                        Toast.makeText(this, "No se pudo calcular la ruta. Revisa la conexión Wi-Fi e intenta otra vez.", Toast.LENGTH_LONG).show();
+                        navDest = null;
+                    }
+                    return;
+                }
+                fr.destName = d.name;
+                if (!reroute && !speaker.hasSpanish())
+                    Toast.makeText(this, "La radio no tiene voz en español: instala \"Google Text-to-Speech\" para escuchar las indicaciones.", Toast.LENGTH_LONG).show();
+                nav = new NavEngine(fr, speaker::say);
+                mapCard.startRoute(fr, nav);
+                if (lastLoc != null) { nav.update(lastLoc); mapCard.onLocation(lastLoc); mapCard.showNav(); }
+            });
+        });
+        if (reroute) speaker.say("Recalculando.");
+    }
+
+    void stopNavigation(boolean byUser) {
+        nav = null;
+        navDest = null;
+        speaker.stop();
+        mapCard.stopRoute();
+        if (byUser) Toast.makeText(this, "Navegación terminada", Toast.LENGTH_SHORT).show();
+    }
+
+    void toggleMute() {
+        speaker.muted = !speaker.muted;
+        if (speaker.muted) speaker.stop();
+        mapCard.setMuted(speaker.muted);
+        Toast.makeText(this, speaker.muted ? "Voz silenciada" : "Voz activada", Toast.LENGTH_SHORT).show();
+    }
+
+    /** Casa, Trabajo o un texto: busca la dirección y arranca la ruta. */
+    private void navigateToText(String text) {
+        Toast.makeText(this, "Buscando " + text + "…", Toast.LENGTH_SHORT).show();
+        double[] h = lastLoc != null ? new double[]{lastLoc.getLatitude(), lastLoc.getLongitude()} : new double[]{-2.1894, -79.8891};
+        bg.execute(() -> {
+            List<Places.Place> r;
+            try { r = Places.search(text, h[0], h[1]); } catch (Exception e) { r = new ArrayList<>(); }
+            List<Places.Place> fr = r;
+            ui.post(() -> {
+                if (fr.isEmpty()) { openSearch(text); return; }
+                Places.Place p = fr.get(0);
+                p.name = text;
+                navigateTo(p);
+            });
+        });
     }
 
     private View buildMusic() {
@@ -1025,7 +1141,7 @@ public class MainActivity extends Activity {
         list.setPadding(U.px(28), U.px(12), U.px(28), U.px(12));
         sv.addView(list);
 
-        tvSetNav = setRow(list, "App para rutas con voz", "", "Cambiar", v -> toggleNavApp());
+        tvSetNav = setRow(list, "Rutas con voz", "", "Cambiar", v -> toggleNavApp());
         tvSetNotif = setRow(list, "Indicaciones en el mapa y control de música", "", "Dar permiso", v -> openNotifAccess());
         tvSetLoc = setRow(list, "Permiso de ubicación (GPS)", "", "Dar permiso", v -> requestLocation());
         setRow(list, "Imagen del carro", "Por defecto: tu Chevrolet Sail. Puedes usar otra foto (PNG sin fondo)", "Elegir foto", v -> pickCarPhoto());
@@ -1074,9 +1190,11 @@ public class MainActivity extends Activity {
 
     private void refreshSettings() {
         if (tvSetNav == null) return;
-        String ma = mapApp();
-        tvSetMap.setText("maps".equals(ma) ? "Google Maps (se abre al tocar Mapa)" : "waze".equals(ma) ? "Waze (se abre al tocar Mapa)" : "Mapa MAOZAPK dentro del launcher");
-        tvSetNav.setText(isWaze() ? "Waze" : "Google Maps (recomendado: habla en español y avisa pasos a desnivel)");
+        String sty = mapStyle(), styName = "Estilo Google";
+        for (String[] st : MapCard.STYLES) if (st[0].equals(sty)) styName = st[1];
+        tvSetMap.setText(styName);
+        String nm = navMode();
+        tvSetNav.setText("waze".equals(nm) ? "Se abre Waze aparte" : "maps".equals(nm) ? "Se abre Google Maps aparte" : "Dentro del launcher, con voz en español (recomendado)");
         boolean notif = notifAllowed();
         tvSetNotif.setText(notif ? "Activado" : "Desactivado: la tarjeta verde y los controles de música no funcionarán");
         tvSetNotif.setTextColor(notif ? U.GREEN : U.ORANGE);
@@ -1129,7 +1247,16 @@ public class MainActivity extends Activity {
             if (d < 200) tripKm += d / 1000f;
         }
         lastLoc = l;
-        mapCard.onLocation(l);
+        if (nav != null) {
+            boolean off = nav.update(l);
+            mapCard.onLocation(l);
+            mapCard.showNav();
+            if (nav.arrived) ui.postDelayed(() -> stopNavigation(false), 4000);
+            else if (off && SystemClock.elapsedRealtime() - lastRouteAt > 10000)
+                requestRoute(l.getLatitude(), l.getLongitude(), l.hasBearing() ? l.getBearing() : -1, true);
+        } else {
+            mapCard.onLocation(l);
+        }
         long now = SystemClock.elapsedRealtime();
         if (lastWeatherAt == 0 || now - lastWeatherAt > 30 * 60 * 1000L) {
             lastWeatherAt = now;
@@ -1243,14 +1370,16 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ navegación
 
-    boolean isWaze() { return "waze".equals(prefs.getString("nav", "maps")); }
+    boolean isWaze() { return "waze".equals(navMode()); }
 
     private boolean installed(String pkg) {
         try { getPackageManager().getPackageInfo(pkg, 0); return true; } catch (Exception e) { return false; }
     }
 
     private void toggleNavApp() {
-        prefs.edit().putString("nav", isWaze() ? "maps" : "waze").apply();
+        String m = navMode();
+        String n = "maozapk".equals(m) ? "maps" : "maps".equals(m) ? "waze" : "maozapk";
+        prefs.edit().putString("navMode", n).apply();
         refreshSettings();
     }
 

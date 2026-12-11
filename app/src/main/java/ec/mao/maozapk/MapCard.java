@@ -1,71 +1,81 @@
 package ec.mao.maozapk;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorMatrix;
-import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.Point;
+import android.graphics.PointF;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import org.osmdroid.config.Configuration;
-import org.osmdroid.config.IConfigurationProvider;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.views.CustomZoomButtonsController;
-import org.osmdroid.views.MapView;
-import org.osmdroid.views.overlay.Overlay;
+import org.maplibre.android.camera.CameraPosition;
+import org.maplibre.android.camera.CameraUpdateFactory;
+import org.maplibre.android.geometry.LatLng;
+import org.maplibre.android.geometry.LatLngBounds;
+import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.MapLibreMapOptions;
+import org.maplibre.android.maps.MapView;
+import org.maplibre.android.maps.Style;
+import org.maplibre.android.style.expressions.Expression;
+import org.maplibre.android.style.layers.CircleLayer;
+import org.maplibre.android.style.layers.LineLayer;
+import org.maplibre.android.style.layers.Property;
+import org.maplibre.android.style.layers.PropertyFactory;
+import org.maplibre.android.style.layers.SymbolLayer;
+import org.maplibre.android.style.sources.GeoJsonSource;
+import org.maplibre.geojson.Feature;
+import org.maplibre.geojson.FeatureCollection;
+import org.maplibre.geojson.LineString;
+import org.maplibre.geojson.Point;
 
-import java.io.File;
+import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
-import org.osmdroid.util.BoundingBox;
-
 /**
- * Tarjeta de vidrio con el mapa (OpenStreetMap en tonos suaves), tu posición y,
- * cuando Google Maps está guiando, un panel con la siguiente maniobra.
+ * Tarjeta del mapa: mapa vectorial (OpenFreeMap) con estilos tipo Google,
+ * tu flecha, pines de búsqueda y navegación con voz dentro del launcher.
  */
 public class MapCard extends FrameLayout {
-    private static final GeoPoint GUAYAQUIL = new GeoPoint(-2.1894, -79.8891);
+    static final String[][] STYLES = {
+            {"google", "Estilo Google", "Colores y lugares como Google Maps", "liberty"},
+            {"claro", "Claro", "Suave y limpio, combina con el launcher", "positron"},
+            {"brillante", "Brillante", "Calles anchas y muy legibles", "bright"},
+            {"noche", "Noche", "Oscuro, para manejar de noche", "dark"},
+    };
+    private static final LatLng GUAYAQUIL = new LatLng(-2.1894, -79.8891);
 
-    final MapView map;
-    private final PositionOverlay pos = new PositionOverlay();
-    final ResultsOverlay results = new ResultsOverlay();
-    private boolean searching;
-    private NavListener.Nav lastNav;
-    private final LinearLayout navPanel, idlePill;
-    private final ImageView navIcon;
-    private final TextView navDist, navStreet, navEta;
-    private boolean follow = true;
-    private double zoom = 16.5;
+    interface OnPick { void pick(int i); }
+
     private final MainActivity act;
+    final MapView mapView;
+    private MapLibreMap map;
+    private Style style;
+    private boolean follow = true, searching;
+    private double lat = Double.NaN, lon, heading;
+    private float speedKmh;
+    private OnPick onPick;
 
-    static void configure(Context c) {
-        IConfigurationProvider cfg = Configuration.getInstance();
-        cfg.load(c, c.getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
-        cfg.setUserAgentValue("MAOZAPK/1.0 (launcher personal)");
-        cfg.setOsmdroidBasePath(new File(c.getFilesDir(), "osmdroid"));
-        cfg.setOsmdroidTileCache(new File(c.getCacheDir(), "tiles"));
-        cfg.setTileFileSystemCacheMaxBytes(300L * 1024 * 1024);
-        cfg.setTileFileSystemCacheTrimBytes(250L * 1024 * 1024);
-        cfg.setCacheMapTileCount((short) 12);
-        cfg.setTileDownloadThreads((short) 2);
-    }
+    private List<Places.Place> results = new ArrayList<>();
+    private int resultSel = -1;
+    private Route route;
+    private NavEngine nav;
 
-    @SuppressLint("ClickableViewAccessibility")
+    private final LinearLayout navPanel, idlePill, navTools;
+    private final ImageView navIcon, muteBtn;
+    private final TextView navDist, navStreet, navEta, navEtaSub;
+    private NavListener.Nav extNav;
+
     MapCard(MainActivity a) {
         super(a);
         act = a;
@@ -79,72 +89,78 @@ public class MapCard extends FrameLayout {
         inner.setClipToOutline(true);
         addView(inner, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        map = new MapView(c);
-        map.setDestroyMode(false);
-        map.setTileSource(TileSourceFactory.MAPNIK);
-        ColorMatrix cm = new ColorMatrix();
-        cm.setSaturation(0.45f);
-        cm.postConcat(new ColorMatrix(new float[]{
-                0.86f, 0, 0, 0, 30,
-                0, 0.88f, 0, 0, 32,
-                0, 0, 0.9f, 0, 40,
-                0, 0, 0, 1, 0}));
-        map.getOverlayManager().getTilesOverlay().setColorFilter(new ColorMatrixColorFilter(cm));
-        map.getOverlayManager().getTilesOverlay().setLoadingBackgroundColor(0xFFEEF2F7);
-        map.getOverlayManager().getTilesOverlay().setLoadingLineColor(0xFFEEF2F7);
-        map.setMultiTouchControls(true);
-        map.getZoomController().setVisibility(CustomZoomButtonsController.Visibility.NEVER);
-        map.setTilesScaledToDpi(true);
-        map.setMinZoomLevel(4.0);
-        map.setMaxZoomLevel(19.0);
-        map.getController().setZoom(zoom);
-        map.getController().setCenter(GUAYAQUIL);
-        map.getOverlays().add(results);
-        map.getOverlays().add(pos);
-        map.setOnTouchListener((v, e) -> {
-            if (e.getActionMasked() == MotionEvent.ACTION_MOVE) follow = false;
-            return false;
+        MapLibreMapOptions opts = MapLibreMapOptions.createFromAttributes(c)
+                .textureMode(true)
+                .compassEnabled(false)
+                .logoEnabled(false)
+                .attributionEnabled(true)
+                .tiltGesturesEnabled(false)
+                .camera(new CameraPosition.Builder().target(GUAYAQUIL).zoom(15.5).build());
+        mapView = new MapView(c, opts);
+        mapView.onCreate(null);
+        inner.addView(mapView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        mapView.getMapAsync(m -> {
+            map = m;
+            m.getUiSettings().setAttributionGravity(Gravity.BOTTOM | Gravity.END);
+            m.getUiSettings().setAttributionMargins(0, 0, U.px(6), U.px(6));
+            m.addOnCameraMoveStartedListener(reason -> {
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false;
+            });
+            m.addOnMapClickListener(p -> {
+                if (style == null || results.isEmpty() || onPick == null) return false;
+                PointF sp = m.getProjection().toScreenLocation(p);
+                List<Feature> fs = m.queryRenderedFeatures(sp, "res-circle");
+                if (fs.isEmpty()) return false;
+                Feature f = fs.get(0);
+                if (f.hasProperty("i")) onPick.pick(f.getNumberProperty("i").intValue());
+                return true;
+            });
+            applyStyle(act.mapStyle());
         });
-        inner.addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
-        // Panel de navegación (izquierda), como en la referencia.
+        // Panel de navegación (izquierda).
         navPanel = U.col(c);
         GradientDrawable fade = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{0xF7FFFFFF, 0xF0FFFFFF, 0x00FFFFFF});
         navPanel.setBackground(fade);
-        navPanel.setPadding(U.px(26), U.px(22), U.px(60), U.px(20));
-        navDist = U.text(c, "", 34, U.INK, true);
+        navPanel.setPadding(U.px(24), U.px(20), U.px(56), U.px(16));
+        navIcon = U.icon(c, R.drawable.ic_m_straight, 70, U.ACCENT);
+        navDist = U.text(c, "", 36, U.INK, true);
         navStreet = U.text(c, "", 17, U.INK2, false);
-        navStreet.setMaxLines(2);
         navStreet.setSingleLine(false);
-        navIcon = U.icon(c, R.drawable.ic_turn, 78, U.INK);
-        navEta = U.text(c, "", 16, U.INK, true);
-        navEta.setSingleLine(false);
-        navEta.setMaxLines(2);
-        navPanel.addView(navDist);
-        navPanel.addView(navStreet, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
-        navPanel.addView(navIcon, U.margins(U.lp(U.px(78), U.px(78)), 0, 18, 0, 0));
-        android.view.View sp = new android.view.View(c);
-        navPanel.addView(sp, new LinearLayout.LayoutParams(1, 0, 1f));
-        TextView lbl = U.text(c, "LLEGADA", 12, U.INK2, true);
-        lbl.setLetterSpacing(0.08f);
-        navPanel.addView(lbl);
-        navPanel.addView(navEta, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 4, 0, 0));
-        navPanel.setOnClickListener(v -> act.openNavApp());
+        navStreet.setMaxLines(3);
+        navPanel.addView(navIcon, U.lp(U.px(70), U.px(70)));
+        navPanel.addView(navDist, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+        navPanel.addView(navStreet, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 0));
+        navPanel.addView(new android.widget.Space(c), new LinearLayout.LayoutParams(1, 0, 1f));
+        navEta = U.text(c, "", 22, U.GREEN, true);
+        navEtaSub = U.text(c, "", 14, U.INK2, false);
+        navPanel.addView(navEta);
+        navPanel.addView(navEtaSub, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 2, 0, 10));
+        navTools = U.row(c);
+        muteBtn = U.roundButton(c, R.drawable.ic_volume, 46, U.INK);
+        muteBtn.setOnClickListener(v -> act.toggleMute());
+        TextView end = U.text(c, "Terminar", 16, Color.WHITE, true);
+        end.setGravity(Gravity.CENTER);
+        end.setBackground(U.round(0xFFE0453A, 23));
+        end.setPadding(U.px(18), 0, U.px(18), 0);
+        end.setOnClickListener(v -> act.stopNavigation(true));
+        navTools.addView(muteBtn);
+        navTools.addView(end, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, U.px(46)), 10, 0, 0, 0));
+        navPanel.addView(navTools);
         inner.addView(navPanel, new LayoutParams(U.px(300), LayoutParams.MATCH_PARENT, Gravity.START));
 
         // Botones de vidrio a la derecha.
         LinearLayout btns = U.col(c);
+        ImageView layers = U.roundButton(c, R.drawable.ic_layers, 48, U.INK);
         ImageView mic = U.roundButton(c, R.drawable.ic_mic, 48, U.INK);
         ImageView search = U.roundButton(c, R.drawable.ic_search, 48, U.INK);
         ImageView center = U.roundButton(c, R.drawable.ic_my_location, 48, U.ACCENT);
-        ImageView layers = U.roundButton(c, R.drawable.ic_layers, 48, U.INK);
-        layers.setOnClickListener(v -> act.chooseMap());
         btns.addView(layers);
-        btns.addView(new android.widget.Space(c), new LinearLayout.LayoutParams(1, U.px(10)));
-        btns.addView(mic);
+        btns.addView(mic, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
         btns.addView(search, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
         btns.addView(center, U.margins(U.lp(U.px(48), U.px(48)), 0, 10, 0, 0));
+        layers.setOnClickListener(v -> act.chooseMap());
         mic.setOnClickListener(v -> act.voiceDestination());
         search.setOnClickListener(v -> act.askDestination());
         center.setOnClickListener(v -> recenter());
@@ -152,7 +168,7 @@ public class MapCard extends FrameLayout {
         rlp.setMargins(0, U.px(12), U.px(12), 0);
         inner.addView(btns, rlp);
 
-        // Píldora "sin ruta".
+        // Píldora "¿A dónde vamos?".
         idlePill = U.row(c);
         idlePill.setBackground(U.glassStrong(18));
         idlePill.setPadding(U.px(14), U.px(10), U.px(18), U.px(10));
@@ -167,188 +183,263 @@ public class MapCard extends FrameLayout {
         ilp.setMargins(U.px(12), 0, 0, U.px(12));
         inner.addView(idlePill, ilp);
 
-        TextView attr = U.text(c, "© OpenStreetMap", 10.5f, U.INK2, false);
-        attr.setBackground(U.round(0xB3FFFFFF, 6));
-        attr.setPadding(U.px(6), U.px(2), U.px(6), U.px(2));
-        LayoutParams alp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-        alp.setMargins(0, 0, U.px(10), U.px(8));
-        inner.addView(attr, alp);
-
-        updateNav(null);
+        refreshPanels();
     }
+
+    // ------------------------------------------------------------ estilo y capas
+
+    void applyStyle(String key) {
+        if (map == null) return;
+        String name = "liberty";
+        for (String[] s : STYLES) if (s[0].equals(key)) name = s[3];
+        style = null;
+        map.setStyle(new Style.Builder().fromUri("https://tiles.openfreemap.org/styles/" + name), st -> {
+            style = st;
+            st.addImage("me-arrow", arrowBitmap());
+            st.addSource(new GeoJsonSource("route"));
+            st.addSource(new GeoJsonSource("results"));
+            st.addSource(new GeoJsonSource("dest"));
+            st.addSource(new GeoJsonSource("me"));
+            st.addLayer(new LineLayer("route-casing", "route").withProperties(
+                    PropertyFactory.lineColor(Color.WHITE), PropertyFactory.lineWidth(13f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
+            st.addLayer(new LineLayer("route-line", "route").withProperties(
+                    PropertyFactory.lineColor(Color.parseColor("#1A73E8")), PropertyFactory.lineWidth(8f),
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND), PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND)));
+            st.addLayer(new CircleLayer("dest-circle", "dest").withProperties(
+                    PropertyFactory.circleRadius(11f), PropertyFactory.circleColor(Color.parseColor("#E0453A")),
+                    PropertyFactory.circleStrokeWidth(4f), PropertyFactory.circleStrokeColor(Color.WHITE)));
+            st.addLayer(new CircleLayer("res-circle", "results").withProperties(
+                    PropertyFactory.circleRadius(Expression.switchCase(Expression.toBool(Expression.get("sel")), Expression.literal(17f), Expression.literal(13f))),
+                    PropertyFactory.circleColor(Expression.switchCase(Expression.toBool(Expression.get("sel")),
+                            Expression.color(Color.parseColor("#E0453A")), Expression.color(U.ACCENT))),
+                    PropertyFactory.circleStrokeWidth(3f), PropertyFactory.circleStrokeColor(Color.WHITE)));
+            st.addLayer(new SymbolLayer("res-num", "results").withProperties(
+                    PropertyFactory.textField(Expression.get("n")), PropertyFactory.textColor(Color.WHITE),
+                    PropertyFactory.textSize(13f), PropertyFactory.textFont(new String[]{"Noto Sans Bold"}),
+                    PropertyFactory.textAllowOverlap(true), PropertyFactory.textIgnorePlacement(true)));
+            st.addLayer(new SymbolLayer("me-layer", "me").withProperties(
+                    PropertyFactory.iconImage("me-arrow"), PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+                    PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
+                    PropertyFactory.iconSize(0.9f)));
+            redrawAll();
+        });
+    }
+
+    private static Bitmap arrowBitmap() {
+        int s = 96;
+        Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0x401A73E8);
+        c.drawCircle(s / 2f, s / 2f, s / 2f, p);
+        p.setColor(Color.WHITE);
+        c.drawCircle(s / 2f, s / 2f, s * 0.30f, p);
+        p.setColor(Color.parseColor("#1A73E8"));
+        c.drawCircle(s / 2f, s / 2f, s * 0.25f, p);
+        Path a = new Path();
+        a.moveTo(s / 2f, s * 0.30f);
+        a.lineTo(s * 0.64f, s * 0.64f);
+        a.lineTo(s / 2f, s * 0.56f);
+        a.lineTo(s * 0.36f, s * 0.64f);
+        a.close();
+        p.setColor(Color.WHITE);
+        c.drawPath(a, p);
+        return b;
+    }
+
+    private void redrawAll() {
+        drawMe();
+        drawResults();
+        drawRoute();
+    }
+
+    private void drawMe() {
+        if (style == null || Double.isNaN(lat)) return;
+        GeoJsonSource s = style.getSourceAs("me");
+        if (s != null) s.setGeoJson(Point.fromLngLat(lon, lat));
+        if (style.getLayer("me-layer") != null)
+            style.getLayer("me-layer").setProperties(PropertyFactory.iconRotate((float) heading));
+    }
+
+    private void drawResults() {
+        if (style == null) return;
+        List<Feature> fs = new ArrayList<>();
+        for (int i = 0; i < results.size(); i++) {
+            Places.Place p = results.get(i);
+            Feature f = Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat));
+            f.addStringProperty("n", String.valueOf(i + 1));
+            f.addNumberProperty("i", i);
+            f.addBooleanProperty("sel", i == resultSel);
+            fs.add(f);
+        }
+        GeoJsonSource s = style.getSourceAs("results");
+        if (s != null) s.setGeoJson(FeatureCollection.fromFeatures(fs));
+    }
+
+    private void drawRoute() {
+        if (style == null) return;
+        GeoJsonSource rs = style.getSourceAs("route"), ds = style.getSourceAs("dest");
+        if (route == null) {
+            if (rs != null) rs.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+            if (ds != null) ds.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+            return;
+        }
+        List<Point> pts = new ArrayList<>();
+        for (double[] p : route.pts) pts.add(Point.fromLngLat(p[1], p[0]));
+        if (rs != null) rs.setGeoJson(LineString.fromLngLats(pts));
+        double[] last = route.pts.get(route.pts.size() - 1);
+        if (ds != null) ds.setGeoJson(Point.fromLngLat(last[1], last[0]));
+    }
+
+    // ------------------------------------------------------------ ubicación y cámara
+
+    void onLocation(Location l) {
+        lat = l.getLatitude();
+        lon = l.getLongitude();
+        speedKmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0f;
+        if (l.hasBearing() && speedKmh > 4) heading = l.getBearing();
+        if (nav != null && nav.snapped != null) {
+            lat = nav.snapped[0];
+            lon = nav.snapped[1];
+            if (speedKmh > 3 || Double.isNaN(heading)) heading = nav.heading;
+        }
+        drawMe();
+        if (follow) camera(900);
+    }
+
+    private void camera(int ms) {
+        if (map == null || Double.isNaN(lat)) return;
+        boolean navigating = nav != null;
+        double z = navigating ? (speedKmh > 70 ? 15.5 : speedKmh > 35 ? 16.3 : 17.0) : (speedKmh > 60 ? 15.0 : 16.0);
+        double left = navPanel.getVisibility() == VISIBLE ? navPanel.getWidth() : 0;
+        CameraPosition cp = new CameraPosition.Builder().target(new LatLng(lat, lon)).zoom(z)
+                .bearing(navigating ? heading : 0).tilt(navigating ? 50 : 0)
+                .padding(left, navigating ? getHeight() * 0.35 : 0, 0, 0).build();
+        if (ms <= 0) map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
+        else map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), ms);
+    }
+
+    void recenter() {
+        follow = true;
+        camera(600);
+    }
+
+    // ------------------------------------------------------------ búsqueda
+
+    void setOnPick(OnPick p) { onPick = p; }
+
+    void setSearching(boolean s) {
+        searching = s;
+        if (!s) { results = new ArrayList<>(); resultSel = -1; drawResults(); }
+        refreshPanels();
+    }
+
+    void showResults(List<Places.Place> list, int sel) {
+        results = list;
+        resultSel = sel;
+        drawResults();
+        if (map == null || list.isEmpty()) return;
+        follow = false;
+        int left = U.px(500);
+        if (sel >= 0 && sel < list.size()) {
+            Places.Place p = list.get(sel);
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(new CameraPosition.Builder()
+                    .target(new LatLng(p.lat, p.lon)).zoom(Math.max(15.5, map.getCameraPosition().zoom))
+                    .bearing(0).tilt(0).padding(left, 0, 0, 0).build()), 600);
+        } else if (list.size() > 1) {
+            LatLngBounds.Builder bb = new LatLngBounds.Builder();
+            for (Places.Place p : list) bb.include(new LatLng(p.lat, p.lon));
+            try { map.animateCamera(CameraUpdateFactory.newLatLngBounds(bb.build(), left, 60, 60, 60), 600); } catch (Exception ignored) {}
+        }
+    }
+
+    // ------------------------------------------------------------ navegación interna
+
+    void startRoute(Route r, NavEngine n) {
+        route = r;
+        nav = n;
+        results = new ArrayList<>();
+        resultSel = -1;
+        drawResults();
+        drawRoute();
+        follow = true;
+        refreshPanels();
+        showNav();
+        post(() -> camera(800));
+    }
+
+    void stopRoute() {
+        route = null;
+        nav = null;
+        drawRoute();
+        refreshPanels();
+        follow = true;
+        camera(800);
+    }
+
+    void setMuted(boolean m) {
+        muteBtn.setImageResource(m ? R.drawable.ic_volume_off : R.drawable.ic_volume);
+    }
+
+    void showNav() {
+        NavEngine n = nav;
+        if (n == null) return;
+        Route.Maneuver m = n.nextManeuver;
+        if (m != null) {
+            int[] ic = NavEngine.icon(m.type);
+            navIcon.setImageResource(ic[0]);
+            navIcon.setScaleX(ic[1] == 1 ? -1f : 1f);
+            navIcon.setImageTintList(ColorStateList.valueOf(U.ACCENT));
+            navDist.setText(Route.showDist(n.distToNext > 0 ? n.distToNext : m.lengthM));
+            navStreet.setText(m.text);
+        }
+        long arrive = System.currentTimeMillis() + (long) (n.remainingS * 1000);
+        navEta.setText("Llegada " + DateFormat.getTimeInstance(DateFormat.SHORT).format(new Date(arrive)));
+        navEtaSub.setText(Math.max(1, Math.round(n.remainingS / 60)) + " min · " + Route.showDist(n.remainingM));
+    }
+
+    /** Indicaciones de Google Maps o Waze si se usan por fuera. */
+    void updateNav(NavListener.Nav n) {
+        extNav = n;
+        if (nav != null) return;
+        refreshPanels();
+        if (n != null && !searching) {
+            if (n.icon != null) {
+                navIcon.setScaleX(1f);
+                navIcon.setImageTintList(ColorStateList.valueOf(U.ACCENT));
+                navIcon.setImageBitmap(n.icon);
+            }
+            navDist.setText(n.title);
+            navStreet.setText(n.text);
+            navEta.setText(n.sub);
+            navEtaSub.setText(NavListener.WAZE.equals(n.app) ? "Waze" : "Google Maps");
+        }
+    }
+
+    private void refreshPanels() {
+        boolean internal = nav != null;
+        boolean showNav = !searching && (internal || extNav != null);
+        navPanel.setVisibility(showNav ? VISIBLE : GONE);
+        navTools.setVisibility(internal ? VISIBLE : GONE);
+        idlePill.setVisibility(!searching && !showNav ? VISIBLE : GONE);
+    }
+
+    // ------------------------------------------------------------ ciclo de vida
 
     void moveTo(ViewGroup parent) {
         if (getParent() == parent) return;
         if (getParent() != null) ((ViewGroup) getParent()).removeView(this);
         parent.addView(this, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (pos.gp != null && follow) map.getController().setCenter(pos.gp);
-        map.invalidate();
+        post(() -> { if (follow) camera(0); });
     }
 
-    void recenter() {
-        follow = true;
-        if (pos.gp != null) map.getController().animateTo(pos.gp, zoom, 600L);
-    }
-
-    void onLocation(Location l) {
-        pos.gp = new GeoPoint(l.getLatitude(), l.getLongitude());
-        float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0f;
-        if (l.hasBearing() && kmh > 4) {
-            pos.bearing = l.getBearing();
-            pos.hasBearing = true;
-        }
-        double target = kmh > 70 ? 15.0 : kmh > 35 ? 16.0 : 16.5;
-        if (follow) {
-            if (Math.abs(target - zoom) >= 0.5) zoom = target;
-            map.getController().animateTo(pos.gp, zoom, 900L);
-        }
-        map.invalidate();
-    }
-
-    void setSearching(boolean s) {
-        searching = s;
-        if (!s) { results.list = new ArrayList<>(); results.sel = -1; map.invalidate(); }
-        updateNav(lastNav);
-    }
-
-    void showResults(List<Places.Place> list, int sel) {
-        results.list = list;
-        results.sel = sel;
-        follow = false;
-        if (sel >= 0 && sel < list.size()) {
-            Places.Place p = list.get(sel);
-            map.getController().animateTo(new GeoPoint(p.lat, p.lon), Math.max(map.getZoomLevelDouble(), 15.5), 600L);
-        } else if (list.size() > 1) {
-            List<GeoPoint> pts = new ArrayList<>();
-            for (Places.Place p : list) pts.add(new GeoPoint(p.lat, p.lon));
-            try { map.zoomToBoundingBox(BoundingBox.fromGeoPoints(pts).increaseByScale(1.3f), true); } catch (Exception ignored) {}
-        }
-        map.invalidate();
-    }
-
-    void updateNav(NavListener.Nav n) {
-        lastNav = n;
-        if (searching) {
-            navPanel.setVisibility(GONE);
-            idlePill.setVisibility(GONE);
-            return;
-        }
-        if (n == null) {
-            navPanel.setVisibility(GONE);
-            idlePill.setVisibility(VISIBLE);
-            return;
-        }
-        idlePill.setVisibility(GONE);
-        navPanel.setVisibility(VISIBLE);
-        navDist.setText(n.title);
-        navStreet.setText(n.text);
-        navStreet.setVisibility(n.text.isEmpty() ? GONE : VISIBLE);
-        if (n.icon != null) {
-            navIcon.setImageTintList(ColorStateList.valueOf(U.INK));
-            navIcon.setImageBitmap(n.icon);
-        } else {
-            navIcon.setImageResource(R.drawable.ic_turn);
-            navIcon.setImageTintList(ColorStateList.valueOf(U.INK));
-        }
-        navEta.setText(n.sub.isEmpty() ? (NavListener.WAZE.equals(n.app) ? "Waze" : "Google Maps") : n.sub);
-    }
-
-    void resume() { map.onResume(); }
-
-    void pause() { map.onPause(); }
-
-    void destroy() { map.onDetach(); }
-
-    /** Pines numerados de los resultados de búsqueda. */
-    static final class ResultsOverlay extends Overlay {
-        interface OnPick { void pick(int i); }
-        List<Places.Place> list = new ArrayList<>();
-        int sel = -1;
-        OnPick onPick;
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint txt = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Point pt = new Point();
-
-        ResultsOverlay() {
-            txt.setColor(Color.WHITE);
-            txt.setTextAlign(Paint.Align.CENTER);
-            txt.setFakeBoldText(true);
-        }
-
-        @Override
-        public void draw(Canvas c, MapView mv, boolean shadow) {
-            if (shadow || list.isEmpty()) return;
-            float r = U.px(15);
-            txt.setTextSize(U.px(15));
-            for (int pass = 0; pass < 2; pass++) {
-                for (int i = 0; i < list.size(); i++) {
-                    boolean s = i == sel;
-                    if ((pass == 1) != s) continue;
-                    Places.Place p = list.get(i);
-                    mv.getProjection().toPixels(new GeoPoint(p.lat, p.lon), pt);
-                    float rr = s ? r * 1.3f : r;
-                    fill.setColor(0x40203860);
-                    c.drawCircle(pt.x, pt.y + U.px(3), rr + U.px(3), fill);
-                    fill.setColor(Color.WHITE);
-                    c.drawCircle(pt.x, pt.y, rr + U.px(3), fill);
-                    fill.setColor(s ? 0xFFE0453A : U.ACCENT);
-                    c.drawCircle(pt.x, pt.y, rr, fill);
-                    c.drawText(String.valueOf(i + 1), pt.x, pt.y + U.px(5), txt);
-                }
-            }
-        }
-
-        @Override
-        public boolean onSingleTapConfirmed(MotionEvent e, MapView mv) {
-            if (list.isEmpty()) return false;
-            float best = U.px(30);
-            int idx = -1;
-            for (int i = 0; i < list.size(); i++) {
-                Places.Place p = list.get(i);
-                mv.getProjection().toPixels(new GeoPoint(p.lat, p.lon), pt);
-                float d = (float) Math.hypot(pt.x - e.getX(), pt.y - e.getY());
-                if (d < best) { best = d; idx = i; }
-            }
-            if (idx >= 0 && onPick != null) { onPick.pick(idx); return true; }
-            return false;
-        }
-    }
-
-    /** Flecha de tu posición. */
-    static final class PositionOverlay extends Overlay {
-        GeoPoint gp;
-        float bearing;
-        boolean hasBearing;
-        private final Paint halo = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path arrow = new Path();
-        private final Point pt = new Point();
-
-        PositionOverlay() {
-            halo.setColor(0x332F6FED);
-            fill.setColor(U.ACCENT);
-            ring.setColor(Color.WHITE);
-        }
-
-        @Override
-        public void draw(Canvas c, MapView mv, boolean shadow) {
-            if (shadow || gp == null) return;
-            mv.getProjection().toPixels(gp, pt);
-            float r = U.px(15);
-            c.drawCircle(pt.x, pt.y, r * 2.4f, halo);
-            c.drawCircle(pt.x, pt.y, r * 1.25f, ring);
-            c.drawCircle(pt.x, pt.y, r, fill);
-            c.save();
-            c.rotate(hasBearing ? bearing : 0f, pt.x, pt.y);
-            arrow.reset();
-            arrow.moveTo(pt.x, pt.y - r * 0.7f);
-            arrow.lineTo(pt.x + r * 0.5f, pt.y + r * 0.55f);
-            arrow.lineTo(pt.x, pt.y + r * 0.28f);
-            arrow.lineTo(pt.x - r * 0.5f, pt.y + r * 0.55f);
-            arrow.close();
-            c.drawPath(arrow, ring);
-            c.restore();
-        }
-    }
+    void start() { mapView.onStart(); }
+    void resume() { mapView.onResume(); }
+    void pause() { mapView.onPause(); }
+    void stop() { mapView.onStop(); }
+    void lowMemory() { mapView.onLowMemory(); }
+    void destroy() { mapView.onDestroy(); }
 }

@@ -122,6 +122,17 @@ jobs:
             adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_choose true
             sleep 3
             adb exec-out screencap -p > shots/8-elegir-mapa.png
+            adb shell input keyevent 4
+            sleep 1
+            adb emu geo fix -79.8891 -2.1894
+            adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_nav true
+            sleep 20
+            adb emu geo fix -79.8890 -2.1890
+            sleep 6
+            adb exec-out screencap -p > shots/9-navegando.png
+            adb shell input keyevent 3
+            sleep 6
+            adb exec-out screencap -p > shots/9b-inicio-navegando.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
 
       - uses: actions/upload-artifact@v4
