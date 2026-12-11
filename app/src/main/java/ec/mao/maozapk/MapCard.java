@@ -148,7 +148,7 @@ public class MapCard extends FrameLayout {
         LinearLayout it = U.col(c);
         it.setPadding(U.px(10), 0, 0, 0);
         it.addView(U.text(c, "¿A dónde vamos?", 17, U.INK, true));
-        it.addView(U.text(c, "Toca para buscar o di el destino con 🎤", 13, U.INK2, false));
+        it.addView(U.text(c, "Toca aquí o usa el micrófono", 13, U.INK2, false));
         idlePill.addView(it);
         idlePill.setOnClickListener(v -> act.askDestination());
         LayoutParams ilp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
