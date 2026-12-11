@@ -134,6 +134,7 @@ jobs:
             sleep 6
             adb exec-out screencap -p > shots/9b-inicio-navegando.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+            adb logcat -d -s MAOZAPK:I > shots/maozapk-log.txt || true
 
       - uses: actions/upload-artifact@v4
         if: always()

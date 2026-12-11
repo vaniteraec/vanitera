@@ -218,12 +218,18 @@ public class MapCard extends FrameLayout {
                     PropertyFactory.textField(Expression.get("n")), PropertyFactory.textColor(Color.WHITE),
                     PropertyFactory.textSize(13f), PropertyFactory.textFont(new String[]{"Noto Sans Bold"}),
                     PropertyFactory.textAllowOverlap(true), PropertyFactory.textIgnorePlacement(true)));
+            st.addLayer(new CircleLayer("me-halo", "me").withProperties(
+                    PropertyFactory.circleRadius(24f), PropertyFactory.circleColor(Color.parseColor("#1A73E8")),
+                    PropertyFactory.circleOpacity(0.18f), PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)));
+            st.addLayer(new CircleLayer("me-dot", "me").withProperties(
+                    PropertyFactory.circleRadius(11f), PropertyFactory.circleColor(Color.parseColor("#1A73E8")),
+                    PropertyFactory.circleStrokeWidth(3.5f), PropertyFactory.circleStrokeColor(Color.WHITE)));
             st.addLayer(new SymbolLayer("me-layer", "me").withProperties(
                     PropertyFactory.iconImage("me-arrow"), PropertyFactory.iconAllowOverlap(true),
                     PropertyFactory.iconIgnorePlacement(true),
                     PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
                     PropertyFactory.iconPitchAlignment(Property.ICON_PITCH_ALIGNMENT_MAP),
-                    PropertyFactory.iconSize(0.9f)));
+                    PropertyFactory.iconSize(0.75f)));
             redrawAll();
         });
     }
@@ -233,12 +239,6 @@ public class MapCard extends FrameLayout {
         Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0x401A73E8);
-        c.drawCircle(s / 2f, s / 2f, s / 2f, p);
-        p.setColor(Color.WHITE);
-        c.drawCircle(s / 2f, s / 2f, s * 0.30f, p);
-        p.setColor(Color.parseColor("#1A73E8"));
-        c.drawCircle(s / 2f, s / 2f, s * 0.25f, p);
         Path a = new Path();
         a.moveTo(s / 2f, s * 0.30f);
         a.lineTo(s * 0.64f, s * 0.64f);

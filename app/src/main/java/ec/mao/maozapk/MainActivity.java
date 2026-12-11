@@ -83,6 +83,9 @@ public class MainActivity extends Activity {
     private View homePage, mapPage, musicPage, appsPage, setPage;
     private FrameLayout homeMapSlot, mapPageSlot;
     private MapCard mapCard;
+    private View homeLeft, homeMini, homeStats;
+    private LinearLayout homeRight;
+    private FrameLayout mapArea;
     private Speaker speaker;
     private NavEngine nav;
     private Places.Place navDest;
@@ -428,13 +431,19 @@ public class MainActivity extends Activity {
         }
         if (p != P_MAP) closeSearch();
         page = p;
-        homePage.setVisibility(p == P_HOME ? View.VISIBLE : View.GONE);
-        mapPage.setVisibility(p == P_MAP ? View.VISIBLE : View.GONE);
+        boolean mapFull = p == P_MAP;
+        homePage.setVisibility(p == P_HOME || mapFull ? View.VISIBLE : View.GONE);
+        mapPage.setVisibility(View.GONE);
+        homeLeft.setVisibility(mapFull ? View.GONE : View.VISIBLE);
+        homeMini.setVisibility(mapFull ? View.GONE : View.VISIBLE);
+        homeStats.setVisibility(mapFull ? View.GONE : View.VISIBLE);
+        LinearLayout.LayoutParams hrl = (LinearLayout.LayoutParams) homeRight.getLayoutParams();
+        hrl.leftMargin = mapFull ? 0 : U.px(14);
+        homeRight.setLayoutParams(hrl);
         musicPage.setVisibility(p == P_MUSIC ? View.VISIBLE : View.GONE);
         appsPage.setVisibility(p == P_APPS ? View.VISIBLE : View.GONE);
         setPage.setVisibility(p == P_SET ? View.VISIBLE : View.GONE);
-        if (p == P_HOME) mapCard.moveTo(homeMapSlot);
-        if (p == P_MAP) mapCard.moveTo(mapPageSlot);
+        mapCard.moveTo(homeMapSlot);
         if (p == P_APPS && !appsLoaded) loadApps();
         if (p == P_MUSIC) { setupMedia(); useOwnPlayer(); if (!phoneView && localSongs.isEmpty()) rescan(true); }
         if (p == P_SET) refreshSettings();
@@ -483,20 +492,26 @@ public class MainActivity extends Activity {
         pk.setMargins(U.px(20), U.px(232), U.px(20), U.px(4));
         left.addView(parked, pk);
         left.addView(sp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+        homeLeft = left;
         home.addView(left, U.lpw(43f));
 
         // Derecha: mapa, reproductor y dos tarjetas.
         LinearLayout right = U.col(this);
         homeMapSlot = new FrameLayout(this);
-        right.addView(homeMapSlot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        right.addView(buildMiniPlayer(), U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
+        mapArea = new FrameLayout(this);
+        mapArea.addView(homeMapSlot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        right.addView(mapArea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        homeMini = buildMiniPlayer();
+        right.addView(homeMini, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
         LinearLayout stats = U.row(this);
         stats.setGravity(Gravity.NO_GRAVITY);
         stats.addView(buildTripCard(), U.lpw(1f));
         LinearLayout.LayoutParams s2 = U.lpw(1f);
         s2.leftMargin = U.px(12);
         stats.addView(buildGpsCard(), s2);
+        homeStats = stats;
         right.addView(stats, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
+        homeRight = right;
         LinearLayout.LayoutParams rl = U.lpw(57f);
         rl.leftMargin = U.px(14);
         home.addView(right, rl);
@@ -589,7 +604,7 @@ public class MainActivity extends Activity {
         search.setVisibility(View.GONE);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(U.px(480), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START);
         sl.setMargins(U.px(14), U.px(14), 0, U.px(14));
-        pg.addView(search, sl);
+        mapArea.addView(search, sl);
         mapCard.setOnPick(i -> search.selectFromMap(i));
         return pg;
     }
@@ -707,6 +722,7 @@ public class MainActivity extends Activity {
 
     /** Navegación con voz dentro del launcher. */
     private void startInternalNav(Places.Place p) {
+        android.util.Log.i("MAOZAPK", "navegar a " + p.name + " desde " + lastLoc);
         double[] here = lastLoc != null ? new double[]{lastLoc.getLatitude(), lastLoc.getLongitude()} : null;
         if (here == null) { Toast.makeText(this, "Esperando señal GPS para calcular la ruta…", Toast.LENGTH_LONG).show(); return; }
         navDest = p;
@@ -723,7 +739,8 @@ public class MainActivity extends Activity {
         bg.execute(() -> {
             Route r = null;
             String err = null;
-            try { r = Route.request(la, lo, d.lat, d.lon, bearing); } catch (Exception e) { err = e.getMessage(); }
+            try { r = Route.request(la, lo, d.lat, d.lon, bearing); } catch (Exception e) { err = e.toString(); }
+            android.util.Log.i("MAOZAPK", "ruta: " + (r != null ? r.maneuvers.size() + " maniobras, " + Math.round(r.totalM) + " m" : "error " + err));
             Route fr = r;
             String fe = err;
             ui.post(() -> {
