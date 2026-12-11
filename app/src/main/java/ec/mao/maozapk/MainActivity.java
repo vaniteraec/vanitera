@@ -26,6 +26,7 @@ import android.location.LocationManager;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
+import android.media.session.MediaSession;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.net.ConnectivityManager;
@@ -115,6 +116,15 @@ public class MainActivity extends Activity {
     private MediaController controller;
     private boolean mediaReady;
 
+    // Reproductor propio.
+    private static final int REQ_STORAGE = 4;
+    private TextView chipLocal, chipBt, chipYt, tvLibTitle, tvLibStatus;
+    private ImageView ivShuffle, ivRepeat;
+    private android.widget.ListView songList;
+    private SongAdapter songAdapter;
+    private List<Library.Song> songs = new ArrayList<>();
+    private boolean scanning;
+
     // Apps.
     private LinearLayout appsGrid;
     private boolean appsLoaded;
@@ -169,6 +179,8 @@ public class MainActivity extends Activity {
         setContentView(buildRoot());
         loadCarPhoto();
         registerTrackReceiver();
+        registerUsbReceiver();
+        MusicService.onState = this::useOwnPlayer;
         NavListener.onMusic = this::useNotificationSession;
         NavListener.onChange = () -> {
             if (mapCard != null) mapCard.updateNav(NavListener.current);
@@ -219,6 +231,8 @@ public class MainActivity extends Activity {
         NavListener.onChange = null;
         NavListener.onMusic = null;
         try { unregisterReceiver(trackRx); } catch (Exception ignored) {}
+        try { unregisterReceiver(usbRx); } catch (Exception ignored) {}
+        MusicService.onState = null;
         try { if (lm != null) { lm.removeUpdates(locListener); lm.unregisterGnssStatusCallback(gnss); } } catch (Exception ignored) {}
         bg.shutdownNow();
         mapCard.destroy();
@@ -367,7 +381,7 @@ public class MainActivity extends Activity {
         if (p == P_HOME) mapCard.moveTo(homeMapSlot);
         if (p == P_MAP) mapCard.moveTo(mapPageSlot);
         if (p == P_APPS && !appsLoaded) loadApps();
-        if (p == P_MUSIC) { setupMedia(); updateMusicUi(); }
+        if (p == P_MUSIC) { setupMedia(); useOwnPlayer(); if (songs.isEmpty()) rescan(true); }
         if (p == P_SET) refreshSettings();
         styleNav();
     }
@@ -564,30 +578,30 @@ public class MainActivity extends Activity {
         // Reproductor.
         LinearLayout player = U.col(this);
         player.setBackground(U.glass(28));
-        player.setPadding(U.px(28), U.px(22), U.px(28), U.px(22));
+        player.setPadding(U.px(26), U.px(20), U.px(26), U.px(20));
         LinearLayout head = U.row(this);
-        TextView hdr = U.text(this, "REPRODUCTOR", 17, U.INK, true);
-        hdr.setLetterSpacing(0.04f);
-        head.addView(hdr, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.addView(U.icon(this, R.drawable.ic_bluetooth, 22, U.INK2));
+        chipLocal = chip("Mis canciones", v -> { if (songs.isEmpty()) rescan(true); else if (!MusicService.active()) MusicService.play(this, songs, 0); });
+        chipBt = chip("Bluetooth", v -> openBluetoothMusic());
+        chipYt = chip("YouTube", v -> openYouTube());
+        head.addView(chipLocal);
+        head.addView(chipBt, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 8, 0, 0, 0));
+        head.addView(chipYt, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 8, 0, 0, 0));
         player.addView(head);
 
         LinearLayout body = U.row(this);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        player.addView(body, blp);
-
+        player.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         ivArt = new ImageView(this);
         ivArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
         ivArt.setBackground(U.glassStrong(22));
         ivArt.setClipToOutline(true);
-        body.addView(ivArt, U.margins(U.lp(U.px(230), U.px(230)), 0, 0, 30, 0));
+        body.addView(ivArt, U.margins(U.lp(U.px(190), U.px(190)), 0, 0, 24, 0));
 
         LinearLayout info = U.col(this);
-        tvSrc = U.text(this, "Sin música sonando", 16, U.INK2, false);
-        tvTitle = U.text(this, "Sin música sonando", 32, U.INK, true);
-        tvArtist = U.text(this, "Bluetooth, Spotify, YouTube Music…", 20, U.INK2, false);
+        tvSrc = U.text(this, "", 15, U.INK2, false);
+        tvTitle = U.text(this, "Sin música sonando", 28, U.INK, true);
+        tvArtist = U.text(this, "", 18, U.INK2, false);
         info.addView(tvSrc);
-        info.addView(tvTitle, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 10, 0, 6));
+        info.addView(tvTitle, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 8, 0, 6));
         info.addView(tvArtist);
         seek = new SeekLine(this);
         seek.setOnSeek(f -> {
@@ -596,56 +610,214 @@ public class MainActivity extends Activity {
                 if (d > 0) controller.getTransportControls().seekTo((long) (d * f));
             }
         });
-        info.addView(seek, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(34)), 0, 26, 0, 0));
+        info.addView(seek, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(32)), 0, 18, 0, 0));
         LinearLayout times = U.row(this);
-        tvPos = U.text(this, "0:00", 15, U.INK2, false);
-        tvDur = U.text(this, "0:00", 15, U.INK2, false);
+        tvPos = U.text(this, "0:00", 14, U.INK2, false);
+        tvDur = U.text(this, "0:00", 14, U.INK2, false);
         times.addView(tvPos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         times.addView(tvDur);
         info.addView(times);
+        body.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         LinearLayout ctr = U.row(this);
-        ImageView prev = U.roundButton(this, R.drawable.ic_prev, 64, U.INK);
-        ivPlay = U.roundButton(this, R.drawable.ic_play, 84, U.INK);
-        ImageView next = U.roundButton(this, R.drawable.ic_next, 64, U.INK);
-        ImageView open = U.roundButton(this, R.drawable.ic_open, 52, U.INK2);
-        ctr.addView(prev);
-        ctr.addView(ivPlay, U.margins(U.lp(U.px(84), U.px(84)), 22, 0, 22, 0));
+        ctr.setGravity(Gravity.CENTER);
+        ivShuffle = U.roundButton(this, R.drawable.ic_shuffle, 50, U.INK2);
+        ImageView prev = U.roundButton(this, R.drawable.ic_prev, 62, U.INK);
+        ivPlay = U.roundButton(this, R.drawable.ic_play, 82, U.INK);
+        ImageView next = U.roundButton(this, R.drawable.ic_next, 62, U.INK);
+        ivRepeat = U.roundButton(this, R.drawable.ic_repeat, 50, U.ACCENT);
+        ctr.addView(ivShuffle);
+        ctr.addView(prev, U.margins(U.lp(U.px(62), U.px(62)), 26, 0, 0, 0));
+        ctr.addView(ivPlay, U.margins(U.lp(U.px(82), U.px(82)), 20, 0, 20, 0));
         ctr.addView(next);
-        ctr.addView(open, U.margins(U.lp(U.px(52), U.px(52)), 40, 0, 0, 0));
+        ctr.addView(ivRepeat, U.margins(U.lp(U.px(50), U.px(50)), 26, 0, 0, 0));
         prev.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
         next.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_NEXT));
         ivPlay.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-        open.setOnClickListener(v -> openMusicApp());
-        info.addView(ctr, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 22, 0, 0));
-        body.addView(info, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        pg.addView(player, U.lpw(64f));
+        ivShuffle.setOnClickListener(v -> { MusicService.shuffle = !MusicService.shuffle; tintModes(); });
+        ivRepeat.setOnClickListener(v -> { MusicService.repeat = !MusicService.repeat; tintModes(); });
+        player.addView(ctr, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 10, 0, 0));
+        pg.addView(player, U.lpw(56f));
 
-        // Tarjeta lateral de velocidad.
-        LinearLayout side = U.col(this);
-        side.setGravity(Gravity.CENTER_HORIZONTAL);
-        side.setBackground(U.glass(28));
-        side.setPadding(U.px(20), U.px(18), U.px(20), U.px(18));
-        tvSpeed2 = U.text(this, "0", 64, U.INK, true);
-        side.addView(tvSpeed2);
-        side.addView(U.text(this, "km/h", 18, U.INK2, false));
+        // Biblioteca: memoria USB e interna.
+        LinearLayout lib = U.col(this);
+        lib.setBackground(U.glass(28));
+        lib.setPadding(U.px(18), U.px(18), U.px(18), U.px(12));
+        LinearLayout lh = U.row(this);
+        tvLibTitle = U.text(this, "MIS CANCIONES", 16, U.INK, true);
+        tvLibTitle.setLetterSpacing(0.05f);
+        lh.addView(tvLibTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView refresh = U.text(this, "Actualizar", 15, U.ACCENT, true);
+        refresh.setPadding(U.px(12), U.px(6), U.px(4), U.px(6));
+        refresh.setOnClickListener(v -> rescan(true));
+        lh.addView(refresh);
+        lib.addView(lh);
+        tvLibStatus = U.text(this, "", 15, U.INK2, false);
+        tvLibStatus.setSingleLine(false);
+        lib.addView(tvLibStatus, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 8, 0, 4));
+        songList = new android.widget.ListView(this);
+        songList.setDivider(null);
+        songList.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        songList.setVerticalScrollBarEnabled(false);
+        songAdapter = new SongAdapter();
+        songList.setAdapter(songAdapter);
+        songList.setOnItemClickListener((parent, v, pos, id) -> MusicService.play(this, songs, pos));
+        lib.addView(songList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams llp = U.lpw(44f);
+        llp.leftMargin = U.px(14);
+        pg.addView(lib, llp);
+
+        // Vistas que ya no se muestran aquí pero se siguen actualizando.
+        tvSpeed2 = U.text(this, "0", 10, U.INK, false);
         parkedMusic = new ParkedView(this);
-        side.addView(parkedMusic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        LinearLayout r1 = U.row(this), r2 = U.row(this);
-        tvInfoKm = U.text(this, "0.0 km", 16, U.INK, false);
-        tvInfoGps = U.text(this, "GPS", 16, U.INK, false);
-        tvInfoTime = U.text(this, "--:--", 16, U.INK, false);
-        tvInfoTemp = U.text(this, "--°C", 16, U.INK, false);
-        r1.addView(tvInfoKm, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r1.addView(tvInfoGps);
-        r2.addView(tvInfoTime, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        r2.addView(tvInfoTemp);
-        side.addView(r1, U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        side.addView(r2, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 10, 0, 0));
-        LinearLayout.LayoutParams slp = U.lpw(30f);
-        slp.leftMargin = U.px(16);
-        pg.addView(side, slp);
+        tvInfoKm = U.text(this, "", 10, U.INK, false);
+        tvInfoGps = U.text(this, "", 10, U.INK, false);
+        tvInfoTime = U.text(this, "", 10, U.INK, false);
+        tvInfoTemp = U.text(this, "", 10, U.INK, false);
+        tintModes();
         return pg;
+    }
+
+    private TextView chip(String t, View.OnClickListener l) {
+        TextView c = U.text(this, t, 16, U.INK, true);
+        c.setBackground(U.glass(16));
+        c.setPadding(U.px(16), U.px(9), U.px(16), U.px(9));
+        c.setOnClickListener(l);
+        return c;
+    }
+
+    private void tintModes() {
+        if (ivShuffle == null) return;
+        ivShuffle.setImageTintList(ColorStateList.valueOf(MusicService.shuffle ? U.ACCENT : 0xFF9AA7B6));
+        ivRepeat.setImageTintList(ColorStateList.valueOf(MusicService.repeat ? U.ACCENT : 0xFF9AA7B6));
+    }
+
+    private void markChips(boolean local) {
+        chipLocal.setBackground(local ? U.round(U.ACCENT, 16) : U.glass(16));
+        chipLocal.setTextColor(local ? Color.WHITE : U.INK);
+    }
+
+    // ---- biblioteca de canciones
+
+    private boolean storageAllowed() {
+        String perm = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : Manifest.permission.READ_EXTERNAL_STORAGE;
+        return checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void rescan(boolean ask) {
+        if (!storageAllowed()) {
+            tvLibStatus.setText("Toca \"Actualizar\" y permite el acceso a la música para ver tus canciones de la memoria USB.");
+            if (ask) {
+                String perm = android.os.Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : Manifest.permission.READ_EXTERNAL_STORAGE;
+                requestPermissions(new String[]{perm}, REQ_STORAGE);
+            }
+            return;
+        }
+        if (scanning) return;
+        scanning = true;
+        tvLibStatus.setText("Buscando canciones en la memoria USB…");
+        bg.execute(() -> {
+            List<Library.Song> found = Library.scan(getApplicationContext());
+            ui.post(() -> {
+                scanning = false;
+                songs = found;
+                songAdapter.notifyDataSetChanged();
+                int usb = 0;
+                for (Library.Song x : found) if (x.usb) usb++;
+                tvLibTitle.setText("MIS CANCIONES · " + found.size());
+                tvLibStatus.setText(found.isEmpty()
+                        ? "No encontré canciones. Conecta una memoria USB con música (MP3, M4A, FLAC, WAV) y toca Actualizar."
+                        : usb + " en memoria USB · " + (found.size() - usb) + " en la radio");
+            });
+        });
+    }
+
+    private final android.content.BroadcastReceiver usbRx = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_MEDIA_MOUNTED.equals(i.getAction())) {
+                Toast.makeText(c, "Memoria USB conectada: buscando canciones", Toast.LENGTH_SHORT).show();
+            }
+            ui.postDelayed(() -> rescan(false), 1500);
+        }
+    };
+
+    private void registerUsbReceiver() {
+        android.content.IntentFilter f = new android.content.IntentFilter();
+        f.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+        f.addAction(Intent.ACTION_MEDIA_REMOVED);
+        f.addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED);
+        f.addDataScheme("file");
+        try { registerReceiver(usbRx, f); } catch (Exception ignored) {}
+    }
+
+    /** Usa la sesión del reproductor propio cuando está activo. */
+    private void useOwnPlayer() {
+        MediaSession.Token t = MusicService.token;
+        if (t != null && MusicService.active()) {
+            if (controller == null || !t.equals(controller.getSessionToken())) {
+                if (controller != null) { try { controller.unregisterCallback(mediaCb); } catch (Exception ignored) {} }
+                controller = new MediaController(this, t);
+                controller.registerCallback(mediaCb, ui);
+            }
+        }
+        markChips(MusicService.active());
+        updateMusicUi();
+        if (songAdapter != null) songAdapter.notifyDataSetChanged();
+    }
+
+    private void openBluetoothMusic() {
+        Intent i = findApp(new String[]{"bt music", "música bt", "musica bt", "bluetooth music", "música bluetooth", "musica bluetooth", "a2dp", "bt音乐"},
+                new String[]{"btmusic", "bt.music", "a2dp", "bluetoothmusic"});
+        if (i == null) i = findApp(new String[]{"bluetooth", "bt"}, new String[]{"bt", "bluetooth"});
+        if (i == null || !launch(i)) launch(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+    }
+
+    private void openYouTube() {
+        for (String pkg : new String[]{"com.google.android.apps.youtube.music", "com.google.android.youtube"}) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i != null && launch(i)) return;
+        }
+        launch(new Intent(Intent.ACTION_VIEW, Uri.parse("https://m.youtube.com")));
+    }
+
+    private final class SongAdapter extends android.widget.BaseAdapter {
+        @Override public int getCount() { return songs.size(); }
+        @Override public Object getItem(int i) { return songs.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override
+        public View getView(int i, View cv, ViewGroup parent) {
+            LinearLayout row;
+            if (cv instanceof LinearLayout) row = (LinearLayout) cv;
+            else {
+                row = U.row(MainActivity.this);
+                row.setPadding(U.px(10), U.px(9), U.px(10), U.px(9));
+                ImageView ic = U.icon(MainActivity.this, R.drawable.ic_music, 38, Color.WHITE);
+                int p = U.px(9);
+                ic.setPadding(p, p, p, p);
+                row.addView(ic);
+                LinearLayout t = U.col(MainActivity.this);
+                t.setPadding(U.px(12), 0, U.px(8), 0);
+                t.addView(U.text(MainActivity.this, "", 17, U.INK, true));
+                t.addView(U.text(MainActivity.this, "", 13, U.INK2, false));
+                row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                row.addView(U.text(MainActivity.this, "", 13, U.INK2, false));
+            }
+            Library.Song s = songs.get(i);
+            boolean cur = MusicService.active() && MusicService.current() != null && MusicService.current().path.equals(s.path);
+            ImageView ic = (ImageView) row.getChildAt(0);
+            ic.setBackground(U.round(cur ? U.ACCENT : (s.usb ? 0xFF6F8FC4 : 0xFF9AAAC0), 19));
+            LinearLayout t = (LinearLayout) row.getChildAt(1);
+            TextView tt = (TextView) t.getChildAt(0);
+            tt.setText(s.title);
+            tt.setTextColor(cur ? U.ACCENT : U.INK);
+            ((TextView) t.getChildAt(1)).setText((s.artist.isEmpty() ? "" : s.artist + " · ") + (s.usb ? "USB · " : "") + s.folder);
+            ((TextView) row.getChildAt(2)).setText(s.duration > 0 ? mmss(s.duration) : "");
+            row.setBackground(cur ? U.roundStroke(0xCCFFFFFF, 16, 0xFFA9C4F2) : null);
+            return row;
+        }
     }
 
     private View buildApps() {
@@ -678,6 +850,11 @@ public class MainActivity extends Activity {
         tvSetHome = setRow(list, "Casa", "", "Editar", v -> editPlace("home", "Dirección de tu casa"));
         tvSetWork = setRow(list, "Trabajo", "", "Editar", v -> editPlace("work", "Dirección de tu trabajo"));
         setRow(list, "Kilómetros del viaje", "También puedes mantener presionado el contador de arriba", "Reiniciar", v -> resetTrip());
+        setRow(list, "Apps ocultas", "Mantén presionada una app en Apps para ocultarla", "Mostrar todas", v -> {
+            prefs.edit().putStringSet("hidden", new java.util.HashSet<>()).apply();
+            appsLoaded = false;
+            Toast.makeText(this, "Todas las apps vuelven a aparecer", Toast.LENGTH_SHORT).show();
+        });
         setRow(list, "Pantalla de inicio", "Elige MAOZAPK y toca \"Siempre\"", "Elegir", v -> openHomeSettings());
         setRow(list, "Ajustes de Android", "Wi-Fi, Bluetooth, pantalla, sonido", "Abrir", v -> launch(new Intent(Settings.ACTION_SETTINGS)));
         setRow(list, "MAOZAPK 1.0", "Launcher liviano para la radio del Chevrolet Sail", null, null);
@@ -749,6 +926,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] r) {
         super.onRequestPermissionsResult(code, p, r);
+        if (code == REQ_STORAGE) rescan(false);
         if (code == REQ_LOC && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
             startGps();
         }
@@ -1024,6 +1202,12 @@ public class MainActivity extends Activity {
         }
         controller = best;
         if (controller != null) controller.registerCallback(mediaCb, ui);
+        if (MusicService.active()) {
+            PlaybackState ps = best == null ? null : best.getPlaybackState();
+            boolean otherPlaying = ps != null && ps.getState() == PlaybackState.STATE_PLAYING
+                    && !best.getPackageName().equals(getPackageName());
+            if (!otherPlaying) { useOwnPlayer(); return; }
+        }
         updateMusicUi();
     }
 
@@ -1294,8 +1478,18 @@ public class MainActivity extends Activity {
         appsGrid.removeAllViews();
         PackageManager pm = getPackageManager();
         List<ResolveInfo> list = launchables();
+        java.util.Set<String> hidden = new java.util.HashSet<>(prefs.getStringSet("hidden", new java.util.HashSet<>()));
+        boolean first = !prefs.getBoolean("hiddenInit", false);
         List<Object[]> items = new ArrayList<>();
-        for (ResolveInfo r : list) items.add(new Object[]{String.valueOf(r.loadLabel(pm)), r});
+        for (ResolveInfo r : list) {
+            String label = String.valueOf(r.loadLabel(pm));
+            String pkg = r.activityInfo.packageName;
+            // La app "Música" de la radio se traba: se oculta por defecto, MAOZAPK tiene su propio reproductor.
+            if (first && (label.equalsIgnoreCase("Música") || label.equalsIgnoreCase("Musica") || label.equalsIgnoreCase("Music"))) hidden.add(pkg);
+            if (hidden.contains(pkg)) continue;
+            items.add(new Object[]{label, r});
+        }
+        if (first) prefs.edit().putBoolean("hiddenInit", true).putStringSet("hidden", hidden).apply();
         Collections.sort(items, (a, b) -> {
             int ra = rank((String) a[0]), rb = rank((String) b[0]);
             if (ra != rb) return ra - rb;
@@ -1322,6 +1516,18 @@ public class MainActivity extends Activity {
             t.setGravity(Gravity.CENTER);
             cell.addView(t, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 4, 10, 4, 0));
             cell.setOnClickListener(v -> launch(launchIntent(r)));
+            cell.setOnLongClickListener(v -> {
+                new AlertDialog.Builder(this).setTitle("Ocultar \u201c" + label + "\u201d")
+                        .setMessage("Ya no aparecerá en Apps. Puedes volver a mostrarla en Ajustes.")
+                        .setPositiveButton("Ocultar", (d, w) -> {
+                            java.util.Set<String> h = new java.util.HashSet<>(prefs.getStringSet("hidden", new java.util.HashSet<>()));
+                            h.add(r.activityInfo.packageName);
+                            prefs.edit().putStringSet("hidden", h).apply();
+                            loadApps();
+                        })
+                        .setNegativeButton("Cancelar", null).show();
+                return true;
+            });
             row.addView(cell, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             bg.execute(() -> {
                 Drawable d;

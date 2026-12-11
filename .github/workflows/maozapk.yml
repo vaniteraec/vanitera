@@ -53,6 +53,13 @@ jobs:
         with:
           name: MAOZAPK
 
+      - name: Canciones de prueba
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=40" -metadata title="Canción de prueba uno" -metadata artist="MAOZAPK" -b:a 128k test1.mp3
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=550:duration=40" -metadata title="Canción de prueba dos" -metadata artist="MAOZAPK" -b:a 128k test2.mp3
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=660:duration=40" -metadata title="Canción de prueba tres" -metadata artist="MAOZAPK" -b:a 128k test3.mp3
+
       - name: Activar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -71,6 +78,11 @@ jobs:
             mkdir -p shots
             adb shell wm density 160
             adb install -r MAOZAPK.apk
+            adb shell pm grant ec.mao.maozapk android.permission.READ_EXTERNAL_STORAGE
+            adb shell mkdir -p /sdcard/Music/Prueba
+            adb push test1.mp3 "/sdcard/Music/Prueba/Cancion de prueba uno.mp3"
+            adb push test2.mp3 "/sdcard/Music/Prueba/Cancion de prueba dos.mp3"
+            adb push test3.mp3 "/sdcard/Music/Prueba/Cancion de prueba tres.mp3" 
             adb shell pm grant ec.mao.maozapk android.permission.ACCESS_FINE_LOCATION
             adb emu geo fix -79.8891 -2.1894
             adb shell am start -n ec.mao.maozapk/.MainActivity
@@ -82,8 +94,12 @@ jobs:
             sleep 4
             adb exec-out screencap -p > shots/1b-en-marcha.png
             adb shell input tap 538 665
-            sleep 4
+            sleep 8
             adb exec-out screencap -p > shots/2-musica.png
+            adb shell input tap 980 200
+            sleep 5
+            adb exec-out screencap -p > shots/2b-reproduciendo.png
+            adb shell dumpsys media_session | grep -E "state=PlaybackState|description=" | head -5 > shots/media.txt || true
             adb shell input tap 946 665
             sleep 8
             adb exec-out screencap -p > shots/3-apps.png
