@@ -17,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import org.osmdroid.config.Configuration;
+import org.osmdroid.config.IConfigurationProvider;
 import org.osmdroid.tileprovider.tilesource.XYTileSource;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.CustomZoomButtonsController;
@@ -43,7 +44,7 @@ public class MapCard extends FrameLayout {
     private final MainActivity act;
 
     static void configure(Context c) {
-        Configuration cfg = Configuration.getInstance();
+        IConfigurationProvider cfg = Configuration.getInstance();
         cfg.load(c, c.getSharedPreferences("osmdroid", Context.MODE_PRIVATE));
         cfg.setUserAgentValue("MAOZAPK/1.0 (launcher personal)");
         cfg.setOsmdroidBasePath(new File(c.getFilesDir(), "osmdroid"));
