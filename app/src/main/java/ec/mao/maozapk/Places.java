@@ -30,16 +30,16 @@ final class Places {
 
     /** Categorías rápidas: etiqueta, filtros de OpenStreetMap. */
     static final String[][] CATS = {
-            {"Gasolineras", "[amenity=fuel]"},
-            {"Restaurantes", "[amenity~\"^(restaurant|fast_food)$\"]"},
-            {"Farmacias", "[amenity=pharmacy]"},
-            {"Cajeros y bancos", "[amenity~\"^(atm|bank)$\"]"},
-            {"Supermercados", "[shop~\"^(supermarket|convenience)$\"]"},
-            {"Hospitales", "[amenity~\"^(hospital|clinic)$\"]"},
-            {"Parqueaderos", "[amenity=parking]"},
-            {"Cafeterías", "[amenity=cafe]"},
-            {"Talleres", "[shop~\"^(car_repair|tyres)$\"]"},
-            {"Centros comerciales", "[shop=mall]"},
+            {"Gasolineras", "[amenity=fuel]", "gasolinera"},
+            {"Restaurantes", "[amenity~\"^(restaurant|fast_food)$\"]", "restaurante"},
+            {"Farmacias", "[amenity=pharmacy]", "farmacia"},
+            {"Cajeros y bancos", "[amenity~\"^(atm|bank)$\"]", "banco"},
+            {"Supermercados", "[shop~\"^(supermarket|convenience)$\"]", "supermercado"},
+            {"Hospitales", "[amenity~\"^(hospital|clinic)$\"]", "hospital"},
+            {"Parqueaderos", "[amenity=parking]", "parqueadero"},
+            {"Cafeterías", "[amenity=cafe]", "cafeteria"},
+            {"Talleres", "[shop~\"^(car_repair|tyres)$\"]", "taller"},
+            {"Centros comerciales", "[shop=mall]", "centro comercial"},
     };
 
     static List<Place> search(String q, double lat, double lon) throws Exception {
@@ -79,10 +79,29 @@ final class Places {
         return out;
     }
 
-    static List<Place> nearby(String filter, String label, double lat, double lon) throws Exception {
+    private static final String[] OVERPASS = {
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"};
+
+    /** Lugares cercanos de una categoría; prueba varios servidores y, si fallan, busca por palabra. */
+    static List<Place> nearby(String[] cat, double lat, double lon) throws Exception {
+        for (String ep : OVERPASS) {
+            try {
+                return overpass(ep, cat[1], cat[0], lat, lon);
+            } catch (Exception ignored) {
+            }
+        }
+        List<Place> r = search(cat[2], lat, lon);
+        Collections.sort(r, (a, b) -> Float.compare(a.dist, b.dist));
+        for (Place p : r) p.cat = cat[0];
+        return r;
+    }
+
+    private static List<Place> overpass(String ep, String filter, String label, double lat, double lon) throws Exception {
         String q = String.format(Locale.US,
-                "[out:json][timeout:25];nwr%s(around:5000,%.5f,%.5f);out center 50;", filter, lat, lon);
-        JSONObject root = new JSONObject(get("https://overpass-api.de/api/interpreter?data=" + URLEncoder.encode(q, "UTF-8")));
+                "[out:json][timeout:12];nwr%s(around:5000,%.5f,%.5f);out center 50;", filter, lat, lon);
+        JSONObject root = new JSONObject(get(ep + "?data=" + URLEncoder.encode(q, "UTF-8"), 14000));
         JSONArray els = root.getJSONArray("elements");
         List<Place> out = new ArrayList<>();
         for (int i = 0; i < els.length(); i++) {
@@ -142,12 +161,15 @@ final class Places {
         }
     }
 
-    private static String get(String u) throws Exception {
+    private static String get(String u) throws Exception { return get(u, 15000); }
+
+    private static String get(String u, int readMs) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(30000);
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(readMs);
         c.setRequestProperty("User-Agent", "MAOZAPK/1.0 (launcher personal de auto)");
         c.setRequestProperty("Accept-Language", "es");
+        if (c.getResponseCode() >= 400) { c.disconnect(); throw new Exception("HTTP " + c.getResponseCode()); }
         try (InputStream in = c.getInputStream()) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];

@@ -99,7 +99,7 @@ public class SearchPanel extends LinearLayout {
             TextView chip = U.text(c, cat[0], 16, U.INK, true);
             chip.setBackground(U.glass(16));
             chip.setPadding(U.px(14), U.px(9), U.px(14), U.px(9));
-            chip.setOnClickListener(v -> nearby(cat[0], cat[1]));
+            chip.setOnClickListener(v -> nearby(cat));
             chips.addView(chip, U.margins(U.lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 0, 8, 0));
         }
         hs.addView(chips);
@@ -201,7 +201,8 @@ public class SearchPanel extends LinearLayout {
         });
     }
 
-    private void nearby(String label, String filter) {
+    private void nearby(String[] cat) {
+        String label = cat[0];
         hideKeyboard();
         final int id = ++requestId;
         status.setText(label.toUpperCase() + " CERCA · BUSCANDO…");
@@ -209,7 +210,7 @@ public class SearchPanel extends LinearLayout {
         bg.execute(() -> {
             List<Places.Place> r;
             String err = null;
-            try { r = Places.nearby(filter, label, h[0], h[1]); } catch (Exception e) { r = new ArrayList<>(); err = "No se pudo buscar ahora. Revisa la conexión e intenta otra vez."; }
+            try { r = Places.nearby(cat, h[0], h[1]); } catch (Exception e) { r = new ArrayList<>(); err = "No se pudo buscar ahora. Revisa la conexión e intenta otra vez."; }
             List<Places.Place> fr = r;
             String fe = err;
             ui.post(() -> { if (id == requestId) show(fr, fe, label.toUpperCase() + " CERCA DE TI"); });
