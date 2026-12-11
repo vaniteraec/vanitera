@@ -149,10 +149,10 @@ jobs:
             adb shell input keyevent 3
             sleep 6
             adb exec-out screencap -p > shots/9b-inicio-navegando.png
-            adb shell am start -a android.intent.action.VIEW -d "geo:-2.17120,-79.90015?q=-2.17120,-79.90015(Tienda%20de%20prueba)" -n ec.mao.maozapk/.MainActivity
+            adb shell "am start -a android.intent.action.VIEW -d 'geo:-2.17120,-79.90015?q=-2.17120,-79.90015%28Tienda%20de%20prueba%29' -n ec.mao.maozapk/.MainActivity"
             sleep 8
             adb exec-out screencap -p > shots/10-ubicacion-compartida.png
-            adb shell am start -a android.intent.action.VIEW -d "https://maps.app.goo.gl/X4Swmr9k8eCbZZsB8" -n ec.mao.maozapk/.MainActivity
+            adb shell "am start -a android.intent.action.VIEW -d 'https://www.google.com/maps/place/Tienda+Ejemplo/@-2.1500,-79.8900,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-2.1501!4d-79.8902' -n ec.mao.maozapk/.MainActivity"
             sleep 10
             adb exec-out screencap -p > shots/11-enlace-corto.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
