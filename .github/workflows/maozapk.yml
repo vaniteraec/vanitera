@@ -96,7 +96,7 @@ jobs:
             adb shell am start -n ec.mao.maozapk/.MainActivity --es demo_search "Mall del Sol"
             sleep 14
             adb exec-out screencap -p > shots/6-buscar.png
-            adb shell input tap 160 268
+            adb shell input tap 100 176
             sleep 18
             adb exec-out screencap -p > shots/7-cerca.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
