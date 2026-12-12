@@ -144,6 +144,8 @@ public class MainActivity extends Activity {
     private boolean appsLoaded;
 
     // Ajustes.
+    private FloatingPlayer floatPlayer;
+    private TextView tvSetFloat;
     private TextView tvSetMap, tvSetNav, tvSetNotif, tvSetLoc, tvSetHome, tvSetWork;
 
     // GPS.
@@ -199,6 +201,14 @@ public class MainActivity extends Activity {
         U.u = Math.min(w / 1280f, h / 720f);
         Net.init();
         org.maplibre.android.MapLibre.getInstance(getApplicationContext());
+        floatPlayer = new FloatingPlayer(this, prefs, new FloatingPlayer.Control() {
+            @Override public void key(int k) { mediaAction(k); }
+            @Override public void openMusic() {
+                Intent i = new Intent(MainActivity.this, MainActivity.class).setAction("ec.mao.maozapk.MUSICA")
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                try { startActivity(i); } catch (Exception ignored) {}
+            }
+        });
         speaker = new Speaker(this);
         speaker.music = new Speaker.Music() {
             @Override public boolean pauseIfPlaying() {
@@ -348,11 +358,14 @@ public class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         mapCard.start();
+        if (floatPlayer != null) floatPlayer.hide();
     }
 
     @Override
     protected void onStop() {
         mapCard.stop();
+        // Al abrir Google Maps, Waze u otra app, queda el reproductor flotante encima.
+        if (floatPlayer != null) floatPlayer.show();
         super.onStop();
     }
 
@@ -403,6 +416,7 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         if (Intent.ACTION_VIEW.equals(i.getAction()) || Intent.ACTION_SEND.equals(i.getAction())) handleShared(i);
         else if ("ec.mao.maozapk.VOLVER".equals(i.getAction())) showPage(pageBeforeGoogle);
+        else if ("ec.mao.maozapk.MUSICA".equals(i.getAction())) showPage(P_MUSIC);
         else showPage(P_HOME);
         readDemo(i);
     }
@@ -1450,6 +1464,11 @@ public class MainActivity extends Activity {
         sv.addView(list);
 
         tvSetNav = setRow(list, "Rutas con voz", "", "Cambiar", v -> toggleNavApp());
+        tvSetFloat = setRow(list, "Reproductor flotante", "", "Configurar", v -> {
+            if (!FloatingPlayer.allowed(this)) { launch(FloatingPlayer.permissionIntent(this)); return; }
+            floatPlayer.setEnabled(!floatPlayer.enabled());
+            refreshSettings();
+        });
         tvSetNotif = setRow(list, "Indicaciones en el mapa y control de música", "", "Dar permiso", v -> openNotifAccess());
         tvSetLoc = setRow(list, "Permiso de ubicación (GPS)", "", "Dar permiso", v -> requestLocation());
         setRow(list, "Imagen del carro", "Por defecto: tu Chevrolet Sail. Puedes usar otra foto (PNG sin fondo)", "Elegir foto", v -> pickCarPhoto());
@@ -1465,7 +1484,7 @@ public class MainActivity extends Activity {
         tvSetMap = setRow(list, "Mapa", "", "Cambiar", v -> chooseMap());
         setRow(list, "Pantalla de inicio", "Elige MAOZAPK y toca \"Siempre\"", "Elegir", v -> openHomeSettings());
         setRow(list, "Ajustes de Android", "Wi-Fi, Bluetooth, pantalla, sonido", "Abrir", v -> launch(new Intent(Settings.ACTION_SETTINGS)));
-        setRow(list, "MAOZAPK 1.0", "Launcher liviano para la radio del Chevrolet Sail", null, null);
+        setRow(list, "MAOZAPK 3.1", "Launcher liviano para la radio del Chevrolet Sail", null, null);
 
         FrameLayout wrap = new FrameLayout(this);
         wrap.setPadding(0, U.px(6), 0, U.px(10));
@@ -1507,6 +1526,11 @@ public class MainActivity extends Activity {
         boolean notif = notifAllowed();
         tvSetNotif.setText(notif ? "Activado" : "Desactivado: la tarjeta verde y los controles de música no funcionarán");
         tvSetNotif.setTextColor(notif ? U.GREEN : U.ORANGE);
+        boolean fa = FloatingPlayer.allowed(this), fe = floatPlayer.enabled();
+        tvSetFloat.setText(!fa ? "Falta permiso \"Mostrar sobre otras apps\": toca Configurar y actívalo para MAOZAPK"
+                : fe ? "Activado: encima de Google Maps, Waze y otras apps para cambiar la música (toca Configurar para apagarlo)"
+                : "Apagado (toca Configurar para encenderlo)");
+        tvSetFloat.setTextColor(fa && fe ? U.GREEN : U.ORANGE);
         boolean loc = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
         tvSetLoc.setText(loc ? "Activado" : "Desactivado: no se verá la velocidad ni tu posición");
         tvSetLoc.setTextColor(loc ? U.GREEN : U.ORANGE);
@@ -1950,6 +1974,7 @@ public class MainActivity extends Activity {
         tvArtist.setText(artist == null ? "" : artist);
         miniTitle.setText(title);
         miniArtist.setText(artist == null || artist.isEmpty() ? source : artist);
+        if (floatPlayer != null) floatPlayer.update(title, artist == null || artist.isEmpty() ? source : artist, art, playing);
         if (mmTitle != null) {
             mmTitle.setText(title);
             mmArtist.setText(artist == null || artist.isEmpty() ? source : artist);
