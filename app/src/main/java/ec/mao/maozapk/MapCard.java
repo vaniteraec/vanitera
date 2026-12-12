@@ -92,7 +92,7 @@ public class MapCard extends FrameLayout {
         addView(inner, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         MapLibreMapOptions opts = MapLibreMapOptions.createFromAttributes(c)
-                .textureMode(false)
+                .textureMode(true)
                 .compassEnabled(false)
                 .logoEnabled(false)
                 .attributionEnabled(true)
