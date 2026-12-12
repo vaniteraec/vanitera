@@ -45,7 +45,7 @@ public class ParkedView extends View {
         c.drawCircle(w / 2f, floorY, w * 0.55f, p);
         c.restore();
 
-        float s = Math.min(w * 0.92f / car.getWidth(), h * 0.92f / car.getHeight());
+        float s = Math.min(w * 0.94f / car.getWidth(), h * 0.80f / car.getHeight());
         float cw = car.getWidth() * s, ch = car.getHeight() * s;
         float left = (w - cw) / 2f, top = floorY - ch;
 

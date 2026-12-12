@@ -40,6 +40,21 @@ public class NavListener extends NotificationListenerService {
     static final class Nav {
         String title = "", text = "", sub = "", app = "";
         Bitmap icon;
+        Notification.Action[] actions;
+    }
+
+    /** Pulsa "Salir" en la notificación de Google Maps o Waze para terminar su navegación. */
+    static boolean exitNav() {
+        Nav n = current;
+        if (n == null || n.actions == null) return false;
+        for (Notification.Action a : n.actions) {
+            String t = a.title == null ? "" : a.title.toString().toLowerCase(java.util.Locale.ROOT);
+            if (t.contains("salir") || t.contains("exit") || t.contains("terminar") || t.contains("detener")
+                    || t.contains("finalizar") || t.contains("stop") || t.contains("end") || t.contains("cerrar")) {
+                try { a.actionIntent.send(); return true; } catch (Exception ignored) {}
+            }
+        }
+        return false;
     }
 
     @Override
@@ -130,6 +145,7 @@ public class NavListener extends NotificationListenerService {
         CharSequence sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT);
         nav.sub = sub == null ? "" : sub.toString();
         nav.icon = largeIcon(n, e);
+        nav.actions = n.actions;
         current = nav;
         notifyChange();
     }

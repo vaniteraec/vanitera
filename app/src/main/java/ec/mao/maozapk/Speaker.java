@@ -9,8 +9,15 @@ import android.speech.tts.UtteranceProgressListener;
 
 import java.util.Locale;
 
-/** Voz de navegación en español. Baja el volumen de la música mientras habla. */
+/**
+ * Voz de navegación en español. En estos radios la música por Bluetooth sale por otro canal y tapa
+ * la voz, así que antes de hablar la pausa y al terminar la vuelve a poner.
+ */
 final class Speaker {
+    interface Music { boolean pauseIfPlaying(); void resume(); }
+    Music music;
+    private boolean pausedByUs;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
     private TextToSpeech tts;
     private boolean ready, spanish;
     boolean muted;
@@ -23,7 +30,7 @@ final class Speaker {
         AudioAttributes aa = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+        focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(aa).build();
         tts = new TextToSpeech(c.getApplicationContext(), status -> {
             if (status != TextToSpeech.SUCCESS) return;
@@ -36,8 +43,8 @@ final class Speaker {
             tts.setSpeechRate(1.0f);
             tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String id) {}
-                @Override public void onDone(String id) { am.abandonAudioFocusRequest(focus); }
-                @Override public void onError(String id) { am.abandonAudioFocusRequest(focus); }
+                @Override public void onDone(String id) { finished(); }
+                @Override public void onError(String id) { finished(); }
             });
             if (pending != null) { say(pending); pending = null; }
         });
@@ -48,8 +55,28 @@ final class Speaker {
     void say(String text) {
         if (muted || text == null || text.trim().isEmpty()) return;
         if (!ready) { pending = text; return; }
+        h.removeCallbacks(resumeMusic);
         am.requestAudioFocus(focus);
-        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nav" + System.currentTimeMillis());
+        boolean paused = false;
+        if (!pausedByUs && music != null) {
+            try { paused = music.pauseIfPlaying(); } catch (Exception ignored) {}
+            if (paused) pausedByUs = true;
+        }
+        // Si se pausó la música Bluetooth, se espera un instante a que el radio cambie de canal.
+        h.postDelayed(() -> tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nav" + System.currentTimeMillis()), paused ? 600 : 0);
+    }
+
+    private final Runnable resumeMusic = () -> {
+        if (tts != null && tts.isSpeaking()) return;
+        if (pausedByUs && music != null) {
+            pausedByUs = false;
+            try { music.resume(); } catch (Exception ignored) {}
+        }
+    };
+
+    private void finished() {
+        am.abandonAudioFocusRequest(focus);
+        h.postDelayed(resumeMusic, 700);
     }
 
     void stop() { if (tts != null) tts.stop(); }

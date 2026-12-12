@@ -200,6 +200,14 @@ public class MainActivity extends Activity {
         Net.init();
         org.maplibre.android.MapLibre.getInstance(getApplicationContext());
         speaker = new Speaker(this);
+        speaker.music = new Speaker.Music() {
+            @Override public boolean pauseIfPlaying() {
+                if (MusicService.active() || !btMusicPlaying()) return false;
+                mediaKeyDirect(KeyEvent.KEYCODE_MEDIA_PAUSE);
+                return true;
+            }
+            @Override public void resume() { mediaKeyDirect(KeyEvent.KEYCODE_MEDIA_PLAY); }
+        };
         setContentView(buildRoot());
         loadCarPhoto();
         registerTrackReceiver();
@@ -212,6 +220,12 @@ public class MainActivity extends Activity {
         NavListener.onMusic = this::useNotificationSession;
         NavListener.onChange = () -> {
             if (mapCard != null) mapCard.updateNav(NavListener.current);
+            NavListener.Nav cn = NavListener.current;
+            if (waitingGoogle && cn != null && NavListener.MAPS.equals(cn.app)) {
+                waitingGoogle = false;
+                ui.removeCallbacks(bringFront);
+                ui.postDelayed(bringFront, 2500);
+            }
         };
         mapCard.updateNav(NavListener.current);
         updateMusicUi();
@@ -298,6 +312,12 @@ public class MainActivity extends Activity {
     }
 
     private void readDemo(Intent i) {
+        if (i != null && i.hasExtra("demo_left")) ui.postDelayed(() -> setLeftWeight(i.getFloatExtra("demo_left", 30f), true), 400);
+        if (i != null && i.hasExtra("demo_style")) ui.postDelayed(() -> {
+            String k = i.getStringExtra("demo_style");
+            prefs.edit().putString("mapStyleV2", k).apply();
+            mapCard.applyStyle(k);
+        }, 400);
         if (i != null && i.hasExtra("demo_pick")) ui.postDelayed(() -> pickPoint(-2.1830, -79.8870), 600);
         if (i != null && i.hasExtra("demo_search")) {
             String q = i.getStringExtra("demo_search");
@@ -382,6 +402,7 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (Intent.ACTION_VIEW.equals(i.getAction()) || Intent.ACTION_SEND.equals(i.getAction())) handleShared(i);
+        else if ("ec.mao.maozapk.VOLVER".equals(i.getAction())) showPage(pageBeforeGoogle);
         else showPage(P_HOME);
         readDemo(i);
     }
@@ -512,7 +533,7 @@ public class MainActivity extends Activity {
 
     private void showPage(int p) { showPageInternal(p); }
 
-    String mapStyle() { return prefs.getString("mapStyle", "google"); }
+    String mapStyle() { return prefs.getString("mapStyleV2", BuildConfig.HAS_MAPS_KEY ? "gmaps" : prefs.getString("mapStyle", "google")); }
 
     boolean headingUp() { return prefs.getBoolean("headingUpV2", true); }
 
@@ -546,9 +567,11 @@ public class MainActivity extends Activity {
         homeLeft.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         homeMini.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         if (mapMusic != null) mapMusic.setVisibility(mapFull ? View.VISIBLE : View.GONE);
+        if (splitHandle != null) splitHandle.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         homeStats.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         LinearLayout.LayoutParams hrl = (LinearLayout.LayoutParams) homeRight.getLayoutParams();
         hrl.leftMargin = mapFull ? 0 : U.px(14);
+        hrl.weight = 100f - leftW;
         homeRight.setLayoutParams(hrl);
         musicPage.setVisibility(p == P_MUSIC ? View.VISIBLE : View.GONE);
         appsPage.setVisibility(p == P_APPS ? View.VISIBLE : View.GONE);
@@ -630,6 +653,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rl = U.lpw(57f);
         rl.leftMargin = U.px(14);
         home.addView(right, rl);
+
+        // Agarradera para deslizar el mapa hacia la izquierda y achicar el panel del carro.
+        splitHandle = buildSplitHandle(home);
+        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(U.px(26), U.px(110), Gravity.START | Gravity.CENTER_VERTICAL);
+        mapArea.addView(splitHandle, hl);
+        home.post(() -> setLeftWeight(prefs.getFloat("leftW", 43f), false));
         return home;
     }
 
@@ -707,6 +736,62 @@ public class MainActivity extends Activity {
         mmPlay.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
         row.setOnClickListener(v -> showPage(P_MUSIC));
         return row;
+    }
+
+    private View splitHandle;
+    private float leftW = 43f;
+    static final float LEFT_MIN = 27f, LEFT_MAX = 43f;
+
+    private View buildSplitHandle(View home) {
+        View h = new View(this) {
+            final android.graphics.Paint gp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                gp.setColor(0x995A6B85);
+                float cx = getWidth() / 2f, r = U.px(2.2f);
+                for (int k = -2; k <= 2; k++) c.drawCircle(cx, getHeight() / 2f + k * U.px(9), r, gp);
+            }
+        };
+        h.setBackground(U.glassStrong(13));
+        h.setElevation(U.px(4));
+        h.setContentDescription("Deslizar para agrandar el mapa");
+        final float[] st = new float[3];
+        h.setOnTouchListener((v, e) -> {
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    st[0] = e.getRawX(); st[1] = leftW; st[2] = 0;
+                    v.getParent().requestDisallowInterceptTouchEvent(true);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - st[0];
+                    st[2] = Math.max(st[2], Math.abs(dx));
+                    if (st[2] > U.px(8)) setLeftWeight(st[1] + dx / Math.max(1, home.getWidth()) * 100f, false);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if (st[2] <= U.px(8)) setLeftWeight(leftW > (LEFT_MIN + LEFT_MAX) / 2 ? LEFT_MIN : LEFT_MAX, true);
+                    else setLeftWeight(leftW, true);
+                    return true;
+            }
+            return false;
+        });
+        return h;
+    }
+
+    /** Ancho del panel del carro (en % del ancho); el carro y la velocidad se adaptan sin cortarse. */
+    private void setLeftWeight(float w, boolean save) {
+        leftW = Math.max(LEFT_MIN, Math.min(LEFT_MAX, w));
+        if (homeLeft == null || homeRight == null) return;
+        LinearLayout.LayoutParams l = (LinearLayout.LayoutParams) homeLeft.getLayoutParams();
+        LinearLayout.LayoutParams r = (LinearLayout.LayoutParams) homeRight.getLayoutParams();
+        l.weight = leftW;
+        r.weight = 100f - leftW;
+        homeLeft.setLayoutParams(l);
+        homeRight.setLayoutParams(r);
+        float f = 0.78f + 0.22f * (leftW - LEFT_MIN) / (LEFT_MAX - LEFT_MIN);
+        if (tvSpeed != null) tvSpeed.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(104 * f));
+        if (save) prefs.edit().putFloat("leftW", leftW).apply();
+        if (mapCard != null) mapCard.post(mapCard::recenterIfFollowing);
     }
 
     private View buildTripCard() {
@@ -798,10 +883,10 @@ public class MainActivity extends Activity {
         card.setPadding(U.px(26), U.px(20), U.px(26), U.px(16));
         card.setClickable(true);
         card.addView(U.text(this, "Estilo del mapa", 24, U.INK, true));
-        TextView sub = U.text(this, "Cambia cómo se ve el mapa del launcher. Las rutas con voz siguen funcionando aquí mismo.", 15, U.INK2, false);
+        TextView sub = U.text(this, "Cambia el mapa aquí mismo, sin abrir otra app. Google Maps y Google satélite muestran el mapa real de Google con tráfico.", 15, U.INK2, false);
         sub.setSingleLine(false);
         card.addView(sub, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 6, 0, 8));
-        int[] colors = {0xFF1E8E3E, 0xFF8FA3BF, 0xFFF2A33A, 0xFF2B3445};
+        int[] colors = {0xFF1A73E8, 0xFF3C6E47, 0xFF1E8E3E, 0xFF8FA3BF, 0xFFF2A33A, 0xFF2B3445};
         for (int k = 0; k < MapCard.STYLES.length; k++) {
             String[] st = MapCard.STYLES[k];
             styleOption(card, st[0], st[1], st[2], colors[k]);
@@ -842,7 +927,7 @@ public class MainActivity extends Activity {
         if (cur) r.addView(U.icon(this, R.drawable.ic_check, 28, U.ACCENT));
         r.setOnClickListener(v -> {
             closeSheet();
-            prefs.edit().putString("mapStyle", key).apply();
+            prefs.edit().putString("mapStyleV2", key).apply();
             mapCard.applyStyle(key);
             refreshSettings();
         });
@@ -857,11 +942,43 @@ public class MainActivity extends Activity {
         saveRecent(p.name);
         closeSearch();
         String mode = navMode();
+        if ("gbg".equals(mode)) { googleBackground(p); return; }
         if (!"maozapk".equals(mode)) { externalNav(p.lat, p.lon, p.name, "waze".equals(mode)); return; }
         startInternalNav(p);
     }
 
-    private String navMode() { return prefs.getString("navMode", "maozapk"); }
+    private String navMode() { return prefs.getString("navModeV2", "gbg"); }
+
+    /**
+     * Google Maps guía en segundo plano (sus rutas y su voz) y MAOZAPK vuelve al frente
+     * mostrando sus indicaciones sobre el mapa.
+     */
+    private boolean waitingGoogle;
+    private int pageBeforeGoogle = P_HOME;
+    private final Runnable bringFront = () -> {
+        waitingGoogle = false;
+        Intent i = new Intent(this, MainActivity.class);
+        i.setAction("ec.mao.maozapk.VOLVER");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        try { startActivity(i); } catch (Exception ignored) {}
+    };
+
+    private void googleBackground(Places.Place p) {
+        if (!installed(NavListener.MAPS)) { startInternalNav(p); return; }
+        if (nav != null) stopNavigation(false);
+        pageBeforeGoogle = page == P_MAP ? P_MAP : P_HOME;
+        mapCard.setExtDest(new double[]{p.lat, p.lon});
+        String ll = String.format(Locale.US, "%.6f,%.6f", p.lat, p.lon);
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + ll + "&mode=d"));
+        i.setPackage(NavListener.MAPS);
+        if (!launch(i)) { startInternalNav(p); return; }
+        android.util.Log.i("MAOZAPK", "Google Maps guía en segundo plano hacia " + p.name);
+        waitingGoogle = true;
+        ui.removeCallbacks(bringFront);
+        ui.postDelayed(bringFront, 15000);
+        if (!notifAllowed())
+            Toast.makeText(this, "Activa el acceso a notificaciones en Ajustes para ver las indicaciones de Google aquí", Toast.LENGTH_LONG).show();
+    }
 
     private void externalNav(double la, double lo, String name, boolean waze) {
         String ll = String.format(Locale.US, "%.6f,%.6f", la, lo);
@@ -921,6 +1038,15 @@ public class MainActivity extends Activity {
     }
 
     void stopNavigation(boolean byUser) {
+        if (nav == null && byUser && NavListener.current != null) {
+            waitingGoogle = false;
+            ui.removeCallbacks(bringFront);
+            if (!NavListener.exitNav()) openNavApp();
+            mapCard.setExtDest(null);
+            Toast.makeText(this, "Navegación terminada", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        mapCard.setExtDest(null);
         nav = null;
         navDest = null;
         speaker.stop();
@@ -1238,11 +1364,20 @@ public class MainActivity extends Activity {
         if (songAdapter != null) songAdapter.notifyDataSetChanged();
     }
 
-    private void openBluetoothMusic() {
-        Intent i = findApp(new String[]{"bt music", "música bt", "musica bt", "bluetooth music", "música bluetooth", "musica bluetooth", "a2dp", "bt音乐"},
-                new String[]{"btmusic", "bt.music", "a2dp", "bluetoothmusic"});
-        if (i == null) i = findApp(new String[]{"bluetooth", "bt"}, new String[]{"bt", "bluetooth"});
-        if (i == null || !launch(i)) launch(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+    private void openBluetoothMusic() { openBluetoothApp(); }
+
+    /** Pausa o reanuda la música Bluetooth (para que se escuche la voz de navegación). */
+    private void mediaKeyDirect(int key) {
+        MediaController c = controller;
+        if (c != null && !isStockMusic(c.getPackageName()) && !getPackageName().equals(c.getPackageName())) {
+            if (key == KeyEvent.KEYCODE_MEDIA_PAUSE) c.getTransportControls().pause(); else c.getTransportControls().play();
+            return;
+        }
+        if (!sendKeyToBt(key)) {
+            AudioManager am = getSystemService(AudioManager.class);
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        }
     }
 
     private void openYouTube() {
@@ -1367,7 +1502,8 @@ public class MainActivity extends Activity {
         for (String[] st : MapCard.STYLES) if (st[0].equals(sty)) styName = st[1];
         tvSetMap.setText(styName);
         String nm = navMode();
-        tvSetNav.setText("waze".equals(nm) ? "Se abre Waze aparte" : "maps".equals(nm) ? "Se abre Google Maps aparte" : "Dentro del launcher, con voz en español (recomendado)");
+        tvSetNav.setText("gbg".equals(nm) ? "Google Maps en segundo plano: sus rutas y su voz, viendo MAOZAPK (recomendado)"
+                : "waze".equals(nm) ? "Se abre Waze aparte" : "maps".equals(nm) ? "Se abre Google Maps aparte" : "Rutas propias de MAOZAPK con voz");
         boolean notif = notifAllowed();
         tvSetNotif.setText(notif ? "Activado" : "Desactivado: la tarjeta verde y los controles de música no funcionarán");
         tvSetNotif.setTextColor(notif ? U.GREEN : U.ORANGE);
@@ -1577,8 +1713,8 @@ public class MainActivity extends Activity {
 
     private void toggleNavApp() {
         String m = navMode();
-        String n = "maozapk".equals(m) ? "maps" : "maps".equals(m) ? "waze" : "maozapk";
-        prefs.edit().putString("navMode", n).apply();
+        String n = "gbg".equals(m) ? "maozapk" : "maozapk".equals(m) ? "maps" : "maps".equals(m) ? "waze" : "gbg";
+        prefs.edit().putString("navModeV2", n).apply();
         refreshSettings();
     }
 
@@ -1705,11 +1841,18 @@ public class MainActivity extends Activity {
     private void pickController(List<MediaController> list) {
         MediaController best = null;
         if (list != null) {
-            for (MediaController c : list) {
+            List<MediaController> ok = new ArrayList<>();
+            for (MediaController c : list) if (!isStockMusic(c.getPackageName())) ok.add(c);
+            for (MediaController c : ok) {
+                PlaybackState s = c.getPlaybackState();
+                if (isBtSession(c.getPackageName()) && s != null && s.getState() == PlaybackState.STATE_PLAYING) { best = c; break; }
+            }
+            if (best == null) for (MediaController c : ok) {
                 PlaybackState s = c.getPlaybackState();
                 if (s != null && s.getState() == PlaybackState.STATE_PLAYING) { best = c; break; }
             }
-            if (best == null && !list.isEmpty()) best = list.get(0);
+            if (best == null) for (MediaController c : ok) if (isBtSession(c.getPackageName())) { best = c; break; }
+            if (best == null && !ok.isEmpty()) best = ok.get(0);
         }
         if (controller != null) {
             try { controller.unregisterCallback(mediaCb); } catch (Exception ignored) {}
@@ -1750,6 +1893,8 @@ public class MainActivity extends Activity {
                         fbPos = ps.getPosition();
                         fbPosAt = SystemClock.elapsedRealtime();
                     }
+                } else if (a.startsWith("com.android.music")) {
+                    return; // es la app Música del radio (USB): no se usa
                 } else {
                     String t = i.getStringExtra("track");
                     if (t != null) {
@@ -1789,7 +1934,7 @@ public class MainActivity extends Activity {
     /** Si hay una notificación de música con sesión, la usa para controlar. */
     private void useNotificationSession() {
         NavListener.Music m = NavListener.music;
-        if (controller == null && m != null && m.token != null) {
+        if (controller == null && m != null && m.token != null && !isStockMusic(m.pkg)) {
             try {
                 controller = new MediaController(this, m.token);
                 controller.registerCallback(mediaCb, ui);
@@ -1870,7 +2015,7 @@ public class MainActivity extends Activity {
             return;
         }
         NavListener.Music nm = NavListener.music;
-        if (nm != null) {
+        if (nm != null && !isStockMusic(nm.pkg)) {
             boolean playing = false;
             if (c != null && c.getPlaybackState() != null) playing = c.getPlaybackState().getState() == PlaybackState.STATE_PLAYING;
             showSong("Desde: " + appLabel(nm.pkg), nm.title, nm.text, nm.art, playing);
@@ -1922,6 +2067,7 @@ public class MainActivity extends Activity {
 
     private void mediaAction(int key) {
         MediaController c = controller;
+        if (c != null && isStockMusic(c.getPackageName())) c = null;
         if (c != null) {
             MediaController.TransportControls t = c.getTransportControls();
             if (key == KeyEvent.KEYCODE_MEDIA_NEXT) { t.skipToNext(); return; }
@@ -1930,24 +2076,94 @@ public class MainActivity extends Activity {
             if (s != null && s.getState() == PlaybackState.STATE_PLAYING) t.pause(); else t.play();
             return;
         }
-        AudioManager am = getSystemService(AudioManager.class);
-        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
-        am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        if (!sendKeyToBt(key)) {
+            AudioManager am = getSystemService(AudioManager.class);
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
+            am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
+        }
         if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && fbTitle != null) { fbPlaying = !fbPlaying; updateMusicUi(); }
     }
 
     private void openMusicApp() {
-        if (controller != null) {
-            Intent i = getPackageManager().getLaunchIntentForPackage(controller.getPackageName());
+        MediaController c = controller;
+        if (c != null && !isStockMusic(c.getPackageName()) && !isBtSession(c.getPackageName())
+                && !getPackageName().equals(c.getPackageName())) {
+            Intent i = getPackageManager().getLaunchIntentForPackage(c.getPackageName());
             if (i != null && launch(i)) return;
         }
-        Intent i = findApp(new String[]{"bt music", "música bt", "musica bt", "bluetooth music", "música bluetooth", "a2dp", "bt音乐", "music", "música", "musica", "spotify"}, new String[]{"btmusic", "bt.music", "a2dp", "music"});
-        if (i != null) launch(i); else showPage(P_APPS);
+        openBluetoothApp();
     }
 
     private void openBluetoothApp() {
-        Intent i = findApp(new String[]{"bluetooth", "teléfono", "telefono", "phone", "bt"}, new String[]{"bt", "bluetooth", "dialer", "phone"});
+        scanSystemApps();
+        Intent i = btApp != null ? launchIntent(btApp) : findApp(new String[]{"teléfono", "telefono", "phone"}, new String[]{"dialer", "phone"});
         if (i == null || !launch(i)) launch(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+    }
+
+    // La app "Bluetooth" del radio es la que reproduce la música del teléfono.
+    // La app "Música" del radio solo lee USB o micro SD, así que MAOZAPK no la usa para nada.
+    private ResolveInfo btApp;
+    private String btPkg;
+    private final java.util.HashSet<String> stockMusic = new java.util.HashSet<>();
+    private boolean sysScanned;
+
+    private void scanSystemApps() {
+        if (sysScanned) return;
+        sysScanned = true;
+        PackageManager pm = getPackageManager();
+        ResolveInfo exact = null, partial = null, byPkg = null;
+        for (ResolveInfo r : launchables()) {
+            String label = String.valueOf(r.loadLabel(pm)).toLowerCase(Locale.ROOT).trim();
+            String pkg = r.activityInfo.packageName.toLowerCase(Locale.ROOT);
+            boolean other = pkg.contains("spotify") || pkg.contains("youtube") || pkg.contains("google") || pkg.contains("deezer");
+            boolean btish = label.contains("bluetooth") || label.equals("bt") || label.contains("bt music") || pkg.contains("bluetooth")
+                    || pkg.contains(".bt") || pkg.endsWith("bt") || pkg.contains("a2dp") || pkg.contains("btmusic");
+            if (label.equals("bluetooth")) { if (exact == null) exact = r; }
+            else if (label.contains("bluetooth") && !label.contains("ajuste") && !label.contains("setting")) { if (partial == null) partial = r; }
+            else if (btish && !pkg.contains("settings") && byPkg == null) byPkg = r;
+            boolean musicLabel = label.equals("música") || label.equals("musica") || label.equals("music") || label.contains("usb")
+                    || label.startsWith("música ") || label.startsWith("musica ") || label.startsWith("music ") || label.contains("reproductor");
+            boolean musicPkg = pkg.contains("music") || pkg.contains("audio") || pkg.contains("player");
+            if (!btish && !other && (musicLabel || (musicPkg && label.contains("mús")))) stockMusic.add(r.activityInfo.packageName);
+        }
+        btApp = exact != null ? exact : partial != null ? partial : byPkg;
+        btPkg = btApp == null ? null : btApp.activityInfo.packageName;
+        android.util.Log.i("MAOZAPK", "app Bluetooth: " + btPkg + " · app Música ignorada: " + stockMusic);
+    }
+
+    private boolean isStockMusic(String pkg) {
+        scanSystemApps();
+        return pkg != null && stockMusic.contains(pkg);
+    }
+
+    private boolean isBtSession(String pkg) {
+        if (pkg == null) return false;
+        scanSystemApps();
+        String p = pkg.toLowerCase(Locale.ROOT);
+        return pkg.equals(btPkg) || p.contains("bluetooth") || p.contains("a2dp") || p.contains("avrcp") || p.contains(".bt");
+    }
+
+    /** Envía una tecla de música directamente a la app Bluetooth del radio. */
+    private boolean sendKeyToBt(int key) {
+        scanSystemApps();
+        if (btPkg == null) return false;
+        for (int action : new int[]{KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP}) {
+            Intent i = new Intent(Intent.ACTION_MEDIA_BUTTON);
+            i.setPackage(btPkg);
+            i.putExtra(Intent.EXTRA_KEY_EVENT, new KeyEvent(action, key));
+            try { sendBroadcast(i); } catch (Exception ignored) {}
+        }
+        return true;
+    }
+
+    /** ¿Suena ahora música del teléfono por Bluetooth? */
+    boolean btMusicPlaying() {
+        MediaController c = controller;
+        if (c != null && !getPackageName().equals(c.getPackageName())) {
+            PlaybackState ps = c.getPlaybackState();
+            return ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
+        }
+        return fbPlaying && fbTitle != null;
     }
 
     private String appLabel(String pkg) {

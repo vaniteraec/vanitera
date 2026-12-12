@@ -48,6 +48,8 @@ import java.util.List;
  */
 public class MapCard extends FrameLayout {
     static final String[][] STYLES = {
+            {"gmaps", "Google Maps", "El mapa real de Google, con tráfico en vivo", "@google"},
+            {"gsat", "Google satélite", "Fotos satelitales de Google con nombres de calles", "@googlesat"},
             {"google", "Estilo Google", "Colores y lugares como Google Maps", "liberty"},
             {"claro", "Claro", "Suave y limpio, combina con el launcher", "positron"},
             {"brillante", "Brillante", "Calles anchas y muy legibles", "bright"},
@@ -76,6 +78,8 @@ public class MapCard extends FrameLayout {
     private final TextView navDist, navStreet, navEta, navEtaSub;
     private NavListener.Nav extNav;
     private CompassView compass;
+    private GoogleLayer google;
+    private double[] extDest;
     private boolean headingUp;
 
     MapCard(MainActivity a) {
@@ -130,6 +134,19 @@ public class MapCard extends FrameLayout {
             });
             applyStyle(act.mapStyle());
         });
+
+        // Mapa real de Google, encima del mapa propio cuando se elige ese estilo.
+        google = new GoogleLayer(c, new GoogleLayer.Host() {
+            @Override public void userMoved() {
+                follow = false;
+                removeCallbacks(refollow);
+                postDelayed(refollow, 8000);
+            }
+            @Override public void longPress(double la, double lo) { act.pickPoint(la, lo); }
+            @Override public void pickResult(int i) { if (onPick != null) onPick.pick(i); }
+            @Override public void bearing(float b) { if (compass != null) compass.setBearing(b); }
+        });
+        inner.addView(google, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         // Panel de navegación (izquierda).
         navPanel = U.col(c);
@@ -207,9 +224,22 @@ public class MapCard extends FrameLayout {
     // ------------------------------------------------------------ estilo y capas
 
     void applyStyle(String key) {
-        if (map == null) return;
+        if (key.equals("gmaps") || key.equals("gsat")) {
+            google.enable(key.equals("gsat"));
+            mapView.setVisibility(INVISIBLE);
+            if (map != null && style == null) loadStyle("liberty");
+            post(() -> camera(0));
+            return;
+        }
+        google.disable();
+        mapView.setVisibility(VISIBLE);
         String name = "liberty";
         for (String[] s : STYLES) if (s[0].equals(key)) name = s[3];
+        loadStyle(name);
+    }
+
+    private void loadStyle(String name) {
+        if (map == null) return;
         style = null;
         map.setStyle(new Style.Builder().fromUri("https://tiles.openfreemap.org/styles/" + name), st -> {
             style = st;
@@ -275,6 +305,7 @@ public class MapCard extends FrameLayout {
     }
 
     private void drawMe() {
+        google.setMe(lat, lon, heading);
         if (style == null || Double.isNaN(lat)) return;
         GeoJsonSource s = style.getSourceAs("me");
         if (s != null) s.setGeoJson(Point.fromLngLat(lon, lat));
@@ -283,6 +314,7 @@ public class MapCard extends FrameLayout {
     }
 
     private void drawResults() {
+        google.setResults(results, resultSel);
         if (style == null) return;
         List<Feature> fs = new ArrayList<>();
         for (int i = 0; i < results.size(); i++) {
@@ -298,11 +330,16 @@ public class MapCard extends FrameLayout {
     }
 
     private void drawRoute() {
+        if (route != null) google.setRoute(route.pts, route.pts.get(route.pts.size() - 1));
+        else google.setRoute(null, extDest);
         if (style == null) return;
         GeoJsonSource rs = style.getSourceAs("route"), ds = style.getSourceAs("dest");
         if (route == null) {
             if (rs != null) rs.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
-            if (ds != null) ds.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+            if (ds != null) {
+                if (extDest != null) ds.setGeoJson(Point.fromLngLat(extDest[1], extDest[0]));
+                else ds.setGeoJson(FeatureCollection.fromFeatures(new ArrayList<>()));
+            }
             return;
         }
         List<Point> pts = new ArrayList<>();
@@ -346,20 +383,27 @@ public class MapCard extends FrameLayout {
     };
 
     private void camera(int ms) {
-        if (map == null || Double.isNaN(lat)) return;
-        boolean navigating = nav != null;
+        if (Double.isNaN(lat)) return;
+        boolean navigating = nav != null || extNav != null;
         boolean moving = speedKmh > 5;
         double z = navigating ? (speedKmh > 70 ? 15.0 : speedKmh > 35 ? 16.0 : 17.0) : (speedKmh > 60 ? 15.0 : 16.0);
         double left = navPanel.getVisibility() == VISIBLE ? navPanel.getWidth() : 0;
         boolean rotate = headingUp && heading != 0;
         if (rotate) act.rotating();
         double tilt = headingUp && navigating ? 45 : 0;
+        if (google.isActive()) {
+            google.camera(lat, lon, z, rotate ? heading : 0, tilt, (int) left, tilt > 0 ? (int) (getHeight() * 0.35) : 0, ms);
+            return;
+        }
+        if (map == null) return;
         CameraPosition cp = new CameraPosition.Builder().target(new LatLng(lat, lon)).zoom(z)
                 .bearing(rotate ? heading : 0).tilt(tilt)
                 .padding(left, tilt > 0 ? getHeight() * 0.35 : 0, 0, 0).build();
         if (ms <= 0) map.moveCamera(CameraUpdateFactory.newCameraPosition(cp));
         else map.animateCamera(CameraUpdateFactory.newCameraPosition(cp), ms);
     }
+
+    void recenterIfFollowing() { if (follow) camera(0); }
 
     void recenter() {
         follow = true;
@@ -380,9 +424,11 @@ public class MapCard extends FrameLayout {
         results = list;
         resultSel = sel;
         drawResults();
-        if (map == null || list.isEmpty()) return;
+        if (list.isEmpty()) return;
         follow = false;
         int left = U.px(500);
+        if (google.isActive()) { google.fitResults(list, sel, left); return; }
+        if (map == null) return;
         if (sel >= 0 && sel < list.size()) {
             Places.Place p = list.get(sel);
             map.animateCamera(CameraUpdateFactory.newCameraPosition(new CameraPosition.Builder()
@@ -442,8 +488,11 @@ public class MapCard extends FrameLayout {
 
     /** Indicaciones de Google Maps o Waze si se usan por fuera. */
     void updateNav(NavListener.Nav n) {
+        boolean was = extNav != null;
         extNav = n;
         if (nav != null) return;
+        if (n == null && was) { extDest = null; drawRoute(); }
+        if (n != null && !was) { follow = true; post(() -> camera(800)); }
         refreshPanels();
         if (n != null && !searching) {
             if (n.icon != null) {
@@ -462,7 +511,8 @@ public class MapCard extends FrameLayout {
         boolean internal = nav != null;
         boolean showNav = !searching && (internal || extNav != null);
         navPanel.setVisibility(showNav ? VISIBLE : GONE);
-        navTools.setVisibility(internal ? VISIBLE : GONE);
+        navTools.setVisibility(internal || extNav != null ? VISIBLE : GONE);
+        muteBtn.setVisibility(internal ? VISIBLE : GONE);
         idlePill.setVisibility(!searching && !showNav ? VISIBLE : GONE);
     }
 
@@ -475,10 +525,18 @@ public class MapCard extends FrameLayout {
         post(() -> { if (follow) camera(0); });
     }
 
-    void start() { mapView.onStart(); }
-    void resume() { mapView.onResume(); }
-    void pause() { mapView.onPause(); }
-    void stop() { mapView.onStop(); }
-    void lowMemory() { mapView.onLowMemory(); }
-    void destroy() { mapView.onDestroy(); }
+    void start() { mapView.onStart(); google.start(); }
+    void resume() { mapView.onResume(); google.resume(); }
+    void pause() { mapView.onPause(); google.pause(); }
+    void stop() { mapView.onStop(); google.stop(); }
+    void lowMemory() { mapView.onLowMemory(); google.lowMemory(); }
+    void destroy() { mapView.onDestroy(); google.destroy(); }
+
+    /** Destino de una ruta que guía Google Maps en segundo plano. */
+    void setExtDest(double[] d) {
+        extDest = d;
+        drawRoute();
+        follow = true;
+        camera(800);
+    }
 }
