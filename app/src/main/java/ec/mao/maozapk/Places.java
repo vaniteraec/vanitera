@@ -123,6 +123,27 @@ final class Places {
         return out.size() > 25 ? new ArrayList<>(out.subList(0, 25)) : out;
     }
 
+    /** Dirección aproximada de un punto (calle, barrio). */
+    static String reverse(double lat, double lon) {
+        try {
+            JSONObject root = new JSONObject(get(String.format(Locale.US,
+                    "https://photon.komoot.io/reverse?lat=%.6f&lon=%.6f&limit=1", lat, lon)));
+            JSONArray f = root.getJSONArray("features");
+            if (f.length() == 0) return null;
+            JSONObject pr = f.getJSONObject(0).getJSONObject("properties");
+            List<String> parts = new ArrayList<>();
+            String name = pr.optString("name", "");
+            String street = (pr.optString("street", "") + " " + pr.optString("housenumber", "")).trim();
+            if (!name.isEmpty()) parts.add(name);
+            if (!street.isEmpty() && !street.equals(name)) parts.add(street);
+            String d = pr.optString("district", "");
+            if (parts.size() < 2 && !d.isEmpty()) parts.add(d);
+            return parts.isEmpty() ? null : android.text.TextUtils.join(", ", parts);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     static float dist(double la1, double lo1, double la2, double lo2) {
         float[] r = new float[1];
         Location.distanceBetween(la1, lo1, la2, lo2, r);

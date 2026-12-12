@@ -260,7 +260,35 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Mantener presionado el mapa: pin en ese punto con su dirección y el botón Ir. */
+    void pickPoint(double la, double lo) {
+        if (page != P_MAP) showPageInternal(P_MAP);
+        mapCard.setSearching(true);
+        search.open(null, false);
+        search.hideKeyboard();
+        Places.Place p = new Places.Place();
+        p.lat = la;
+        p.lon = lo;
+        p.name = "Punto en el mapa";
+        p.cat = "Punto elegido";
+        p.detail = String.format(Locale.US, "%.5f, %.5f", la, lo);
+        if (lastLoc != null) p.dist = Places.dist(lastLoc.getLatitude(), lastLoc.getLongitude(), la, lo);
+        List<Places.Place> one = new ArrayList<>();
+        one.add(p);
+        search.showPlaces(one, "PUNTO ELEGIDO · TOCA IR");
+        bg.execute(() -> {
+            String addr = Places.reverse(la, lo);
+            if (addr == null || addr.isEmpty()) return;
+            ui.post(() -> {
+                if (search.getVisibility() != View.VISIBLE) return;
+                p.name = addr;
+                search.showPlaces(one, "PUNTO ELEGIDO · TOCA IR");
+            });
+        });
+    }
+
     private void readDemo(Intent i) {
+        if (i != null && i.hasExtra("demo_pick")) ui.postDelayed(() -> pickPoint(-2.1830, -79.8870), 600);
         if (i != null && i.hasExtra("demo_search")) {
             String q = i.getStringExtra("demo_search");
             ui.postDelayed(() -> openSearch(q), 300);
@@ -1310,7 +1338,33 @@ public class MainActivity extends Activity {
         refreshSettings();
     }
 
+    // Muchas radios entregan la posición sin rumbo ni velocidad: se calculan aquí.
+    private Location rawPrev;
+    private float derivedBearing = -1f;
+
+    private Location enrich(Location l) {
+        Location out = new Location(l);
+        if (rawPrev == null) { rawPrev = l; return out; }
+        float d = rawPrev.distanceTo(l);
+        long dt = l.getTime() - rawPrev.getTime();
+        if (dt <= 0) dt = (l.getElapsedRealtimeNanos() - rawPrev.getElapsedRealtimeNanos()) / 1_000_000L;
+        boolean noSpeed = !l.hasSpeed() || l.getSpeed() == 0f;
+        if (noSpeed && dt > 0 && d > 2 && d < 400) out.setSpeed(d / (dt / 1000f));
+        boolean goodFix = !l.hasAccuracy() || l.getAccuracy() < 30;
+        if (d >= 7 && goodFix) {
+            float b = rawPrev.bearingTo(l);
+            derivedBearing = b < 0 ? b + 360 : b;
+            rawPrev = l;
+        } else if (dt > 15000 && d < 3) {
+            rawPrev = l;
+        }
+        boolean noBearing = !l.hasBearing() || (l.getBearing() == 0f && derivedBearing >= 0);
+        if (noBearing && derivedBearing >= 0) out.setBearing(derivedBearing);
+        return out;
+    }
+
     private void onLocation(Location l) {
+        l = enrich(l);
         lastFixAt = SystemClock.elapsedRealtime();
         float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0f;
         if (kmh < 2f) kmh = 0f;

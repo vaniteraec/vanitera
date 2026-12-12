@@ -143,9 +143,13 @@ jobs:
             adb emu geo fix -79.8891 -2.1894
             adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_nav true
             sleep 14
-            adb emu geo fix -79.88915 -2.18920
-            sleep 3
-            adb emu geo fix -79.88905 -2.18890
+            adb emu geo fix -79.88925 -2.18900
+            sleep 2
+            adb emu geo fix -79.88965 -2.18880
+            sleep 2
+            adb emu geo fix -79.89005 -2.18860
+            sleep 2
+            adb emu geo fix -79.89045 -2.18840
             sleep 3
             adb emu geo fix -79.8890 -2.1890
             sleep 6
@@ -159,6 +163,9 @@ jobs:
             adb shell "am start -a android.intent.action.VIEW -d 'https://www.google.com/maps/place/Tienda+Ejemplo/@-2.1500,-79.8900,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-2.1501!4d-79.8902' -n ec.mao.maozapk/.MainActivity"
             sleep 10
             adb exec-out screencap -p > shots/11-enlace-corto.png
+            adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_pick true
+            sleep 8
+            adb exec-out screencap -p > shots/12-punto-elegido.png
             adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
             adb logcat -d -s MAOZAPK:I > shots/maozapk-log.txt || true
 
