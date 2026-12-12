@@ -66,6 +66,8 @@ final class FloatingPlayer {
             shown = true;
             refresh();
             android.util.Log.i("MAOZAPK", "reproductor flotante visible");
+            root.postDelayed(() -> android.util.Log.i("MAOZAPK", "flotante tamaño " + root.getWidth() + "x" + root.getHeight()
+                    + " en " + lp.x + "," + lp.y + " adjunto=" + root.isAttachedToWindow()), 1500);
         } catch (Exception e) {
             android.util.Log.w("MAOZAPK", "no se pudo mostrar el reproductor flotante: " + e);
         }

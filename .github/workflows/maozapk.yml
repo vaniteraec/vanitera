@@ -180,7 +180,9 @@ jobs:
             adb shell appops set ec.mao.maozapk SYSTEM_ALERT_WINDOW allow
             adb shell am start -a android.settings.SETTINGS
             sleep 5
+            sleep 4
             adb exec-out screencap -p > shots/15-flotante-encima.png
+            adb shell dumpsys window windows | grep -iE "Window #|maozapk|mFrame|mHasSurface" | grep -iB1 -A3 maozapk > shots/ventanas.txt || true
             adb shell am start -n ec.mao.maozapk/.MainActivity
             sleep 3
             adb logcat -d -b crash > shots/crash.txt || true
