@@ -337,7 +337,7 @@ public class MapCard extends FrameLayout {
         if (map == null || Double.isNaN(lat)) return;
         boolean navigating = nav != null;
         boolean moving = speedKmh > 5;
-        double z = navigating ? (speedKmh > 70 ? 15.5 : speedKmh > 35 ? 16.3 : 17.0) : (speedKmh > 60 ? 15.0 : moving ? 16.3 : 16.0);
+        double z = navigating ? (speedKmh > 70 ? 15.0 : speedKmh > 35 ? 16.0 : 17.0) : (speedKmh > 60 ? 15.0 : 16.0);
         double left = navPanel.getVisibility() == VISIBLE ? navPanel.getWidth() : 0;
         boolean rotate = headingUp && (navigating || moving || heading != 0);
         double tilt = headingUp && navigating ? 45 : 0;
