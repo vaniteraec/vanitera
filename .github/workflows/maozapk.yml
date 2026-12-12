@@ -90,7 +90,7 @@ jobs:
           arch: x86
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin 1280x720
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim -skin 1280x720
           script: |
             mkdir -p shots
             adb shell wm density 160
