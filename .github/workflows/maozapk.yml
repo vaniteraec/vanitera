@@ -178,7 +178,7 @@ jobs:
             adb shell am start -n ec.mao.maozapk/.MainActivity --ef demo_left 43 --es demo_style google
             sleep 4
             adb shell appops set ec.mao.maozapk SYSTEM_ALERT_WINDOW allow
-            adb shell am start -a android.settings.SETTINGS
+            adb shell am start -a android.intent.action.DIAL
             sleep 5
             sleep 4
             adb exec-out screencap -p > shots/15-flotante-encima.png
