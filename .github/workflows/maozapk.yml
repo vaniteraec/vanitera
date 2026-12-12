@@ -97,6 +97,7 @@ jobs:
             mkdir -p shots
             adb shell wm density 160
             adb install -r MAOZAPK.apk
+            adb shell appops set ec.mao.maozapk SYSTEM_ALERT_WINDOW allow
             adb shell pm grant ec.mao.maozapk android.permission.READ_EXTERNAL_STORAGE
             adb shell mkdir -p /sdcard/Music/Prueba
             adb push test1.mp3 "/sdcard/Music/Prueba/Cancion de prueba uno.mp3"

@@ -55,12 +55,17 @@ final class FloatingPlayer {
     }
 
     void show() {
-        if (shown || !enabled() || !allowed(app)) return;
+        if (shown) return;
+        if (!enabled() || !allowed(app)) {
+            android.util.Log.i("MAOZAPK", "reproductor flotante no se muestra: activado=" + enabled() + " permiso=" + allowed(app));
+            return;
+        }
         if (root == null) build();
         try {
             wm.addView(root, lp);
             shown = true;
             refresh();
+            android.util.Log.i("MAOZAPK", "reproductor flotante visible");
         } catch (Exception e) {
             android.util.Log.w("MAOZAPK", "no se pudo mostrar el reproductor flotante: " + e);
         }
