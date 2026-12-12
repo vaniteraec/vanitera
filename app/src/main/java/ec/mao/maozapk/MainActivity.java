@@ -111,7 +111,9 @@ public class MainActivity extends Activity {
     private float lastKmh;
 
     // Inicio: mini reproductor y tarjetas.
-    private ImageView miniArt, miniPlay;
+    private ImageView miniArt, miniPlay, mmArt, mmPlay;
+    private TextView mmTitle, mmArtist;
+    private View mapMusic;
     private TextView miniTitle, miniArtist, statTrip, statTripSub, statTemp, statTempSub;
     private SeekLine miniSeek;
     private Charts.Spark spark;
@@ -184,7 +186,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("maozapk", MODE_PRIVATE);
         if (prefs.getBoolean("rotPending", false) && !prefs.getBoolean("rotOk", false)) {
             // El mapa se cerró mientras giraba: queda en norte arriba para que nunca vuelva a pasar.
-            prefs.edit().putBoolean("rotPending", false).putBoolean("headingUp", false).commit();
+            prefs.edit().putBoolean("rotPending", false).putBoolean("headingUpV2", false).commit();
             android.util.Log.i("MAOZAPK", "giro del mapa desactivado tras un cierre");
             new Handler(Looper.getMainLooper()).postDelayed(() -> android.widget.Toast.makeText(this,
                     "El mapa quedó con el norte arriba porque esta pantalla falló al girarlo. Puedes probar de nuevo con la brújula.",
@@ -512,9 +514,9 @@ public class MainActivity extends Activity {
 
     String mapStyle() { return prefs.getString("mapStyle", "google"); }
 
-    boolean headingUp() { return prefs.getBoolean("headingUp", true); }
+    boolean headingUp() { return prefs.getBoolean("headingUpV2", true); }
 
-    void setHeadingUp(boolean h) { prefs.edit().putBoolean("headingUp", h).putBoolean("rotOk", false).apply(); }
+    void setHeadingUp(boolean h) { prefs.edit().putBoolean("headingUpV2", h).putBoolean("rotOk", false).apply(); }
 
     private long rotSince;
 
@@ -543,6 +545,7 @@ public class MainActivity extends Activity {
         mapPage.setVisibility(View.GONE);
         homeLeft.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         homeMini.setVisibility(mapFull ? View.GONE : View.VISIBLE);
+        if (mapMusic != null) mapMusic.setVisibility(mapFull ? View.VISIBLE : View.GONE);
         homeStats.setVisibility(mapFull ? View.GONE : View.VISIBLE);
         LinearLayout.LayoutParams hrl = (LinearLayout.LayoutParams) homeRight.getLayoutParams();
         hrl.leftMargin = mapFull ? 0 : U.px(14);
@@ -608,6 +611,11 @@ public class MainActivity extends Activity {
         mapArea = new FrameLayout(this);
         mapArea.addView(homeMapSlot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         right.addView(mapArea, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        mapMusic = buildMapMusic();
+        FrameLayout.LayoutParams mml = new FrameLayout.LayoutParams(U.px(470), U.px(78), Gravity.BOTTOM | Gravity.END);
+        mml.setMargins(0, 0, U.px(84), U.px(16));
+        mapArea.addView(mapMusic, mml);
+        mapMusic.setVisibility(View.GONE);
         homeMini = buildMiniPlayer();
         right.addView(homeMini, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, U.px(92)), 0, 12, 0, 0));
         LinearLayout stats = U.row(this);
@@ -659,6 +667,46 @@ public class MainActivity extends Activity {
         card.addView(miniSeek, sl);
         card.setOnClickListener(v -> showPage(P_MUSIC));
         return card;
+    }
+
+    /** Reproductor pequeño encima del mapa grande (pestaña Mapa) para cambiar de canción sin salir. */
+    private View buildMapMusic() {
+        LinearLayout row = U.row(this);
+        row.setBackground(U.glassStrong(20));
+        row.setElevation(U.px(6));
+        row.setPadding(U.px(10), U.px(8), U.px(12), U.px(8));
+        mmArt = new ImageView(this);
+        mmArt.setBackground(U.round(0x803F7BEA, 12));
+        mmArt.setClipToOutline(true);
+        mmArt.setImageResource(R.drawable.ic_music);
+        mmArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        int mp = U.px(13);
+        mmArt.setPadding(mp, mp, mp, mp);
+        row.addView(mmArt, U.lp(U.px(58), U.px(58)));
+        LinearLayout t = U.col(this);
+        t.setPadding(U.px(12), 0, U.px(6), 0);
+        mmTitle = U.text(this, "Sin música sonando", 16, U.INK, true);
+        mmTitle.setSingleLine(true);
+        mmTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mmArtist = U.text(this, "Bluetooth", 13, U.INK2, false);
+        mmArtist.setSingleLine(true);
+        mmArtist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.addView(mmTitle);
+        t.addView(mmArtist, U.margins(U.lp(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), 0, 3, 0, 0));
+        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ImageView prev = U.icon(this, R.drawable.ic_prev, 34, U.INK);
+        mmPlay = U.icon(this, R.drawable.ic_play, 40, U.INK);
+        ImageView next = U.icon(this, R.drawable.ic_next, 34, U.INK);
+        int pad = U.px(8);
+        for (ImageView b : new ImageView[]{prev, mmPlay, next}) b.setPadding(pad, pad, pad, pad);
+        row.addView(prev, U.lp(U.px(54), U.px(54)));
+        row.addView(mmPlay, U.margins(U.lp(U.px(58), U.px(58)), 4, 0, 4, 0));
+        row.addView(next, U.lp(U.px(54), U.px(54)));
+        prev.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        next.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_NEXT));
+        mmPlay.setOnClickListener(v -> mediaAction(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        row.setOnClickListener(v -> showPage(P_MUSIC));
+        return row;
     }
 
     private View buildTripCard() {
@@ -1757,6 +1805,23 @@ public class MainActivity extends Activity {
         tvArtist.setText(artist == null ? "" : artist);
         miniTitle.setText(title);
         miniArtist.setText(artist == null || artist.isEmpty() ? source : artist);
+        if (mmTitle != null) {
+            mmTitle.setText(title);
+            mmArtist.setText(artist == null || artist.isEmpty() ? source : artist);
+            mmPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            if (art != null) {
+                mmArt.setPadding(0, 0, 0, 0);
+                mmArt.setImageTintList(null);
+                mmArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                mmArt.setImageBitmap(art);
+            } else {
+                int mp = U.px(13);
+                mmArt.setImageResource(R.drawable.ic_music);
+                mmArt.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+                mmArt.setPadding(mp, mp, mp, mp);
+                mmArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            }
+        }
         if (art != null) {
             ivArt.setPadding(0, 0, 0, 0);
             ivArt.setImageTintList(null);

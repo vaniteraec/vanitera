@@ -108,7 +108,12 @@ public class MapCard extends FrameLayout {
             m.addOnCameraMoveListener(() -> { if (compass != null) compass.setBearing((float) m.getCameraPosition().bearing); });
             m.addOnCameraIdleListener(() -> { if (compass != null) compass.setBearing((float) m.getCameraPosition().bearing); });
             m.addOnCameraMoveStartedListener(reason -> {
-                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) follow = false;
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    follow = false;
+                    // Como Google Maps: si estás navegando o manejando, a los 8 s vuelve a seguir al carro.
+                    removeCallbacks(refollow);
+                    postDelayed(refollow, 8000);
+                }
             });
             m.addOnMapLongClickListener(p -> {
                 act.pickPoint(p.getLatitude(), p.getLongitude());
@@ -332,6 +337,13 @@ public class MapCard extends FrameLayout {
         follow = true;
         camera(600);
     }
+
+    private final Runnable refollow = () -> {
+        if (!follow && (nav != null || speedKmh > 5) && !searching) {
+            follow = true;
+            camera(800);
+        }
+    };
 
     private void camera(int ms) {
         if (map == null || Double.isNaN(lat)) return;
