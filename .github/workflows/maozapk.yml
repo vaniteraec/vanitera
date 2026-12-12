@@ -166,7 +166,8 @@ jobs:
             adb shell am start -n ec.mao.maozapk/.MainActivity --ez demo_pick true
             sleep 8
             adb exec-out screencap -p > shots/12-punto-elegido.png
-            adb logcat -d -s AndroidRuntime:E > shots/crash.txt || true
+            adb logcat -d -b crash > shots/crash.txt || true
+            adb logcat -d -b main -v threadtime | grep -E "FATAL|AndroidRuntime|maozapk|MapLibre|libc  " | tail -200 > shots/errores.txt || true
             adb logcat -d -s MAOZAPK:I > shots/maozapk-log.txt || true
 
       - uses: actions/upload-artifact@v4
