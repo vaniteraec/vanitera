@@ -182,6 +182,14 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("maozapk", MODE_PRIVATE);
+        if (prefs.getBoolean("rotPending", false) && !prefs.getBoolean("rotOk", false)) {
+            // El mapa se cerró mientras giraba: queda en norte arriba para que nunca vuelva a pasar.
+            prefs.edit().putBoolean("rotPending", false).putBoolean("headingUp", false).commit();
+            android.util.Log.i("MAOZAPK", "giro del mapa desactivado tras un cierre");
+            new Handler(Looper.getMainLooper()).postDelayed(() -> android.widget.Toast.makeText(this,
+                    "El mapa quedó con el norte arriba porque esta pantalla falló al girarlo. Puedes probar de nuevo con la brújula.",
+                    android.widget.Toast.LENGTH_LONG).show(), 2500);
+        }
         tripKm = prefs.getFloat("trip", 0f);
         DisplayMetrics dm = new DisplayMetrics();
         getWindowManager().getDefaultDisplay().getRealMetrics(dm);
@@ -347,6 +355,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         mapCard.pause();
+        if (prefs.getBoolean("rotPending", false)) prefs.edit().putBoolean("rotPending", false).apply();
         ui.removeCallbacks(tick);
         prefs.edit().putFloat("trip", tripKm).apply();
     }
@@ -505,7 +514,22 @@ public class MainActivity extends Activity {
 
     boolean headingUp() { return prefs.getBoolean("headingUp", true); }
 
-    void setHeadingUp(boolean h) { prefs.edit().putBoolean("headingUp", h).apply(); }
+    void setHeadingUp(boolean h) { prefs.edit().putBoolean("headingUp", h).putBoolean("rotOk", false).apply(); }
+
+    private long rotSince;
+
+    /** Se llama cada vez que el mapa gira. Tras 20 s girando sin problemas queda confirmado. */
+    void rotating() {
+        if (prefs.getBoolean("rotOk", false)) return;
+        long now = System.currentTimeMillis();
+        if (!prefs.getBoolean("rotPending", false)) {
+            rotSince = now;
+            prefs.edit().putBoolean("rotPending", true).commit();
+        } else if (rotSince > 0 && now - rotSince > 20000) {
+            prefs.edit().putBoolean("rotPending", false).putBoolean("rotOk", true).apply();
+            android.util.Log.i("MAOZAPK", "giro del mapa confirmado");
+        }
+    }
 
     private void showPageInternal(int p) {
         if (p == P_BT) {

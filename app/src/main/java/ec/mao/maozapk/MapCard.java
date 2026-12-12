@@ -339,7 +339,8 @@ public class MapCard extends FrameLayout {
         boolean moving = speedKmh > 5;
         double z = navigating ? (speedKmh > 70 ? 15.0 : speedKmh > 35 ? 16.0 : 17.0) : (speedKmh > 60 ? 15.0 : 16.0);
         double left = navPanel.getVisibility() == VISIBLE ? navPanel.getWidth() : 0;
-        boolean rotate = headingUp && (navigating || moving || heading != 0);
+        boolean rotate = headingUp && heading != 0;
+        if (rotate) act.rotating();
         double tilt = headingUp && navigating ? 45 : 0;
         CameraPosition cp = new CameraPosition.Builder().target(new LatLng(lat, lon)).zoom(z)
                 .bearing(rotate ? heading : 0).tilt(tilt)
