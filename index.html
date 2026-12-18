@@ -243,6 +243,16 @@ ul{list-style:none;margin:0;padding:0}
 @media (hover:hover){.arrow:hover{background:rgba(248,241,236,.08)}}
 .bar{flex:1;height:2px;background:rgba(248,241,236,.15);border-radius:2px;overflow:hidden}
 .bar i{display:block;height:100%;width:20%;background:var(--champagne);transition:transform .2s linear}
+
+/* ============ Marcas que llegan (logo o nombre) ============ */
+.local--brand{cursor:default}
+.local--brand .arch{background:linear-gradient(180deg,rgba(248,241,236,.2),rgba(235,207,210,.06) 75%);border-color:rgba(214,185,155,.8);gap:16px}
+.local--brand .arch small::before{background:var(--champagne);box-shadow:none;animation:none}
+.local--brand .local-no{color:var(--champagne)}
+.blogo{display:grid;place-items:center;width:72%;min-height:84px}
+.blogo img{display:block;max-width:100%;max-height:84px;width:auto;height:auto;object-fit:contain;filter:brightness(0) invert(1);opacity:.95}
+.blogo .bname{display:none;font-family:var(--display);font-style:normal;font-weight:500;font-size:1.35rem;letter-spacing:.08em;text-transform:uppercase;text-align:center;line-height:1.15}
+.blogo.nologo .bname{display:block}
 /* Bloque "sumar mi marca": borde que gira + mascota con la caja VANITERA */
 .pitch{position:relative;margin-top:44px;border-radius:30px;padding:2px;overflow:hidden;isolation:isolate;box-shadow:0 40px 80px -40px rgba(0,0,0,.7)}
 .pitch::before{content:"";position:absolute;inset:-70%;z-index:-1;background:conic-gradient(from 0deg,rgba(214,185,155,.15) 0 50%,var(--champagne) 68%,#EBCFD2 78%,rgba(214,185,155,.15) 92%);animation:spin 6s linear infinite}
@@ -632,49 +642,54 @@ img.swap{animation:petIn .6s var(--ease-out) both,wave 2.6s ease-in-out .6s infi
 <!-- ============ 4. ESPACIOS PARA MARCAS ============ -->
 <section class="spaces on-dark" id="espacios" aria-labelledby="t-espacios">
   <div class="wrap">
-    <span class="eyebrow" data-reveal>Para marcas y laboratorios</span>
+    <span class="eyebrow" data-reveal>Marcas y laboratorios</span>
     <h2 class="title" id="t-espacios" data-reveal>Las mejores marcas tienen <em>un espacio</em> en <span class="vn">VANITERA</span></h2>
-    <p class="lead" data-reveal>¿Representas una marca o laboratorio de dermocosmética? Estas vitrinas esperan por ti. Nos interesa conocerte.</p>
-    <p class="rail-hint" data-reveal><b aria-hidden="true">👆</b>Toca una vitrina y hazla tuya</p>
+    <p class="lead" data-reveal>Estas son las primeras marcas que llegarán a VANITERA. Los demás espacios esperan por ti: ¿representas una marca o laboratorio de dermocosmética? Nos interesa conocerte.</p>
+    <p class="rail-hint" data-reveal><b aria-hidden="true">👆</b>Desliza para ver más y toca un espacio libre</p>
   </div>
   <div class="rail" id="rail" tabindex="0" role="region" aria-label="Espacios disponibles para marcas">
-    <a class="local" href="#contacto" style="--i:0" aria-label="Espacio 01 disponible para una marca. Ir al formulario de contacto">
+    <span class="local local--brand" style="--i:0" role="group" aria-label="Medicube, próximamente en VANITERA">
+      <span class="local-no">Marca 01</span>
+      <span class="arch"><span class="blogo"><img src="vanitera-v2/marcas/medicube.svg" data-try="png,webp,jpg" alt="Logo de Medicube" loading="lazy"><b class="bname">Medicube</b></span><small>Próximamente</small></span>
+    </span>
+    <span class="local local--brand" style="--i:1" role="group" aria-label="SKIN1004, próximamente en VANITERA">
+      <span class="local-no">Marca 02</span>
+      <span class="arch"><span class="blogo"><img src="vanitera-v2/marcas/skin1004.svg" data-try="png,webp,jpg" alt="Logo de SKIN1004" loading="lazy"><b class="bname">SKIN1004</b></span><small>Próximamente</small></span>
+    </span>
+    <span class="local local--brand" style="--i:2" role="group" aria-label="Dr. Althea, próximamente en VANITERA">
+      <span class="local-no">Marca 03</span>
+      <span class="arch"><span class="blogo"><img src="vanitera-v2/marcas/dr-althea.svg" data-try="png,webp,jpg" alt="Logo de Dr. Althea" loading="lazy"><b class="bname">Dr. Althea</b></span><small>Próximamente</small></span>
+    </span>
+    <span class="local local--brand" style="--i:3" role="group" aria-label="TAGE, próximamente en VANITERA">
+      <span class="local-no">Marca 04</span>
+      <span class="arch"><span class="blogo"><img src="vanitera-v2/marcas/tage.svg" data-try="png,webp,jpg" alt="Logo de TAGE" loading="lazy"><b class="bname">TAGE</b></span><small>Próximamente</small></span>
+    </span>
+    <span class="local local--brand" style="--i:4" role="group" aria-label="K-Secret, próximamente en VANITERA">
+      <span class="local-no">Marca 05</span>
+      <span class="arch"><span class="blogo"><img src="vanitera-v2/marcas/k-secret.svg" data-try="png,webp,jpg" alt="Logo de K-Secret" loading="lazy"><b class="bname">K-Secret</b></span><small>Próximamente</small></span>
+    </span>
+    <a class="local" href="#contacto" style="--i:5" aria-label="Espacio 01 disponible para una marca. Ir al formulario de contacto">
       <span class="local-no">Espacio 01</span>
       <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
       <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="local" href="#contacto" style="--i:1" aria-label="Espacio 02 disponible para una marca. Ir al formulario de contacto">
+    <a class="local" href="#contacto" style="--i:6" aria-label="Espacio 02 disponible para una marca. Ir al formulario de contacto">
       <span class="local-no">Espacio 02</span>
       <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
       <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="local" href="#contacto" style="--i:2" aria-label="Espacio 03 disponible para una marca. Ir al formulario de contacto">
+    <a class="local" href="#contacto" style="--i:7" aria-label="Espacio 03 disponible para una marca. Ir al formulario de contacto">
       <span class="local-no">Espacio 03</span>
       <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
       <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="local" href="#contacto" style="--i:3" aria-label="Espacio 04 disponible para una marca. Ir al formulario de contacto">
+    <a class="local" href="#contacto" style="--i:8" aria-label="Espacio 04 disponible para una marca. Ir al formulario de contacto">
       <span class="local-no">Espacio 04</span>
       <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
       <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
-    <a class="local" href="#contacto" style="--i:4" aria-label="Espacio 05 disponible para una marca. Ir al formulario de contacto">
+    <a class="local" href="#contacto" style="--i:9" aria-label="Espacio 05 disponible para una marca. Ir al formulario de contacto">
       <span class="local-no">Espacio 05</span>
-      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="local" href="#contacto" style="--i:5" aria-label="Espacio 06 disponible para una marca. Ir al formulario de contacto">
-      <span class="local-no">Espacio 06</span>
-      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="local" href="#contacto" style="--i:6" aria-label="Espacio 07 disponible para una marca. Ir al formulario de contacto">
-      <span class="local-no">Espacio 07</span>
-      <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
-      <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
-    <a class="local" href="#contacto" style="--i:7" aria-label="Espacio 08 disponible para una marca. Ir al formulario de contacto">
-      <span class="local-no">Espacio 08</span>
       <span class="arch"><b><span>Tu marca</span><span>aquí</span></b><small>Disponible</small></span>
       <span class="local-foot">Sumar mi marca<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
     </a>
@@ -1331,6 +1346,19 @@ img.swap{animation:petIn .6s var(--ease-out) both,wave 2.6s ease-in-out .6s infi
     peekT = setTimeout(peekShow, 12000);
   });
   document.getElementById('peek-x').addEventListener('click', function () { peek.classList.remove('show'); clearTimeout(peekT); peekT = setTimeout(peekShow, 40000); });
+})();
+</script>
+
+<script>
+(function(){
+  [].forEach.call(document.querySelectorAll('.blogo img'), function (img) {
+    var tries = (img.getAttribute('data-try') || '').split(',').filter(Boolean);
+    img.addEventListener('error', function () {
+      var ext = tries.shift();
+      if (ext) { img.src = img.src.replace(/\.[a-z]+$/i, '.' + ext); }
+      else { img.parentNode.classList.add('nologo'); img.remove(); }
+    });
+  });
 })();
 </script>
 </body>

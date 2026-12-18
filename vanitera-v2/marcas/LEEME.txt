@@ -1,0 +1,10 @@
+Logos de las marcas (se muestran en la seccion "Marcas y laboratorios").
+Suba aqui un archivo por marca, con FONDO TRANSPARENTE (SVG o PNG), con estos nombres exactos:
+
+  medicube.svg   (o .png)
+  skin1004.svg
+  dr-althea.svg
+  tage.svg
+  k-secret.svg
+
+La pagina los muestra en blanco sobre el fondo azul. Si falta un archivo, se muestra el nombre de la marca en texto.
