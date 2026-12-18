@@ -1,10 +1,4 @@
-Logos de las marcas (se muestran en la seccion "Marcas y laboratorios").
-Suba aqui un archivo por marca, con FONDO TRANSPARENTE (SVG o PNG), con estos nombres exactos:
-
-  medicube.svg   (o .png)
-  skin1004.svg
-  dr-althea.svg
-  tage.svg
-  k-secret.svg
-
-La pagina los muestra en blanco sobre el fondo azul. Si falta un archivo, se muestra el nombre de la marca en texto.
+Logos de las marcas que ya ingresaron a VANITERA (se muestran en blanco sobre el fondo azul).
+Archivos actuales: medicube.png, skin1004.png, dr-althea.png, tage.png, k-secret.png
+Para cambiar uno: suba un PNG o SVG con FONDO TRANSPARENTE y el mismo nombre.
+Si falta un archivo, la pagina muestra el nombre de la marca en texto.
