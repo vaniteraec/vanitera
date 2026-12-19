@@ -141,33 +141,34 @@ h1 em{display:block;color:#b9718c;background:linear-gradient(100deg,#8a4b64,#d79
 .railbar i.on{width:24px;border-radius:99px;background:var(--champ)}
 
 
-/* COTIZA */
+/* TIENDA */
 .shop{background:linear-gradient(180deg,var(--marfil),#F6E3E0)}
-.shop .banner{display:flex;gap:14px;align-items:center;margin-top:22px;padding:14px 18px;border-radius:20px;background:rgba(255,255,255,.7);border:1px solid #fff;font-size:.86rem;color:var(--soft)}
-.shop .banner img{width:54px;flex:none}
-.pgrid{display:grid;gap:16px;margin-top:26px;grid-template-columns:1fr}
-@media(min-width:620px){.pgrid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:940px){.pgrid{grid-template-columns:repeat(3,1fr)}}
-.prod{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:28px;background:#fff;border:1px solid rgba(23,45,77,.06);box-shadow:0 36px 50px -38px rgba(23,45,77,.6);transition:transform .4s var(--spring)}
+.shop .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.pgrid{display:grid;gap:14px;margin-top:28px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.pgrid{grid-template-columns:repeat(3,1fr);gap:20px}}
+.prod{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:24px;background:#fff;border:1px solid rgba(23,45,77,.06);box-shadow:0 30px 44px -34px rgba(23,45,77,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .4s var(--spring)}
 .prod:hover{transform:translateY(-6px)}
-.pimg{height:210px;display:grid;place-items:center;border-radius:20px;background:radial-gradient(circle at 50% 40%,#fff,var(--rosa2));overflow:hidden}
-.pimg img{max-height:190px;width:auto;filter:drop-shadow(0 16px 14px rgba(23,45,77,.25));transition:transform .5s var(--spring)}
-.prod:hover .pimg img{transform:scale(1.07) rotate(-2deg)}
-.pimg.br{background:linear-gradient(160deg,#2f517f,#1d3a63)}
-.pimg.br img{max-width:66%;max-height:64px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
-.pimg.br:hover img{transform:none}
-.prod .tg{font-size:.64rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#a07f5c}
-.prod h3{font-family:var(--serif);font-weight:400;font-size:1.3rem;line-height:1.15}
-.prod p{font-size:.84rem;color:var(--soft);flex:1}
-.prod .pr{font-size:.74rem;font-weight:600;letter-spacing:.06em;color:var(--navy)}
-.add{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:999px;background:var(--navy);color:var(--marfil);font-weight:600;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;transition:transform .3s var(--spring)}
-.add:hover{transform:scale(1.03)}.add:active{transform:scale(.96)}
-.add svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.prod.shake{animation:shk .5s}
+@keyframes shk{20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
+.pbrand{height:36px;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;background:linear-gradient(160deg,#2f517f,#1d3a63)}
+.pbrand img{max-height:20px;max-width:80%;object-fit:contain}
+.pimg{position:relative;aspect-ratio:1/1.05;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--rosa2),#fff 60%,var(--rosa))}
+.pimg svg{position:absolute;left:19%;top:9%;width:62%;height:82%;filter:blur(7px)}
+.pimg::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 3.4s infinite}
+@keyframes sheen{60%,100%{transform:translateX(100%)}}
+.lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:rgba(23,45,77,.92);color:var(--marfil);font-size:.62rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
+.lock svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pname{height:11px;border-radius:99px;background:rgba(23,45,77,.16);filter:blur(3px);width:78%;margin:2px auto 0}
+.pname.s{width:48%;height:9px;margin-bottom:2px}
+.heart{position:absolute;right:20px;top:58px;z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 10px 18px -8px rgba(23,45,77,.5)}
+.heart svg{width:18px;height:18px;fill:none;stroke:#b9718c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:.35s var(--spring)}
+.prod.saved .heart svg{fill:#e0627c;stroke:#e0627c;transform:scale(1.25)}
+.prod .st{text-align:center;font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .cartbtn{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:70;display:none;align-items:center;gap:10px;height:56px;padding:0 20px 0 16px;border-radius:999px;background:var(--navy);color:var(--marfil);font-weight:600;font-size:.82rem;letter-spacing:.06em;box-shadow:0 18px 30px -12px rgba(23,45,77,.7);transition:transform .35s var(--spring)}
 .cartbtn.on{display:inline-flex;animation:rise .5s var(--spring)}
 .cartbtn.bump{animation:bump .5s var(--spring)}
 @keyframes bump{40%{transform:scale(1.18) rotate(-5deg)}}
-.cartbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cartbtn svg{width:22px;height:22px;fill:#e0627c;stroke:#e0627c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cartbtn b{display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:var(--champ);color:var(--navy);font-size:.78rem}
 .cart{position:fixed;inset:0;z-index:95;display:flex;justify-content:flex-end;align-items:flex-end;background:rgba(16,34,64,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .cart[hidden]{display:none}
@@ -179,17 +180,14 @@ h1 em{display:block;color:#b9718c;background:linear-gradient(100deg,#8a4b64,#d79
 .chead h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;line-height:1.1;flex:1}
 .chead button{width:38px;height:38px;border-radius:50%;background:rgba(23,45,77,.08);font-size:1.3rem;line-height:1}
 .cbody{flex:1;overflow:auto;padding:4px 22px 12px;display:grid;gap:10px;align-content:start}
-.cempty{text-align:center;padding:26px 8px;color:var(--soft);font-size:.9rem}
+.cempty{text-align:center;padding:22px 8px;color:var(--soft);font-size:.9rem}
 .cempty img{width:130px;margin:0 auto 8px}
-.line{display:grid;gap:8px;padding:14px;border-radius:20px;background:#fff;border:1px solid rgba(23,45,77,.08);animation:slide .4s var(--ease)}
+.line{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:#fff;border:1px solid rgba(23,45,77,.08);animation:slide .4s var(--ease)}
 @keyframes slide{from{opacity:0;transform:translateX(-14px)}}
-.lt{display:flex;gap:10px;align-items:flex-start}
-.lt div{flex:1;min-width:0}.lt b{display:block;font-size:.92rem;line-height:1.25}.lt small{color:var(--soft);font-size:.76rem}
+.line .lg{flex:none;width:64px;height:34px;border-radius:10px;background:linear-gradient(160deg,#2f517f,#1d3a63);display:grid;place-items:center}
+.line .lg img{max-height:16px;max-width:80%}
+.line div{flex:1;min-width:0}.line b{display:block;font-size:.9rem}.line small{color:var(--soft);font-size:.76rem}
 .rm{width:30px;height:30px;border-radius:50%;background:rgba(23,45,77,.07);font-size:1.1rem;line-height:1;flex:none}
-.qty{display:inline-flex;align-items:center;gap:2px;border-radius:99px;background:var(--rosa2);padding:3px}
-.qty button{width:32px;height:32px;border-radius:50%;background:#fff;font-weight:600;font-size:1.05rem;line-height:1}
-.qty span{min-width:30px;text-align:center;font-weight:600;font-size:.92rem}
-.line input{padding:10px 14px;font-size:.84rem;border-radius:14px}
 .cfoot{padding:14px 22px calc(18px + env(safe-area-inset-bottom));border-top:1px solid rgba(23,45,77,.08);display:grid;gap:10px;background:rgba(255,255,255,.6)}
 .cfoot input{padding:12px 16px;border-radius:14px;font-size:.9rem}
 .cfoot .nt{font-size:.76rem;color:var(--soft);text-align:center}
@@ -290,7 +288,7 @@ footer small{opacity:.7;font-size:.76rem}
     <svg class="iso" viewBox="0 0 100 82.1" aria-hidden="true"><use href="#iso" width="100" height="82.1"/></svg>
     <svg class="word" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
   </a>
-  <nav aria-label="Secciones"><a href="#marcas">Marcas</a><a href="#cotiza">Cotiza</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
+  <nav aria-label="Secciones"><a href="#marcas">Marcas</a><a href="#tienda">Tienda</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
   <a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a>
 </header>
 
@@ -303,10 +301,10 @@ footer small{opacity:.7;font-size:.76rem}
     <div class="hero-txt">
       <span class="pill" data-r><i></i>Muy pronto · Ecuador</span>
       <h1 data-r style="--d:1">Tu piel merece <em>algo extraordinario</em></h1>
-      <p class="sub" data-r style="--d:2">Dermocosmética y skincare seleccionados con cariño. Juega con nuestra mascota, cotiza tus productos y sé de las primeras en conocer VANITERA.</p>
+      <p class="sub" data-r style="--d:2">Dermocosmética y skincare seleccionados con cariño. Juega con nuestra mascota, descubre lo que está por llegar y sé de las primeras en conocer VANITERA.</p>
       <div class="cta" data-r style="--d:3">
         <button class="btn" type="button" data-quiz>Jugar Beauty Quiz</button>
-        <a class="btn btn--ghost" href="#cotiza">Cotizar productos</a>
+        <a class="btn btn--ghost" href="#tienda">Ver la tienda</a>
       </div>
     </div>
     <div class="stage" id="stage">
@@ -338,13 +336,15 @@ footer small{opacity:.7;font-size:.76rem}
   <div class="railbar" id="railbar" aria-hidden="true"></div>
 </section>
 
-<!-- COTIZA -->
-<section class="sec shop" id="cotiza">
+<!-- TIENDA -->
+<section class="sec shop" id="tienda">
   <div class="wrap">
-    <span class="eyebrow" data-r>Tienda en construcción</span>
-    <h2 class="title" data-r style="--d:1">Cotiza tus <em>productos</em></h2>
-    <p class="lead" data-r style="--d:2">Estamos empezando y nuestro catálogo crece cada semana. Agrega lo que te interesa a tu cotización y te confirmamos precio y disponibilidad por WhatsApp.</p>
-    <div class="banner" data-r style="--d:3"><img src="vanitera-v2/mascota/producto.png" alt="" loading="lazy"><span>¿No ves el producto que buscas? Agrégalo como "Otro producto" o pídelo de alguna de nuestras marcas.</span></div>
+    <span class="eyebrow" data-r>Tienda · Muy pronto</span>
+    <h2 class="title" data-r style="--d:1">Algo bueno está <em>por llegar</em></h2>
+    <p class="lead" data-r style="--d:2">Estamos preparando nuestros primeros productos. Toca una tarjeta para guardarla y te avisamos apenas abramos.</p>
+    <div class="row" data-r style="--d:3">
+      <button class="btn" type="button" id="notify">Avísame cuando abra</button>
+    </div>
     <div class="pgrid" id="pgrid"></div>
   </div>
 </section>
@@ -401,17 +401,17 @@ footer small{opacity:.7;font-size:.76rem}
 <div class="peek" id="peek"><button class="bub" type="button" id="peekb">¡Hola! ¿Dudas? Escríbenos por WhatsApp 💬</button><img src="vanitera-v2/mascota/asoma.png" width="440" height="347" alt="" loading="lazy"></div>
 <a class="fab" id="fab" href="https://wa.me/593978902329?text=Hola%20VANITERA%2C%20quisiera%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg></a>
 
-<button class="cartbtn" id="cartbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2 11h10.2l2-8H6.4"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>Mi cotización <b id="ccount">0</b></button>
+<button class="cartbtn" id="cartbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.2 12c-2.2 4.6-9.200 9-9.200 9Z"/></svg>Mis favoritos <b id="ccount">0</b></button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cart" id="cart" hidden role="dialog" aria-modal="true" aria-labelledby="ctitle">
   <div class="csheet">
-    <div class="chead"><img id="cpet" src="vanitera-v2/mascota/producto.png" alt=""><h3 id="ctitle">Mi cotización</h3><button type="button" id="cclose" aria-label="Cerrar">×</button></div>
+    <div class="chead"><img id="cpet" src="vanitera-v2/mascota/corazon.png" alt=""><h3 id="ctitle">Avísame cuando abra</h3><button type="button" id="cclose" aria-label="Cerrar">×</button></div>
     <div class="cbody" id="cbody"></div>
     <div class="cfoot" id="cfoot">
       <input id="cname" type="text" autocomplete="name" placeholder="Tu nombre (opcional)">
-      <a class="btn" id="csend" href="#" target="_blank" rel="noopener noreferrer">Cotizar por WhatsApp</a>
-      <p class="nt">Los precios y la disponibilidad te los confirmamos por WhatsApp. Sin compromiso.</p>
-      <button class="lnk" type="button" id="cclear">Vaciar cotización</button>
+      <a class="btn" id="csend" href="#" target="_blank" rel="noopener noreferrer">Avísenme por WhatsApp</a>
+      <p class="nt">Solo te escribimos para avisarte que abrimos. Sin compromiso.</p>
+      <button class="lnk" type="button" id="cclear">Quitar todos</button>
     </div>
   </div>
 </div>
@@ -528,70 +528,77 @@ cards.forEach(function(){rbar.appendChild(document.createElement('i'))});
 function railUpd(){var c=rail.getBoundingClientRect().left+rail.clientWidth/2,best=0,bd=1e9;cards.forEach(function(k,i){var r=k.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-c);if(d<bd){bd=d;best=i}});[].forEach.call(rbar.children,function(d,i){d.classList.toggle('on',i===best)})}
 rail.addEventListener('scroll',railUpd,{passive:true});railUpd();
 
-/* tienda: catálogo y cotización */
-var CAT=[
- {id:'medicube-pdrn',brand:'Medicube',name:'PDRN Pink Peptide Serum',desc:'Sérum con gotero, 30 ml. Marca coreana que ya forma parte de VANITERA.',img:'vanitera-v2/productos/medicube-pdrn-serum.png',tag:'Para cotizar',ph:'Detalle (opcional)'},
- {id:'b-skin1004',brand:'SKIN1004',name:'Producto de SKIN1004',desc:'Cuéntanos cuál te interesa y lo cotizamos.',logo:'vanitera-v2/marcas/skin1004.png',tag:'Marca disponible',ph:'¿Cuál producto? Nombre o enlace'},
- {id:'b-althea',brand:'Dr. Althea',name:'Producto de Dr. Althea',desc:'Cuéntanos cuál te interesa y lo cotizamos.',logo:'vanitera-v2/marcas/dr-althea.png',tag:'Marca disponible',ph:'¿Cuál producto? Nombre o enlace'},
- {id:'b-tage',brand:'TAGE',name:'Producto de TAGE',desc:'Cuéntanos cuál te interesa y lo cotizamos.',logo:'vanitera-v2/marcas/tage.png',tag:'Marca disponible',ph:'¿Cuál producto? Nombre o enlace'},
- {id:'b-ksecret',brand:'K-Secret',name:'Producto de K-Secret',desc:'Cuéntanos cuál te interesa y lo cotizamos.',logo:'vanitera-v2/marcas/k-secret.png',tag:'Marca disponible',ph:'¿Cuál producto? Nombre o enlace'},
- {id:'otro',brand:'',name:'Otro producto',desc:'¿Buscas algo en especial? Escríbelo y lo buscamos para ti.',pet:'vanitera-v2/mascota/pensativa.png',tag:'A tu medida',ph:'¿Qué producto buscas?'}
+/* tienda: pronto */
+var SIL={
+ dropper:'<rect x="42" y="2" width="16" height="30" rx="8" fill="#e9a9b1"/><rect x="38" y="30" width="24" height="12" rx="3" fill="#D6B99B"/><rect x="22" y="42" width="56" height="80" rx="13" fill="#f2b9c0"/><rect x="32" y="72" width="36" height="28" rx="4" fill="#fff" opacity=".85"/>',
+ jar:'<rect x="14" y="36" width="72" height="24" rx="9" fill="#D6B99B"/><rect x="8" y="58" width="84" height="58" rx="15" fill="#f2b9c0"/><rect x="26" y="76" width="48" height="22" rx="4" fill="#fff" opacity=".85"/>',
+ ampoule:'<rect x="40" y="4" width="20" height="14" rx="4" fill="#D6B99B"/><rect x="30" y="18" width="40" height="102" rx="15" fill="#f2b9c0"/><rect x="36" y="58" width="28" height="30" rx="4" fill="#fff" opacity=".85"/>',
+ spray:'<rect x="36" y="4" width="34" height="13" rx="4" fill="#D6B99B"/><rect x="26" y="17" width="14" height="10" fill="#D6B99B"/><rect x="24" y="28" width="52" height="94" rx="14" fill="#f2b9c0"/><rect x="32" y="64" width="36" height="30" rx="4" fill="#fff" opacity=".85"/>'
+};
+var ITEMS=[
+ {b:'Medicube',l:'vanitera-v2/marcas/medicube.png',s:'dropper'},
+ {b:'Medicube',l:'vanitera-v2/marcas/medicube.png',s:'jar'},
+ {b:'SKIN1004',l:'vanitera-v2/marcas/skin1004.png',s:'ampoule'},
+ {b:'Dr. Althea',l:'vanitera-v2/marcas/dr-althea.png',s:'jar'},
+ {b:'TAGE',l:'vanitera-v2/marcas/tage.png',s:'spray'},
+ {b:'K-Secret',l:'vanitera-v2/marcas/k-secret.png',s:'dropper'}
 ];
-var cart=[];try{cart=JSON.parse(localStorage.getItem('vt-cart')||'[]')}catch(e){}
-function save(){try{localStorage.setItem('vt-cart',JSON.stringify(cart))}catch(e){}}
-var pg=$('pgrid');
-CAT.forEach(function(p){
-  var d=document.createElement('article');d.className='prod';d.setAttribute('data-r','');
-  var im=p.img?'<div class="pimg"><img src="'+p.img+'" alt="'+p.brand+' '+p.name+'" loading="lazy"></div>':p.logo?'<div class="pimg br"><img src="'+p.logo+'" alt="Logo de '+p.brand+'" loading="lazy"></div>':'<div class="pimg"><img src="'+p.pet+'" alt="" loading="lazy" style="max-height:170px"></div>';
-  d.innerHTML=im+'<span class="tg">'+(p.brand?p.brand+' · ':'')+p.tag+'</span><h3>'+p.name+'</h3><p>'+p.desc+'</p><span class="pr">Precio: te lo confirmamos por WhatsApp</span><button class="add" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar a mi cotización</button>';
-  d.querySelector('.add').addEventListener('click',function(e){addItem(p,e)});
-  pg.appendChild(d);io.observe(d);
+var HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.2 12C19 16 12 21 12 21Z"/></svg>';
+var LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+var fav=[];try{fav=JSON.parse(localStorage.getItem('vt-fav')||'[]').filter(function(i){return i>=0&&i<ITEMS.length})}catch(e){}
+function save(){try{localStorage.setItem('vt-fav',JSON.stringify(fav))}catch(e){}}
+var pg=$('pgrid'),CARDS=[];
+ITEMS.forEach(function(p,i){
+  var d=document.createElement('div');d.className='prod';d.setAttribute('data-r','');d.setAttribute('role','button');d.tabIndex=0;
+  d.setAttribute('aria-label','Producto sorpresa de '+p.b+', muy pronto. Toca para guardarlo.');
+  d.innerHTML='<div class="pbrand"><img src="'+p.l+'" alt="Logo de '+p.b+'"></div><div class="pimg"><svg viewBox="0 0 100 124" aria-hidden="true">'+SIL[p.s]+'</svg><span class="lock">'+LOCK+'Muy pronto</span></div><span class="heart">'+HEART+'</span><span class="pname"></span><span class="pname s"></span><span class="st">Toca para guardar</span>';
+  var go=function(e){toggle(i,e)};
+  d.addEventListener('click',go);
+  d.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}});
+  pg.appendChild(d);io.observe(d);CARDS.push(d);
 });
-var toastT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2200)}
-function total(){return cart.reduce(function(a,l){return a+l.q},0)}
-function badge(bump){var n=total(),b=$('cartbtn');$('ccount').textContent=n;b.classList.toggle('on',n>0);if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
-function addItem(p,e){
-  var l=cart.filter(function(x){return x.id===p.id})[0];
-  if(l)l.q++;else cart.push({id:p.id,name:p.name,brand:p.brand,ph:p.ph,q:1,note:''});
-  save();badge(true);toast('¡Agregado a tu cotización! 🛒');
-  if(e)spark(e.clientX,e.clientY,9,COLS);
+var SAYS=['¡Shhh! Es sorpresa 🤫','Pronto lo verás por aquí ✨','Lo estamos preparando con cariño 💗','Casi listo, ¡paciencia! 🎀'];
+var toastT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2400)}
+function paint(){CARDS.forEach(function(c,i){var s=fav.indexOf(i)>-1;c.classList.toggle('saved',s);c.querySelector('.st').textContent=s?'Guardado ♥':'Toca para guardar'});badge(false)}
+function badge(bump){var n=fav.length,b=$('cartbtn');$('ccount').textContent=n;b.classList.toggle('on',n>0);if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
+function toggle(i,e){
+  var k=fav.indexOf(i),c=CARDS[i];
+  c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
+  if(k>-1){fav.splice(k,1);toast('Quitado de tus favoritos')}
+  else{fav.push(i);toast(SAYS[Math.floor(Math.random()*SAYS.length)]);var r=c.getBoundingClientRect();spark(e&&e.clientX?e.clientX:r.left+r.width/2,e&&e.clientY?e.clientY:r.top+r.height/2,9,COLS)}
+  save();paint();if(fav.length)badge(true);
   if(!$('cart').hidden)renderCart();
 }
+function group(){var g={},o=[];fav.forEach(function(i){var b=ITEMS[i].b;if(!g[b]){g[b]={b:b,l:ITEMS[i].l,n:0,idx:[]};o.push(g[b])}g[b].n++;g[b].idx.push(i)});return o}
 function renderCart(){
-  var b=$('cbody');b.innerHTML='';
-  var has=cart.length>0;$('cfoot').hidden=!has;
-  $('cpet').src=P+(has?'producto':'triste')+'.png';
-  if(!has){b.innerHTML='<div class="cempty"><img src="'+P+'pensativa.png" alt="">Tu cotización está vacía.<br>Agrega productos y te respondemos con precios.</div>';return}
-  cart.forEach(function(l,i){
+  var b=$('cbody');b.innerHTML='';var gr=group();
+  $('cpet').src=P+(gr.length?'corazon':'guino')+'.png';
+  if(!gr.length){b.innerHTML='<div class="cempty"><img src="'+P+'pensativa.png" alt="">Aún no guardas ninguno.<br>Toca los productos o pídenos el aviso igual.</div>'}
+  gr.forEach(function(g){
     var d=document.createElement('div');d.className='line';
-    d.innerHTML='<div class="lt"><div><b></b><small></small></div><button class="rm" type="button" aria-label="Quitar">×</button></div><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><div class="qty"><button type="button" aria-label="Menos">−</button><span>'+l.q+'</span><button type="button" aria-label="Más">+</button></div></div><input type="text" maxlength="120" placeholder="'+(l.ph||'Detalle (opcional)')+'">';
-    d.querySelector('b').textContent=l.name;d.querySelector('small').textContent=l.brand||'A tu medida';
-    var inp=d.querySelector('input');inp.value=l.note||'';inp.addEventListener('input',function(){l.note=inp.value;save()});
-    var bt=d.querySelectorAll('.qty button');
-    bt[0].addEventListener('click',function(){l.q--;if(l.q<1)cart.splice(i,1);save();badge();renderCart()});
-    bt[1].addEventListener('click',function(){l.q++;save();badge();renderCart()});
-    d.querySelector('.rm').addEventListener('click',function(){cart.splice(i,1);save();badge();renderCart()});
-    b.appendChild(d);
-  });
-  updSend();
+    d.innerHTML='<span class="lg"><img src="'+g.l+'" alt=""></span><div><b></b><small></small></div><button class="rm" type="button" aria-label="Quitar">×</button>';
+    d.querySelector('b').textContent=g.b;d.querySelector('small').textContent=g.n+(g.n>1?' productos sorpresa':' producto sorpresa');
+    d.querySelector('.rm').addEventListener('click',function(){fav=fav.filter(function(i){return g.idx.indexOf(i)<0});save();paint();renderCart()});
+    b.appendChild(d)});
+  $('cclear').hidden=!gr.length;updSend();
 }
 function msg(){
-  var s='Hola VANITERA, quisiera cotizar:\n';
-  cart.forEach(function(l){s+='• '+l.q+' x '+l.name+(l.note?' ('+l.note+')':'')+'\n'});
+  var s='Hola VANITERA, quiero que me avisen cuando abra la tienda.';var gr=group();
+  if(gr.length){s+='\nMe interesan estas marcas:\n';gr.forEach(function(g){s+='• '+g.b+'\n'})}
   var n=$('cname').value.trim();if(n)s+='\nMi nombre: '+n;
-  s+='\n¿Me confirman precios y disponibilidad? ¡Gracias!';return s;
+  return s+'\n¡Gracias!';
 }
 function updSend(){$('csend').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg())}
 $('cname').addEventListener('input',updSend);
-$('csend').addEventListener('click',function(e){if(!cart.length){e.preventDefault();return}updSend();confetti()});
+$('csend').addEventListener('click',function(){updSend();confetti()});
 var cOpener=null;
 function openCart(){cOpener=document.activeElement;$('toast').classList.remove('on');$('cart').hidden=false;document.body.style.overflow='hidden';renderCart();$('cclose').focus()}
 function closeCart(){$('cart').hidden=true;document.body.style.overflow='';if(cOpener&&cOpener.focus)cOpener.focus()}
-$('cartbtn').addEventListener('click',openCart);$('cclose').addEventListener('click',closeCart);
+$('cartbtn').addEventListener('click',openCart);$('notify').addEventListener('click',openCart);$('cclose').addEventListener('click',closeCart);
 $('cart').addEventListener('click',function(e){if(e.target===$('cart'))closeCart()});
-$('cclear').addEventListener('click',function(){cart=[];save();badge();renderCart()});
+$('cclear').addEventListener('click',function(){fav=[];save();paint();renderCart()});
 addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('cart').hidden)closeCart()});
-badge(false);
+paint();
 
 /* quiz */
 var QS=[
