@@ -50,6 +50,11 @@ em{font-family:var(--serif);font-style:italic;font-weight:400}
 .top nav a:hover{opacity:1}
 .ig{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);transition:transform .3s var(--spring)}
 .ig:hover{transform:rotate(-10deg) scale(1.08)}
+.tools{display:flex;gap:8px;align-items:center}
+.snd{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);transition:transform .3s var(--spring)}
+.snd:hover{transform:scale(1.1)}
+.snd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.snd .x{display:none}.snd[aria-pressed="false"] .w{display:none}.snd[aria-pressed="false"] .x{display:inline}
 .ig svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(min-width:860px){.top nav{display:flex}.top{padding-inline:max(28px,calc((100vw - 1040px)/2))}}
 
@@ -125,7 +130,7 @@ h1 em{display:block;color:#b9718c;background:linear-gradient(100deg,#8a4b64,#d79
 .card.flip>div{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:120px 120px 26px 26px;display:grid;place-content:center;justify-items:center;gap:14px;padding:26px;text-align:center}
 .front{background:linear-gradient(160deg,#2f517f,#1d3a63);color:var(--marfil);border:1px solid rgba(214,185,155,.45);box-shadow:0 30px 50px -30px #000;text-decoration:none}
-.front img{max-width:80%;max-height:90px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.front img{max-width:86%;max-height:128px;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
 .front small,.back small{font-size:.66rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
 .front small{color:var(--champ)}
 .front .tap{font-size:.7rem;color:rgba(248,241,236,.75);display:flex;align-items:center;gap:6px}
@@ -140,61 +145,6 @@ h1 em{display:block;color:#b9718c;background:linear-gradient(100deg,#8a4b64,#d79
 .railbar i{width:7px;height:7px;border-radius:50%;background:rgba(248,241,236,.3);transition:.3s}
 .railbar i.on{width:24px;border-radius:99px;background:var(--champ)}
 
-
-/* TIENDA */
-.shop{background:linear-gradient(180deg,var(--marfil),#F6E3E0)}
-.shop .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
-.pgrid{display:grid;gap:14px;margin-top:28px;grid-template-columns:repeat(2,1fr)}
-@media(min-width:760px){.pgrid{grid-template-columns:repeat(3,1fr);gap:20px}}
-.prod{position:relative;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:24px;background:#fff;border:1px solid rgba(23,45,77,.06);box-shadow:0 30px 44px -34px rgba(23,45,77,.6);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .4s var(--spring)}
-.prod:hover{transform:translateY(-6px)}
-.prod.shake{animation:shk .5s}
-@keyframes shk{20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
-.pbrand{height:36px;display:flex;align-items:center;justify-content:center;padding:6px 10px;border-radius:12px;background:linear-gradient(160deg,#2f517f,#1d3a63)}
-.pbrand img{max-height:20px;max-width:80%;object-fit:contain}
-.pimg{position:relative;aspect-ratio:1/1.05;border-radius:16px;overflow:hidden;background:linear-gradient(160deg,var(--rosa2),#fff 60%,var(--rosa))}
-.pimg svg{position:absolute;left:19%;top:9%;width:62%;height:82%;filter:blur(7px)}
-.pimg::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);transform:translateX(-100%);animation:sheen 3.4s infinite}
-@keyframes sheen{60%,100%{transform:translateX(100%)}}
-.lock{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:rgba(23,45,77,.92);color:var(--marfil);font-size:.62rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap}
-.lock svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pname{height:11px;border-radius:99px;background:rgba(23,45,77,.16);filter:blur(3px);width:78%;margin:2px auto 0}
-.pname.s{width:48%;height:9px;margin-bottom:2px}
-.heart{position:absolute;right:20px;top:58px;z-index:3;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 10px 18px -8px rgba(23,45,77,.5)}
-.heart svg{width:18px;height:18px;fill:none;stroke:#b9718c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:.35s var(--spring)}
-.prod.saved .heart svg{fill:#e0627c;stroke:#e0627c;transform:scale(1.25)}
-.prod .st{text-align:center;font-size:.66rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
-.cartbtn{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:70;display:none;align-items:center;gap:10px;height:56px;padding:0 20px 0 16px;border-radius:999px;background:var(--navy);color:var(--marfil);font-weight:600;font-size:.82rem;letter-spacing:.06em;box-shadow:0 18px 30px -12px rgba(23,45,77,.7);transition:transform .35s var(--spring)}
-.cartbtn.on{display:inline-flex;animation:rise .5s var(--spring)}
-.cartbtn.bump{animation:bump .5s var(--spring)}
-@keyframes bump{40%{transform:scale(1.18) rotate(-5deg)}}
-.cartbtn svg{width:22px;height:22px;fill:#e0627c;stroke:#e0627c;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cartbtn b{display:grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:99px;background:var(--champ);color:var(--navy);font-size:.78rem}
-.cart{position:fixed;inset:0;z-index:95;display:flex;justify-content:flex-end;align-items:flex-end;background:rgba(16,34,64,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.cart[hidden]{display:none}
-.csheet{position:relative;width:100%;max-height:90svh;display:flex;flex-direction:column;border-radius:30px 30px 0 0;background:linear-gradient(170deg,#fff,#F6E3E0);animation:up .45s var(--ease)}
-@keyframes up{from{transform:translateY(60px);opacity:0}}
-@media(min-width:760px){.cart{align-items:stretch}.csheet{width:440px;max-height:none;border-radius:30px 0 0 30px;animation-name:left}@keyframes left{from{transform:translateX(60px);opacity:0}}}
-.chead{display:flex;align-items:center;gap:12px;padding:20px 22px 12px}
-.chead img{width:56px;flex:none}
-.chead h3{font-family:var(--serif);font-weight:400;font-size:1.5rem;line-height:1.1;flex:1}
-.chead button{width:38px;height:38px;border-radius:50%;background:rgba(23,45,77,.08);font-size:1.3rem;line-height:1}
-.cbody{flex:1;overflow:auto;padding:4px 22px 12px;display:grid;gap:10px;align-content:start}
-.cempty{text-align:center;padding:22px 8px;color:var(--soft);font-size:.9rem}
-.cempty img{width:130px;margin:0 auto 8px}
-.line{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:#fff;border:1px solid rgba(23,45,77,.08);animation:slide .4s var(--ease)}
-@keyframes slide{from{opacity:0;transform:translateX(-14px)}}
-.line .lg{flex:none;width:64px;height:34px;border-radius:10px;background:linear-gradient(160deg,#2f517f,#1d3a63);display:grid;place-items:center}
-.line .lg img{max-height:16px;max-width:80%}
-.line div{flex:1;min-width:0}.line b{display:block;font-size:.9rem}.line small{color:var(--soft);font-size:.76rem}
-.rm{width:30px;height:30px;border-radius:50%;background:rgba(23,45,77,.07);font-size:1.1rem;line-height:1;flex:none}
-.cfoot{padding:14px 22px calc(18px + env(safe-area-inset-bottom));border-top:1px solid rgba(23,45,77,.08);display:grid;gap:10px;background:rgba(255,255,255,.6)}
-.cfoot input{padding:12px 16px;border-radius:14px;font-size:.9rem}
-.cfoot .nt{font-size:.76rem;color:var(--soft);text-align:center}
-.cfoot .btn{width:100%}
-.cfoot .lnk{margin:0 auto;font-size:.8rem;text-decoration:underline;color:var(--soft)}
-.toast{position:fixed;left:50%;bottom:92px;z-index:96;transform:translate(-50%,20px);padding:12px 18px;border-radius:99px;background:var(--navy);color:var(--marfil);font-size:.84rem;font-weight:500;box-shadow:0 18px 30px -14px rgba(23,45,77,.8);opacity:0;pointer-events:none;transition:.4s var(--spring);white-space:nowrap}
-.toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* QUIZ llamada */
 .qcall{padding:80px 0;background:linear-gradient(135deg,#F6E3E0,#EBCFD2)}
@@ -288,8 +238,8 @@ footer small{opacity:.7;font-size:.76rem}
     <svg class="iso" viewBox="0 0 100 82.1" aria-hidden="true"><use href="#iso" width="100" height="82.1"/></svg>
     <svg class="word" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
   </a>
-  <nav aria-label="Secciones"><a href="#marcas">Marcas</a><a href="#tienda">Tienda</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
-  <a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a>
+  <nav aria-label="Secciones"><a href="#marcas">Marcas</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
+  <div class="tools"><button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sonido activado. Toca para silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a></div>
 </header>
 
 <main>
@@ -301,10 +251,10 @@ footer small{opacity:.7;font-size:.76rem}
     <div class="hero-txt">
       <span class="pill" data-r><i></i>Muy pronto · Ecuador</span>
       <h1 data-r style="--d:1">Tu piel merece <em>algo extraordinario</em></h1>
-      <p class="sub" data-r style="--d:2">Dermocosmética y skincare seleccionados con cariño. Juega con nuestra mascota, descubre lo que está por llegar y sé de las primeras en conocer VANITERA.</p>
+      <p class="sub" data-r style="--d:2">Dermocosmética y skincare seleccionados con cariño. Juega con nuestra mascota, conoce las marcas que ya llegaron y sé de las primeras en conocer VANITERA.</p>
       <div class="cta" data-r style="--d:3">
         <button class="btn" type="button" data-quiz>Jugar Beauty Quiz</button>
-        <a class="btn btn--ghost" href="#tienda">Ver la tienda</a>
+        <a class="btn btn--ghost" href="#marcas">Ver las marcas</a>
       </div>
     </div>
     <div class="stage" id="stage">
@@ -334,19 +284,6 @@ footer small{opacity:.7;font-size:.76rem}
     <div class="card free" role="listitem"><div><a class="face front" href="#contacto" aria-label="Espacio disponible. Sumar mi marca" style="text-decoration:none"><small>Espacio disponible</small><h3>Tu marca<br><em>aquí</em></h3><span class="tap" style="color:var(--marfil)">Sumar mi marca →</span></a><div class="face back"></div></div></div>
   </div>
   <div class="railbar" id="railbar" aria-hidden="true"></div>
-</section>
-
-<!-- TIENDA -->
-<section class="sec shop" id="tienda">
-  <div class="wrap">
-    <span class="eyebrow" data-r>Tienda · Muy pronto</span>
-    <h2 class="title" data-r style="--d:1">Algo bueno está <em>por llegar</em></h2>
-    <p class="lead" data-r style="--d:2">Estamos preparando nuestros primeros productos. Toca una tarjeta para guardarla y te avisamos apenas abramos.</p>
-    <div class="row" data-r style="--d:3">
-      <button class="btn" type="button" id="notify">Avísame cuando abra</button>
-    </div>
-    <div class="pgrid" id="pgrid"></div>
-  </div>
 </section>
 
 <!-- QUIZ -->
@@ -401,21 +338,6 @@ footer small{opacity:.7;font-size:.76rem}
 <div class="peek" id="peek"><button class="bub" type="button" id="peekb">¡Hola! ¿Dudas? Escríbenos por WhatsApp 💬</button><img src="vanitera-v2/mascota/asoma.png" width="440" height="347" alt="" loading="lazy"></div>
 <a class="fab" id="fab" href="https://wa.me/593978902329?text=Hola%20VANITERA%2C%20quisiera%20m%C3%A1s%20informaci%C3%B3n." target="_blank" rel="noopener noreferrer" aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2.5 21.5Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-.8.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.8-1-2Z"/></svg></a>
 
-<button class="cartbtn" id="cartbtn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.2 12c-2.2 4.6-9.200 9-9.200 9Z"/></svg>Mis favoritos <b id="ccount">0</b></button>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="cart" id="cart" hidden role="dialog" aria-modal="true" aria-labelledby="ctitle">
-  <div class="csheet">
-    <div class="chead"><img id="cpet" src="vanitera-v2/mascota/corazon.png" alt=""><h3 id="ctitle">Avísame cuando abra</h3><button type="button" id="cclose" aria-label="Cerrar">×</button></div>
-    <div class="cbody" id="cbody"></div>
-    <div class="cfoot" id="cfoot">
-      <input id="cname" type="text" autocomplete="name" placeholder="Tu nombre (opcional)">
-      <a class="btn" id="csend" href="#" target="_blank" rel="noopener noreferrer">Avísenme por WhatsApp</a>
-      <p class="nt">Solo te escribimos para avisarte que abrimos. Sin compromiso.</p>
-      <button class="lnk" type="button" id="cclear">Quitar todos</button>
-    </div>
-  </div>
-</div>
-
 <!-- QUIZ MODAL -->
 <div class="qz" id="qz" hidden role="dialog" aria-modal="true" aria-labelledby="qz-t">
   <div class="qzc">
@@ -451,6 +373,27 @@ footer small{opacity:.7;font-size:.76rem}
 (function(){
 'use strict';
 var $=function(i){return document.getElementById(i)};
+/* sonidos */
+var AC=null,MUTE=false;try{MUTE=localStorage.getItem('vt-mute')==='1'}catch(e){}
+function ac(){if(MUTE)return null;if(!AC){var C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C()}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,t,d,type,v,to){var a=ac();if(!a)return;var o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v||.16,s+.012);g.gain.exponentialRampToValueAtTime(0.0001,s+d);o.connect(g);g.connect(a.destination);o.start(s);o.stop(s+d+.03)}
+function whoosh(t,d,f0,f1,v){var a=ac();if(!a)return;var n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(var i=0;i<n;i++)x[i]=Math.random()*2-1;var s=a.createBufferSource();s.buffer=b;var fl=a.createBiquadFilter();fl.type='bandpass';fl.Q.value=1.4;var st=a.currentTime+t;fl.frequency.setValueAtTime(f0,st);fl.frequency.exponentialRampToValueAtTime(f1,st+d);var g=a.createGain();g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(v||.2,st+d*.4);g.gain.exponentialRampToValueAtTime(0.0001,st+d);s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(st);s.stop(st+d+.05)}
+var SND={
+ tick:function(){tone(1500,0,.05,'triangle',.09,900)},
+ pop:function(k){var p=1+((k||0)%7)*.09;tone(300*p,0,.16,'sine',.22,720*p);tone(900*p,.05,.08,'triangle',.07)},
+ flip:function(){whoosh(0,.28,500,3200,.2);tone(880,.18,.12,'sine',.12);tone(1320,.25,.18,'sine',.1)},
+ brand:function(){tone(150,0,.18,'sine',.22,70);[523,659,784,1047,1319].forEach(function(f,i){tone(f,.08+i*.07,.28,'triangle',.13)});tone(2093,.5,.4,'sine',.06)},
+ ok:function(){tone(784,0,.14,'sine',.17);tone(1175,.09,.28,'sine',.17)},
+ no:function(){tone(220,0,.22,'sawtooth',.1,150);tone(165,.12,.26,'sawtooth',.08,110)},
+ win:function(){[523,659,784,1047,1319,1568].forEach(function(f,i){tone(f,i*.09,.3,'triangle',.14)});whoosh(0,.5,600,4200,.12)},
+ send:function(){whoosh(0,.35,400,2600,.18);tone(1047,.2,.15,'sine',.12);tone(1568,.3,.22,'sine',.1)},
+ open:function(){tone(660,0,.1,'sine',.12);tone(880,.07,.14,'sine',.12)}
+};
+function paintSnd(){var b=$('snd');b.setAttribute('aria-pressed',String(!MUTE));b.setAttribute('aria-label',MUTE?'Sonido silenciado. Toca para activar':'Sonido activado. Toca para silenciar')}
+$('snd').addEventListener('click',function(){MUTE=!MUTE;try{localStorage.setItem('vt-mute',MUTE?'1':'0')}catch(e){}paintSnd();if(!MUTE)SND.ok()});paintSnd();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.btn,.big,.fab,.ig,.logo,.top nav a,.card.free .front,.peek .bub,.qzx,.opt,.lnk');if(!b||b.dataset.snd==='x')return;if(b.classList.contains('opt'))return;SND.tick()},true);
+
+
 var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 var WA='593978902329';
 var P='vanitera-v2/mascota/';
@@ -511,9 +454,9 @@ var POSES=[['feliz','¡Hola! Soy tu guía de skincare ✨'],['guino','Tu piel me
 var mi=$('mimg'),say=$('say'),mas=$('mascot'),cnt=$('count'),egg=$('egg'),hint=$('hint'),taps=0,pi=0,sayT;
 function speak(t){say.classList.add('swap');clearTimeout(sayT);sayT=setTimeout(function(){say.textContent=t;say.classList.remove('swap')},170)}
 mas.addEventListener('click',function(e){
-  taps++;hint.style.opacity=0;
+  taps++;hint.style.opacity=0;SND.pop(taps);
   pi=(pi+1)%POSES.length;var p=POSES[pi];
-  if(taps===12){p=['regalo','¡Eres de las nuestras! Cuéntanos qué buscas 💬'];confetti();egg.classList.add('on')}
+  if(taps===12){SND.win();p=['regalo','¡Eres de las nuestras! Cuéntanos qué buscas 💬'];confetti();egg.classList.add('on')}
   mi.src=P+p[0]+'.png';speak(p[1]);
   mas.classList.remove('pop');void mas.offsetWidth;mas.classList.add('pop');
   cnt.textContent=taps+(taps===1?' toque':' toques');cnt.classList.add('on');
@@ -522,83 +465,12 @@ mas.addEventListener('click',function(e){
 var idle;function idleSay(){idle=setTimeout(function(){if(!taps)speak('¡Tócame! Tengo muchas caras 😄');},7000)}idleSay();
 
 /* tarjetas de marcas */
-[].forEach.call(document.querySelectorAll('[data-flip]'),function(b){b.addEventListener('click',function(){var c=b.closest('.card');c.classList.toggle('flip');spark(b.getBoundingClientRect().left+60,b.getBoundingClientRect().top+40,6,COLS)})});
+[].forEach.call(document.querySelectorAll('[data-flip]'),function(b){b.addEventListener('click',function(){var c=b.closest('.card');c.classList.toggle('flip');SND.flip();spark(b.getBoundingClientRect().left+60,b.getBoundingClientRect().top+40,6,COLS)})});
+var freeC=document.querySelector('.card.free .front');if(freeC)freeC.addEventListener('click',function(){SND.brand()});
 var rail=$('rail'),cards=rail.querySelectorAll('.card'),rbar=$('railbar');
 cards.forEach(function(){rbar.appendChild(document.createElement('i'))});
 function railUpd(){var c=rail.getBoundingClientRect().left+rail.clientWidth/2,best=0,bd=1e9;cards.forEach(function(k,i){var r=k.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-c);if(d<bd){bd=d;best=i}});[].forEach.call(rbar.children,function(d,i){d.classList.toggle('on',i===best)})}
 rail.addEventListener('scroll',railUpd,{passive:true});railUpd();
-
-/* tienda: pronto */
-var SIL={
- dropper:'<rect x="42" y="2" width="16" height="30" rx="8" fill="#e9a9b1"/><rect x="38" y="30" width="24" height="12" rx="3" fill="#D6B99B"/><rect x="22" y="42" width="56" height="80" rx="13" fill="#f2b9c0"/><rect x="32" y="72" width="36" height="28" rx="4" fill="#fff" opacity=".85"/>',
- jar:'<rect x="14" y="36" width="72" height="24" rx="9" fill="#D6B99B"/><rect x="8" y="58" width="84" height="58" rx="15" fill="#f2b9c0"/><rect x="26" y="76" width="48" height="22" rx="4" fill="#fff" opacity=".85"/>',
- ampoule:'<rect x="40" y="4" width="20" height="14" rx="4" fill="#D6B99B"/><rect x="30" y="18" width="40" height="102" rx="15" fill="#f2b9c0"/><rect x="36" y="58" width="28" height="30" rx="4" fill="#fff" opacity=".85"/>',
- spray:'<rect x="36" y="4" width="34" height="13" rx="4" fill="#D6B99B"/><rect x="26" y="17" width="14" height="10" fill="#D6B99B"/><rect x="24" y="28" width="52" height="94" rx="14" fill="#f2b9c0"/><rect x="32" y="64" width="36" height="30" rx="4" fill="#fff" opacity=".85"/>'
-};
-var ITEMS=[
- {b:'Medicube',l:'vanitera-v2/marcas/medicube.png',s:'dropper'},
- {b:'Medicube',l:'vanitera-v2/marcas/medicube.png',s:'jar'},
- {b:'SKIN1004',l:'vanitera-v2/marcas/skin1004.png',s:'ampoule'},
- {b:'Dr. Althea',l:'vanitera-v2/marcas/dr-althea.png',s:'jar'},
- {b:'TAGE',l:'vanitera-v2/marcas/tage.png',s:'spray'},
- {b:'K-Secret',l:'vanitera-v2/marcas/k-secret.png',s:'dropper'}
-];
-var HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-9.2-9A5.2 5.2 0 0 1 12 6.3 5.2 5.2 0 0 1 21.2 12C19 16 12 21 12 21Z"/></svg>';
-var LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-var fav=[];try{fav=JSON.parse(localStorage.getItem('vt-fav')||'[]').filter(function(i){return i>=0&&i<ITEMS.length})}catch(e){}
-function save(){try{localStorage.setItem('vt-fav',JSON.stringify(fav))}catch(e){}}
-var pg=$('pgrid'),CARDS=[];
-ITEMS.forEach(function(p,i){
-  var d=document.createElement('div');d.className='prod';d.setAttribute('data-r','');d.setAttribute('role','button');d.tabIndex=0;
-  d.setAttribute('aria-label','Producto sorpresa de '+p.b+', muy pronto. Toca para guardarlo.');
-  d.innerHTML='<div class="pbrand"><img src="'+p.l+'" alt="Logo de '+p.b+'"></div><div class="pimg"><svg viewBox="0 0 100 124" aria-hidden="true">'+SIL[p.s]+'</svg><span class="lock">'+LOCK+'Muy pronto</span></div><span class="heart">'+HEART+'</span><span class="pname"></span><span class="pname s"></span><span class="st">Toca para guardar</span>';
-  var go=function(e){toggle(i,e)};
-  d.addEventListener('click',go);
-  d.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}});
-  pg.appendChild(d);io.observe(d);CARDS.push(d);
-});
-var SAYS=['¡Shhh! Es sorpresa 🤫','Pronto lo verás por aquí ✨','Lo estamos preparando con cariño 💗','Casi listo, ¡paciencia! 🎀'];
-var toastT;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('on')},2400)}
-function paint(){CARDS.forEach(function(c,i){var s=fav.indexOf(i)>-1;c.classList.toggle('saved',s);c.querySelector('.st').textContent=s?'Guardado ♥':'Toca para guardar'});badge(false)}
-function badge(bump){var n=fav.length,b=$('cartbtn');$('ccount').textContent=n;b.classList.toggle('on',n>0);if(bump){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
-function toggle(i,e){
-  var k=fav.indexOf(i),c=CARDS[i];
-  c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');
-  if(k>-1){fav.splice(k,1);toast('Quitado de tus favoritos')}
-  else{fav.push(i);toast(SAYS[Math.floor(Math.random()*SAYS.length)]);var r=c.getBoundingClientRect();spark(e&&e.clientX?e.clientX:r.left+r.width/2,e&&e.clientY?e.clientY:r.top+r.height/2,9,COLS)}
-  save();paint();if(fav.length)badge(true);
-  if(!$('cart').hidden)renderCart();
-}
-function group(){var g={},o=[];fav.forEach(function(i){var b=ITEMS[i].b;if(!g[b]){g[b]={b:b,l:ITEMS[i].l,n:0,idx:[]};o.push(g[b])}g[b].n++;g[b].idx.push(i)});return o}
-function renderCart(){
-  var b=$('cbody');b.innerHTML='';var gr=group();
-  $('cpet').src=P+(gr.length?'corazon':'guino')+'.png';
-  if(!gr.length){b.innerHTML='<div class="cempty"><img src="'+P+'pensativa.png" alt="">Aún no guardas ninguno.<br>Toca los productos o pídenos el aviso igual.</div>'}
-  gr.forEach(function(g){
-    var d=document.createElement('div');d.className='line';
-    d.innerHTML='<span class="lg"><img src="'+g.l+'" alt=""></span><div><b></b><small></small></div><button class="rm" type="button" aria-label="Quitar">×</button>';
-    d.querySelector('b').textContent=g.b;d.querySelector('small').textContent=g.n+(g.n>1?' productos sorpresa':' producto sorpresa');
-    d.querySelector('.rm').addEventListener('click',function(){fav=fav.filter(function(i){return g.idx.indexOf(i)<0});save();paint();renderCart()});
-    b.appendChild(d)});
-  $('cclear').hidden=!gr.length;updSend();
-}
-function msg(){
-  var s='Hola VANITERA, quiero que me avisen cuando abra la tienda.';var gr=group();
-  if(gr.length){s+='\nMe interesan estas marcas:\n';gr.forEach(function(g){s+='• '+g.b+'\n'})}
-  var n=$('cname').value.trim();if(n)s+='\nMi nombre: '+n;
-  return s+'\n¡Gracias!';
-}
-function updSend(){$('csend').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg())}
-$('cname').addEventListener('input',updSend);
-$('csend').addEventListener('click',function(){updSend();confetti()});
-var cOpener=null;
-function openCart(){cOpener=document.activeElement;$('toast').classList.remove('on');$('cart').hidden=false;document.body.style.overflow='hidden';renderCart();$('cclose').focus()}
-function closeCart(){$('cart').hidden=true;document.body.style.overflow='';if(cOpener&&cOpener.focus)cOpener.focus()}
-$('cartbtn').addEventListener('click',openCart);$('notify').addEventListener('click',openCart);$('cclose').addEventListener('click',closeCart);
-$('cart').addEventListener('click',function(e){if(e.target===$('cart'))closeCart()});
-$('cclear').addEventListener('click',function(){fav=[];save();paint();renderCart()});
-addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('cart').hidden)closeCart()});
-paint();
 
 /* quiz */
 var QS=[
@@ -621,7 +493,7 @@ var QS=[
 ];
 var qz=$('qz'),G={q:[],i:0,pts:0,lock:false,opener:null};
 function show(id){['qs-intro','qs-game','qs-end'].forEach(function(s){$(s).hidden=s!==id})}
-function openQ(){G.opener=document.activeElement;qz.hidden=false;document.body.style.overflow='hidden';show('qs-intro');$('qstart').focus()}
+function openQ(){SND.open();G.opener=document.activeElement;qz.hidden=false;document.body.style.overflow='hidden';show('qs-intro');$('qstart').focus()}
 function closeQ(){qz.hidden=true;document.body.style.overflow='';if(G.opener&&G.opener.focus)G.opener.focus()}
 [].forEach.call(document.querySelectorAll('[data-quiz]'),function(b){b.addEventListener('click',openQ)});
 $('qzx').addEventListener('click',closeQ);
@@ -641,8 +513,8 @@ function pick(b,a){
   if(G.lock)return;G.lock=true;var q=G.q[G.i];
   [].forEach.call($('qo').children,function(x,i){x.disabled=true;if(q.a[i].ok)x.classList.add('ok')});
   var dot=$('dots').children[G.i];
-  if(a.ok){G.pts++;dot.className='ok';$('qpet').src=P+'feliz.png';$('qf').textContent='¡Correcto! '+q.f;var r=b.getBoundingClientRect();spark(r.left+r.width/2,r.top+r.height/2,10,COLS)}
-  else{b.classList.add('no');dot.className='no';$('qpet').src=P+'triste.png';$('qf').textContent='Casi. '+q.f}
+  if(a.ok){SND.ok();G.pts++;dot.className='ok';$('qpet').src=P+'feliz.png';$('qf').textContent='¡Correcto! '+q.f;var r=b.getBoundingClientRect();spark(r.left+r.width/2,r.top+r.height/2,10,COLS)}
+  else{SND.no();b.classList.add('no');dot.className='no';$('qpet').src=P+'triste.png';$('qf').textContent='Casi. '+q.f}
   $('qnext').textContent=G.i===3?'Ver mi resultado':'Siguiente';$('qnext').hidden=false;$('qnext').focus();
 }
 $('qnext').addEventListener('click',function(){if(G.i<3){G.i++;ask()}else end()});
@@ -652,7 +524,7 @@ function end(){
   $('qpet2').src=P+(p>=3?'brazos':p===2?'guino':'mejillas')+'.png';
   $('qmsg').textContent=p>=3?'¡Sabes mucho de cuidado de la piel!':p===2?'Vas por buen camino, hay más por descubrir.':'Con VANITERA aprenderás más. ¡Vuelve a intentar!';
   $('qwa').href='https://wa.me/'+WA+'?text='+encodeURIComponent('Hola VANITERA, hice el Beauty Quiz y saqué '+p+' de 4. ¡Quiero saber más!');
-  show('qs-end');if(p>=3)confetti();
+  show('qs-end');if(p>=3){confetti();SND.win()}else SND.open();
 }
 $('qstart').addEventListener('click',start);$('qagain').addEventListener('click',start);
 
@@ -667,7 +539,7 @@ $('form').addEventListener('submit',function(e){
   if(t.replace(/\D/g,'').length<7){bad('f-t','e-t','Escribe un teléfono válido');ok=false}
   if(!ok)return;
   var msg='Hola VANITERA, soy '+n+' de la marca '+m+'. Quiero presentar mi propuesta.'+(x?'\n'+x:'')+'\nMi teléfono: '+t;
-  confetti();
+  confetti();SND.send();
   window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank','noopener');
 });
 
