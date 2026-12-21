@@ -426,6 +426,41 @@ footer small{opacity:.7;font-size:.76rem}
 @media(min-width:960px){.hmas{right:-9%;bottom:-8%;width:118px}.hsay{right:-12%;bottom:22%;max-width:170px}}
 .ssay{top:-34px;right:30%}
 
+/* producto siempre dentro del círculo */
+.pod{display:none}
+.pwrap{position:absolute;left:50%;top:44%;width:calc(var(--ph,300px)*.62);height:calc(var(--ph,300px)*.66);transform:translate(-50%,-50%) rotateY(calc(var(--px,0)*14deg)) rotateX(calc(var(--py,0)*-9deg));padding:0;margin:0;align-items:center}
+.pwrap img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.pc .vis img{width:58%;height:58%;max-width:none;max-height:none;object-fit:contain;margin:0;position:absolute;left:21%;top:15%}
+.pc .vis .disc{top:44%;width:74%}
+/* composición */
+.infob{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.55);border:1px solid rgba(23,45,77,.18);font-size:.72rem;font-weight:700;letter-spacing:.06em;transition:transform .3s var(--spring),background .3s}
+.infob:hover{transform:translateY(-2px);background:#fff}
+.panel .infob{justify-content:center}
+.lnk2{justify-self:start;margin-top:6px;font-size:.74rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--navy)}
+.cm{position:fixed;inset:0;z-index:115;display:flex;align-items:flex-end;justify-content:center;background:rgba(16,34,64,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
+.cm.on{opacity:1;pointer-events:auto}
+.cmp{position:relative;width:min(100%,520px);max-height:88svh;overflow:auto;background:var(--marfil);border-radius:30px 30px 0 0;padding:22px 20px max(20px,env(safe-area-inset-bottom));display:grid;gap:12px;transform:translateY(100%);transition:transform .55s var(--ease)}
+.cm.on .cmp{transform:none}
+@media(min-width:700px){.cm{align-items:center}.cmp{border-radius:30px}}
+.cmp .qzx{position:absolute;right:14px;top:12px}
+.cmh{display:grid;grid-template-columns:84px 1fr;gap:14px;align-items:center;padding-right:40px}
+.cmi{width:84px;height:84px;border-radius:22px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--c1),var(--c2))}
+.cmi img{width:76%;height:76%;object-fit:contain}
+.cmh small{font-size:.62rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:#a07f5c}
+.cmh h3{font-family:var(--serif);font-weight:400;font-size:1.35rem;line-height:1.12}
+.cmh b{font-family:var(--serif);font-weight:400;font-size:1.3rem}
+.lbl2{font-size:.66rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;margin-top:4px}
+.cml{list-style:none;display:grid;gap:8px}
+.cml li{padding:12px 14px;border-radius:18px;background:#fff;border:1px solid rgba(23,45,77,.07);display:grid;gap:3px;animation:rise .5s var(--spring) backwards;animation-delay:calc(var(--d)*70ms)}
+.cml b{font-size:.86rem}.cml span{font-size:.8rem;color:var(--soft);line-height:1.45}
+.cmu{font-size:.84rem;color:var(--soft);padding:12px 14px;border-radius:18px;background:linear-gradient(150deg,#fff,#F6E3E0)}
+.cmp .btn{width:100%}
+/* botón música */
+.mus{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);font-size:1rem;transition:transform .3s var(--spring)}
+.mus.on{background:#b3263a;color:#fff;border-color:#b3263a}
+.mus.on span{animation:sway 1.2s ease-in-out infinite;display:inline-block}
+@media(max-width:420px){.ig{display:none}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}[data-r]{opacity:1;transform:none}}
 </style>
 </head>
@@ -440,7 +475,7 @@ footer small{opacity:.7;font-size:.76rem}
     <svg class="word" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
   </a>
   <nav aria-label="Secciones"><a href="#tienda">Tienda</a><a href="#ingredientes">Ingredientes</a><a href="#marcas">Marcas</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
-  <div class="tools"><button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sonido activado. Toca para silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a><button class="cartbtn" id="cartbtn" type="button" aria-label="Abrir carrito"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="n" id="cartn">0</span></button></div>
+  <div class="tools"><button class="mus" id="mus" type="button" aria-label="Música navideña"><span>🎵</span></button><button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sonido activado. Toca para silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a><button class="cartbtn" id="cartbtn" type="button" aria-label="Abrir mi cotización"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="n" id="cartn">0</span></button></div>
 </header>
 
 <main>
@@ -457,6 +492,7 @@ footer small{opacity:.7;font-size:.76rem}
       <span class="k" data-s><b id="tnum">01</b><i></i><span id="tkind">Sérum facial</span></span>
       <h1 data-s><small id="tbrand">Medicube</small><span id="tname">PDRN Pink Peptide Serum</span></h1>
       <span class="strap" data-s id="tstrap">Glow que se nota.</span>
+      <button class="infob" type="button" data-s id="tinfo">🧪 Ver composición</button>
       <p class="desc" data-s id="tdesc"></p>
       <div class="chips" data-s id="tchips"></div>
       <div class="buyrow" data-s><div class="price" id="tprice"></div><button class="btn add" type="button" id="tadd" data-snd="x">Agregar</button></div>
@@ -468,8 +504,9 @@ footer small{opacity:.7;font-size:.76rem}
       <div class="row"><span class="lbl">Disponibilidad</span><span class="stock" id="pstock"></span></div>
       <div class="row"><span class="lbl">Cantidad</span><div class="step"><button type="button" id="pminus" aria-label="Menos">−</button><output id="pq">1</output><button type="button" id="pplus" aria-label="Más">+</button></div></div>
       <div class="tot"><span class="lbl">Total</span><b id="ptot">$37.90</b></div>
-      <button class="btn add" type="button" id="padd" data-snd="x">Agregar al carrito</button>
-      <span class="lbl" style="text-align:center">Pago por transferencia · Entregas en Guayaquil</span>
+      <button class="btn add" type="button" id="padd" data-snd="x">Agregar a mi cotización</button>
+      <button class="infob" type="button" id="pinfo">🧪 Ver composición completa</button>
+      <span class="lbl" style="text-align:center">Cotiza por WhatsApp · Pago por transferencia</span>
     </aside>
   </div>
   <div class="snav">
@@ -485,7 +522,7 @@ footer small{opacity:.7;font-size:.76rem}
     <div class="shead"><div><span class="eyebrow" data-r>Tienda VANITERA · Edición Navidad</span>
     <h2 class="title" data-r style="--d:1">Skincare coreano, <em>original y legal</em></h2></div>
     <button class="smas" id="smas" type="button" aria-label="Toca a la mascota de VANITERA" data-r style="--d:2"><span class="ssay" id="ssay" aria-live="polite">¡Quedan pocas! 🎄</span><img id="smimg" src="vanitera-v2/mascota/producto.png" alt="Mascota de VANITERA" width="440" height="440" loading="lazy"></button></div>
-    <p class="lead" data-r style="--d:2">Productos 100% originales, traídos directo de Corea. Agrégalos al carrito y te armamos el pedido por WhatsApp.</p>
+    <p class="lead" data-r style="--d:2">Productos 100% originales, traídos directo de Corea. Arma tu cotización y envíala por WhatsApp: te confirmamos disponibilidad y coordinamos el pago y la entrega.</p>
     <div class="shopinfo" data-r style="--d:3">
       <span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>100% originales</span>
       <span><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg>Pago por transferencia</span>
@@ -616,16 +653,23 @@ footer small{opacity:.7;font-size:.76rem}
 <canvas id="conf" hidden aria-hidden="true"></canvas>
 <div class="cart" id="cart" aria-hidden="true">
   <div class="cartp" role="dialog" aria-modal="true" aria-labelledby="cart-t">
-    <div class="carth"><h3 id="cart-t">Tu carrito</h3><button class="qzx" type="button" id="cartx" aria-label="Cerrar carrito" style="position:static">×</button></div>
+    <div class="carth"><h3 id="cart-t">Tu cotización 🎄</h3><button class="qzx" type="button" id="cartx" aria-label="Cerrar carrito" style="position:static">×</button></div>
     <div class="cartl" id="cartl"></div>
     <div class="cartf">
-      <div class="sum"><span class="lbl" style="font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase">Total</span><b id="carttot">$0.00</b></div>
-      <p>Precio final. Pago por transferencia bancaria. La entrega en Guayaquil y su costo se coordinan por WhatsApp.</p>
-      <button class="btn" type="button" id="cartgo" data-snd="x">Hacer pedido por WhatsApp</button>
+      <div class="sum"><span class="lbl" style="font-size:.7rem;font-weight:600;letter-spacing:.2em;text-transform:uppercase">Total referencial</span><b id="carttot">$0.00</b></div>
+      <p>No es una compra en línea: envías tu lista por WhatsApp y te respondemos con disponibilidad. Pago por transferencia. La entrega en Guayaquil y su costo se coordinan por chat.</p>
+      <button class="btn" type="button" id="cartgo" data-snd="x">Enviar cotización por WhatsApp</button>
     </div>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
+<div class="cm" id="cm" aria-hidden="true"><div class="cmp" role="dialog" aria-modal="true" aria-labelledby="cmn">
+  <button class="qzx" type="button" id="cmx" aria-label="Cerrar">×</button>
+  <div class="cmh"><div class="cmi" id="cmimg"></div><div><small id="cmb"></small><h3 id="cmn"></h3><b id="cmp"></b></div></div>
+  <span class="lbl2">🧪 Composición destacada</span><ul class="cml" id="cml"></ul>
+  <span class="lbl2">✨ Modo de uso</span><p class="cmu" id="cmu"></p>
+  <button class="btn add" type="button" id="cmadd" data-snd="x">Agregar a mi cotización</button>
+</div></div>
 
 
 <script>
@@ -652,7 +696,7 @@ var SND={
  jingle:function(){[659,659,659,0,659,659,659,0,659,784,523,587,659].forEach(function(f,i){if(f){tone(f,i*.13,.2,'triangle',.11);tone(f*3,i*.13,.08,'sine',.03)}})}
 };
 function paintSnd(){var b=$('snd');b.setAttribute('aria-pressed',String(!MUTE));b.setAttribute('aria-label',MUTE?'Sonido silenciado. Toca para activar':'Sonido activado. Toca para silenciar')}
-$('snd').addEventListener('click',function(){MUTE=!MUTE;try{localStorage.setItem('vt-mute',MUTE?'1':'0')}catch(e){}paintSnd();if(!MUTE)SND.ok()});paintSnd();
+$('snd').addEventListener('click',function(){MUTE=!MUTE;try{localStorage.setItem('vt-mute',MUTE?'1':'0')}catch(e){}paintSnd();if(!MUTE)SND.ok();if(window.vtMus)vtMus(MUTE)});paintSnd();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.btn,.big,.fab,.ig,.logo,.top nav a,.card.free .front,.peek .bub,.qzx,.opt,.lnk,.cartbtn,.arr,.th');if(!b||b.dataset.snd==='x')return;if(b.classList.contains('opt'))return;SND.tick()},true);
 
 
@@ -703,12 +747,12 @@ function tick(){
 /* ===== catálogo ===== */
 var IMG='vanitera-v2/productos/';
 var PR=[
- {id:'serum',brand:'Medicube',name:'PDRN Pink Peptide Serum',kind:'Sérum facial',strap:'Glow que se nota.',desc:'Sérum ligero con PDRN y un complejo de 5 péptidos. Deja la piel con aspecto jugoso, luminoso y descansado.',chips:['PDRN','5 péptidos','Glass skin'],price:37.90,size:'30 ml',img:'serum-pdrn',word:'PDRN',c1:'#F9D9DF',c2:'#EDA7B6',ac:'#B8456A',fl:'drop',ok:true,stock:3},
- {id:'crema',brand:'Medicube',name:'PDRN Pink Collagen Capsule Cream',kind:'Crema hidratante',strap:'Cápsulas de jugosidad.',desc:'Crema en gel con cápsulas de colágeno, PDRN y niacinamida al 5%. Hidrata y deja un acabado fresco y radiante.',chips:['PDRN','Colágeno','Niacinamida 5%'],price:44.90,size:'55 g',img:'crema-pdrn',word:'GLOW',c1:'#FFE6DE',c2:'#F2A79A',ac:'#C4554A',fl:'pearl',ok:true,stock:3},
- {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema hidratante y calmante con ceramidas, pantenol, niacinamida, tea tree y PDRN. Para todo tipo de piel, incluso la sensible.',chips:['Ceramidas','Pantenol','Tea tree'],price:36.90,size:'50 ml',img:'dralthea-345',word:'345',c1:'#EEF5F5',c2:'#ACCDD2',ac:'#2D6672',fl:'bubble',ok:true,stock:3},
- {id:'tage',brand:'TAGE',name:'Cica-Tree Shaking Glow Sun Fixer',kind:'Protector solar en bruma',strap:'Sol, sin miedo.',desc:'Bruma fijadora con SPF 50+ PA++++ y cica. Refresca y se reaplica fácil, incluso sobre el maquillaje.',chips:['SPF 50+','PA++++','Cica'],price:26.90,size:'50 ml',img:'tage-sunfixer',word:'SPF',c1:'#FBE3D8',c2:'#DE9883',ac:'#8E2C2C',fl:'sun',ok:false,stock:3},
- {id:'skin1004',brand:'SKIN1004',name:'Matrixyl 10% Boosting Shot Ampoule',kind:'Ampolla facial',strap:'Firmeza en un shot.',desc:'Ampolla con Matrixyl al 10%, centella de Madagascar y ácido hialurónico para una piel de aspecto más firme y suave.',chips:['Matrixyl 10%','Centella','Hialurónico'],price:37.90,size:'30 ml',img:'skin1004-matrixyl',word:'LIFT',c1:'#F1F5F8',c2:'#B4C8D8',ac:'#2F5470',fl:'leaf',ok:false,stock:3},
- {id:'ksecret',brand:'K-Secret',name:'Seoul 1988 Serum Retinal Liposome 2%',kind:'Sérum de noche',strap:'Tu ritual nocturno.',desc:'Sérum con retinal liposomado al 2% y ginseng negro para una piel de aspecto renovado y uniforme. Uso nocturno.',chips:['Retinal 2%','Ginseng negro','Noche'],price:34.90,size:'30 ml',img:'ksecret-seoul1988',word:'1988',c1:'#F8F2E7',c2:'#D9C19B',ac:'#9E2A2B',fl:'gold',ok:false,stock:3},
+ {id:'serum',brand:'Medicube',name:'PDRN Pink Peptide Serum',kind:'Sérum facial',strap:'Glow que se nota.',desc:'Sérum ligero con 10.000 ppm de PDRN de salmón, 5 péptidos y atelocolágeno. Deja la piel con aspecto jugoso, luminoso y firme.',chips:['PDRN de salmón 1%','5 péptidos','Glass skin'],price:37.90,size:'30 ml',img:'serum-pdrn',word:'PDRN',c1:'#F9D9DF',c2:'#EDA7B6',ac:'#B8456A',fl:'drop',ok:true,stock:3,comp:[['PDRN de salmón 1% (10.000 ppm)','ADN de salmón, el activo estrella del K-beauty para una piel con aspecto más jugoso, luminoso y elástico.'],['Complejo de 5 péptidos','Incluye palmitoyl tripeptide-1, tetrapeptide-7, cobre tripeptide-1 y acetyl hexapeptide-8. Ayudan a que la piel se vea más firme y suave.'],['Atelocolágeno','Colágeno de fácil absorción que aporta una sensación de piel rellena y lisa.'],['Niacinamida y adenosina','Unifican el aspecto del tono y suavizan la apariencia de líneas finas.'],['Vitamina B12','Le da su color rosa natural y aporta luminosidad.']],use:'Después del tónico, aplica 2 o 3 gotas en rostro y cuello. Da toquecitos hasta que se absorba y sella con tu crema. Mañana y noche.'},
+ {id:'crema',brand:'Medicube',name:'PDRN Pink Collagen Capsule Cream',kind:'Crema hidratante',strap:'Cápsulas de jugosidad.',desc:'Crema en gel con cápsulas de colágeno, PDRN y niacinamida al 5%. Hidrata y deja un acabado fresco y radiante.',chips:['PDRN','Colágeno','Niacinamida 5%'],price:44.90,size:'55 g',img:'crema-pdrn',word:'GLOW',c1:'#FFE6DE',c2:'#F2A79A',ac:'#C4554A',fl:'pearl',ok:true,stock:3,comp:[['PDRN de salmón encapsulado','Las cápsulas rosadas protegen el PDRN hasta que se funden en tu piel.'],['Niacinamida 5%','Vitamina B3 que ayuda a unificar el tono y dar luminosidad.'],['Colágeno hidrolizado','Para una piel que se siente más firme y elástica.'],['Ceramida NP','Refuerza la barrera de la piel y sella la hidratación.'],['Ácido hialurónico (varios pesos)','Hidratación en distintas capas para un efecto jugoso.']],use:'Mezcla cápsulas y gel en el dorso de la mano: más gel si tu piel es grasa, más cápsulas si es seca. Aplica como último paso, mañana y noche.'},
+ {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema hidratante y calmante con ceramidas, pantenol, niacinamida, tea tree y PDRN. Para todo tipo de piel, incluso la sensible.',chips:['12 activos','Ceramidas','PDRN vegetal'],price:36.90,size:'50 ml',img:'dralthea-345',word:'345',c1:'#EEF5F5',c2:'#ACCDD2',ac:'#2D6672',fl:'bubble',ok:true,stock:3,comp:[['3 activos para imperfecciones','Resveratrol, ácido tánico y niacinamida para una piel de aspecto más limpio y uniforme.'],['4 activos nutritivos','Betaglucano, ácido hialurónico hidrolizado, ceramida NP y PDRN de salvado de arroz.'],['5 activos calmantes','Té verde, tea tree, centella asiática, madecasósido y PDRN de centella.'],['Pantenol','Provitamina B5 que reconforta la piel sensible o estresada.']],use:'Aplica una capa ligera como último paso de tu rutina, mañana y noche. Ideal después de exponerte al sol o cuando tu piel se siente sensible.'},
+ {id:'tage',brand:'TAGE',name:'Cica-Tree Shaking Glow Sun Fixer',kind:'Protector solar en bruma',strap:'Sol, sin miedo.',desc:'Bruma fijadora con SPF 50+ PA++++ y cica. Refresca y se reaplica fácil, incluso sobre el maquillaje.',chips:['SPF 50+ PA++++','Tea tree 44%','Cica'],price:26.90,size:'50 ml',img:'tage-sunfixer',word:'SPF',c1:'#FBE3D8',c2:'#DE9883',ac:'#8E2C2C',fl:'sun',ok:false,stock:3,comp:[['Agua de hoja de tea tree 44,4%','Base calmante que ayuda a controlar el brillo y refresca.'],['SPF 50+ PA++++','Protección solar de amplio espectro en formato bruma.'],['Fórmula de 3 fases','Aceite glow, polvo blur que matifica y agua calmante: se mezclan al agitar.'],['Centella, ceramidas y niacinamida','Calman, cuidan la barrera de la piel y aportan luminosidad.']],use:'Agita bien y rocía a 20 cm del rostro como último paso, incluso sobre el maquillaje. Reaplica durante el día.'},
+ {id:'skin1004',brand:'SKIN1004',name:'Matrixyl 10% Boosting Shot Ampoule',kind:'Ampolla facial',strap:'Firmeza en un shot.',desc:'Ampolla con Matrixyl 3000 al 10%, Volufiline al 5% y microespículas para una piel de aspecto más firme, rellena y suave.',chips:['Matrixyl 3000 10%','Volufiline 5%','Centella'],price:37.90,size:'30 ml',img:'skin1004-matrixyl',word:'LIFT',c1:'#F1F5F8',c2:'#B4C8D8',ac:'#2F5470',fl:'leaf',ok:false,stock:3,comp:[['Matrixyl 3000 al 10%','Péptido patentado de Sederma (palmitoyl tripeptide-1 + tetrapeptide-7) que ayuda a suavizar la apariencia de líneas finas y mejora la elasticidad.'],['Volufiline 5%','Ingrediente patentado de Sederma, extracto de raíz de Anemarrhena asphodeloides rico en sarsasapogenina. Se usa para dar a la piel un aspecto más relleno y con volumen.'],['Microespículas de esponja','Espículas de 13 micras que ayudan a que los activos penetren mejor. Por eso se usa con un período de adaptación.'],['Centella de Madagascar, pantenol y ácido hialurónico','Calman e hidratan para una piel firme y jugosa.']],use:'Período de adaptación: empieza 2 veces por semana en la noche y sube poco a poco hasta 4 o 5. Puedes sentir un ligero hormigueo por las microespículas.'},
+ {id:'ksecret',brand:'K-Secret',name:'Seoul 1988 Serum Retinal Liposome 2%',kind:'Sérum de noche',strap:'Tu ritual nocturno.',desc:'Sérum con retinal liposomado al 2% y ginseng negro para una piel de aspecto renovado y uniforme. Uso nocturno.',chips:['Retinal 2%','Ginseng negro 58%','Noche'],price:34.90,size:'30 ml',img:'ksecret-seoul1988',word:'1988',c1:'#F8F2E7',c2:'#D9C19B',ac:'#9E2A2B',fl:'gold',ok:false,stock:3,comp:[['Retinal liposomado 2%','Forma avanzada de vitamina A, encapsulada para liberarse de forma gradual y suave. Piel de aspecto renovado y textura más fina.'],['Extracto de ginseng negro 58%','Antioxidante y nutritivo para un glow saludable.'],['Niacinamida y vitamina C','Ayudan a revivir la piel apagada y unificar el tono.'],['Bakuchiol, vitamina E y 3 péptidos','Complementan el cuidado de la firmeza.']],use:'Solo de noche: 2 o 3 gotas sobre la piel limpia. Empieza 2 veces por semana y aumenta poco a poco. De día, protector solar siempre.'},
 ];
 var byId={};PR.forEach(function(p){byId[p.id]=p});
 function money(n){return '$'+n.toFixed(2)}
@@ -753,7 +797,7 @@ function fillText(p,i){
   $('pstock').innerHTML=st;$('pstock').classList.toggle('off',!p.ok);
   $('pbrand').textContent=p.brand;$('psize').textContent=p.size;
   qty=1;updQty();
-  ['tadd','padd'].forEach(function(id){var b=$(id);b.classList.toggle('soon',!p.ok);b.textContent=p.ok?(id==='tadd'?'Agregar':'Agregar al carrito'):'Avísame cuando llegue'});
+  ['tadd','padd'].forEach(function(id){var b=$(id);b.classList.toggle('soon',!p.ok);b.textContent=p.ok?(id==='tadd'?'Cotizar':'Agregar a mi cotización'):'Avísame cuando llegue'});
   $('cnt').textContent=String(i+1).padStart(2,'0')+' / '+String(SL.length).padStart(2,'0');
   [].forEach.call(thumbs.children,function(t,k){t.classList.toggle('on',k===i)});
 }
@@ -809,6 +853,7 @@ function addFrom(btn,p,q){
   if(cartAdd(p,q))fly(src,p);
 }
 $('tadd').addEventListener('click',function(){addFrom(this,SL[cur],1)});
+$('tinfo').addEventListener('click',function(){openComp(SL[cur])});$('pinfo').addEventListener('click',function(){openComp(SL[cur])});
 $('padd').addEventListener('click',function(){addFrom(this,SL[cur],qty)});
 
 /* ===== tienda ===== */
@@ -818,8 +863,8 @@ PR.forEach(function(p,i){
   var vis=p.img?'<img src="'+IMG+p.img+'.webp" alt="'+p.brand+' '+p.name+'" loading="lazy" draggable="false">':'<div class="typo"><small>'+p.brand+'</small><b>345</b><small>Relief Cream</small></div>';
   a.innerHTML='<div class="vis"><span class="wm" aria-hidden="true">'+p.word+'</span><span class="disc" aria-hidden="true"></span><span class="pod" aria-hidden="true"></span>'+vis+'<span class="tag'+(p.ok?' hot':' soon')+'">'+(p.ok?'¡Últimas '+p.stock+'!':'Muy pronto')+'</span></div>'+
    '<div class="bd"><span class="br">'+p.brand+' · '+p.size+'</span><h3>'+p.name+'</h3><p>'+p.strap+' '+p.chips.join(' · ')+'</p>'+
-   (p.ok?'<span class="left" data-left="'+p.id+'"></span>':'')+'<div class="ft"><span class="pr">'+money(p.price)+'</span><button class="btn mini'+(p.ok?'':' btn--ghost')+'" type="button" data-snd="x">'+(p.ok?'Agregar':'Avísame')+'</button></div></div>';
-  a.querySelector('button').addEventListener('click',function(){addFrom(this,p,1)});
+   (p.ok?'<span class="left" data-left="'+p.id+'"></span>':'')+'<div class="ft"><span class="pr">'+money(p.price)+'</span><button class="btn mini'+(p.ok?'':' btn--ghost')+'" type="button" data-snd="x">'+(p.ok?'Cotizar':'Avísame')+'</button></div><button class="lnk2" type="button">Ver composición →</button></div>';
+  a.querySelector('.ft button').addEventListener('click',function(){addFrom(this,p,1)});a.querySelector('.lnk2').addEventListener('click',function(){openComp(p)});
   if(p.img){a.querySelector('.vis').addEventListener('click',function(){var k=SL.indexOf(p);document.getElementById('inicio').scrollIntoView({behavior:RM?'auto':'smooth'});setTimeout(function(){go(k,1,true)},RM?0:500)});a.querySelector('.vis').style.cursor='pointer'}
   /* inclinación 3D */
   a.addEventListener('pointermove',function(e){if(e.pointerType==='touch')return;var r=a.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;a.style.transform='perspective(900px) rotateY('+(x*10)+'deg) rotateX('+(-y*10)+'deg) translateY(-6px)'});
@@ -840,7 +885,7 @@ function cartAdd(p,q){
   var room=p.stock-inCart(p);
   if(room<=0){SND.no();toast('Ya tienes las '+p.stock+' unidades en tu carrito');return false}
   q=Math.min(q,room);CART[p.id]=inCart(p)+q;save();renderCart();SND.cart();
-  toast('🎄 Agregado: '+p.name+(q>1?' x'+q:''));
+  toast('🎄 Agregado a tu cotización'+(q>1?' (x'+q+')':''));
   if(SL[cur]===p)fillStock(p);
   return true;
 }
@@ -851,7 +896,7 @@ function paintLeft(){[].forEach.call(document.querySelectorAll('[data-left]'),fu
 function renderCart(){paintLeft();
   var n=count(),cn=$('cartn');cn.textContent=n;cn.classList.toggle('on',n>0);
   var l=$('cartl');
-  if(!n){l.innerHTML='<div class="empty"><img src="vanitera-v2/mascota/triste.png" alt=""><p>Tu carrito está vacío.<br>¡Agrega tu primer producto!</p></div>'}
+  if(!n){l.innerHTML='<div class="empty"><img src="vanitera-v2/mascota/triste.png" alt=""><p>Tu cotización está vacía.<br>¡Agrega tu primer producto!</p></div>'}
   else{l.innerHTML='';Object.keys(CART).forEach(function(k){var p=byId[k],d=document.createElement('div');d.className='ci';d.style.cssText='--c1:'+p.c1+';--c2:'+p.c2;
     d.innerHTML='<div class="t">'+(p.img?'<img src="'+IMG+p.img+'-t.webp" alt="">':'<b style="font-family:var(--serif);color:'+p.ac+'">345</b>')+'</div><div><b>'+p.name+'</b><small>'+p.brand+' · '+money(p.price)+'</small><br><button class="x" type="button">Quitar</button></div><div class="step"><button type="button" aria-label="Menos">−</button><output>'+CART[k]+'</output><button type="button" aria-label="Más">+</button></div>';
     var bs=d.querySelectorAll('.step button');
@@ -877,8 +922,8 @@ cart.addEventListener('click',function(e){if(e.target===cart)closeCart()});
 addEventListener('keydown',function(e){if(e.key==='Escape'&&cart.classList.contains('on'))closeCart()});
 $('cartgo').addEventListener('click',function(){
   if(!count())return;
-  var lines=Object.keys(CART).map(function(k){var p=byId[k];return '• '+CART[k]+' x '+p.brand+' '+p.name+' ('+money(p.price*CART[k])+')'});
-  var msg='Hola VANITERA 💗 Quiero hacer este pedido:\n'+lines.join('\n')+'\n\nTotal: '+money(total())+'\nPago por transferencia. ¿Me ayudan a coordinar la entrega en Guayaquil?';
+  var lines=Object.keys(CART).map(function(k,i){var p=byId[k];return (i+1)+') '+p.brand+' · '+p.name+' ('+p.size+')\n   Cantidad: '+CART[k]+' · '+money(p.price)+' c/u · Subtotal: '+money(p.price*CART[k])});
+  var msg='Hola VANITERA 💗 Quiero cotizar estos productos:\n\n'+lines.join('\n\n')+'\n\nTotal referencial: '+money(total())+' ('+count()+(count()===1?' producto':' productos')+')\nPago: transferencia bancaria\nEntrega: Guayaquil\n\n¿Me confirman disponibilidad para separarlos? 🎄';
   SND.jingle();confetti();window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(msg),'_blank','noopener');
 });
 var toastT;function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on')},2200)}
@@ -895,6 +940,35 @@ hm.addEventListener('click',function(e){hk++;SND.pop(hk);var p=HP[hk%HP.length];
 
 var sm=$('smas'),smi=$('smimg'),ss=$('ssay'),sk=0,ssT;
 sm.addEventListener('click',function(e){sk++;SND.pop(sk);var p=HP[sk%HP.length];smi.src=P+p[0]+'.png';ss.classList.add('swap');clearTimeout(ssT);ssT=setTimeout(function(){ss.textContent=p[1];ss.classList.remove('swap')},170);sm.classList.remove('pop');void sm.offsetWidth;sm.classList.add('pop');spark(e.clientX,e.clientY,10,COLS)});
+
+/* composición */
+var cm=$('cm'),cmP=null,cmOp=null;
+function openComp(p){cmP=p;cmOp=document.activeElement;
+  $('cmimg').innerHTML='<img src="'+IMG+p.img+'-t.webp" alt="">';$('cmimg').style.cssText='--c1:'+p.c1+';--c2:'+p.c2;
+  $('cmb').textContent=p.brand+' · '+p.size;$('cmn').textContent=p.name;$('cmp').textContent=money(p.price);
+  $('cml').innerHTML=(p.comp||[]).map(function(c,i){return '<li style="--d:'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></li>'}).join('');
+  $('cmu').textContent=p.use||'';var b=$('cmadd');b.textContent=p.ok?'Agregar a mi cotización':'Avísame cuando llegue';b.classList.toggle('soon',!p.ok);
+  cm.classList.add('on');cm.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';SND.open();setTimeout(function(){$('cmx').focus()},60)}
+function closeComp(){cm.classList.remove('on');cm.setAttribute('aria-hidden','true');document.body.style.overflow='';if(cmOp&&cmOp.focus)cmOp.focus()}
+$('cmx').addEventListener('click',closeComp);cm.addEventListener('click',function(e){if(e.target===cm)closeComp()});
+addEventListener('keydown',function(e){if(e.key==='Escape'&&cm.classList.contains('on'))closeComp()});
+$('cmadd').addEventListener('click',function(){var p=cmP;closeComp();addFrom($('cmadd'),p,1)});
+
+/* música navideña (Jingle Bells, dominio público) */
+var Q=.3,N={C3:130.81,F3:174.61,G3:196,A3:220,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99},EV=[],LEN=0;
+(function(){var M='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' '),t=0;
+  M.forEach(function(x){var n=x[0],d=parseFloat(x.slice(1));EV.push({t:t,f:N[n+'5'],d:d,v:.05,w:'triangle'});t+=d});
+  'C C C C F C G G C C C C F C G C'.split(' ').forEach(function(r,i){for(var k=0;k<2;k++)EV.push({t:i*4+k*2,f:N[r+'3'],d:1.6,v:.04,w:'sine'})});LEN=t+4})();
+var MU={on:false,start:0,i:0,loop:0,tm:null};EV.sort(function(a,b){return a.t-b.t});
+function musTick(){if(!MU.on||!AC)return;var now=AC.currentTime;
+  while(true){var e=EV[MU.i],at=MU.start+(MU.loop*LEN+e.t)*Q;if(at>now+1.5)break;if(at>now-.05){tone(e.f,at-now,e.d*Q*.95,e.w,e.v);tone(e.f*2,at-now,e.d*Q*.5,'sine',e.v*.25)}MU.i++;if(MU.i>=EV.length){MU.i=0;MU.loop++}}
+  MU.tm=setTimeout(musTick,300)}
+function musStart(){if(MU.on||MUTE||document.hidden)return;var a=ac();if(!a)return;MU.on=true;MU.start=a.currentTime+.15;MU.i=0;MU.loop=0;musTick();$('mus').classList.add('on')}
+function musStop(){MU.on=false;clearTimeout(MU.tm);$('mus').classList.remove('on')}
+window.vtMus=function(m){if(m)musStop();else musStart()};
+['pointerdown','keydown'].forEach(function(ev){addEventListener(ev,function f(){removeEventListener(ev,f,true);setTimeout(musStart,60)},true)});
+document.addEventListener('visibilitychange',function(){if(document.hidden)musStop();else if(!MUTE&&MU.wasOn!==false)musStart()});
+$('mus').addEventListener('click',function(){if(MU.on){musStop();MU.wasOn=false}else{if(MUTE){$('snd').click()}MU.wasOn=true;musStart()}});
 
 
 /* tarjetas de marcas */
