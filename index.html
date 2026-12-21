@@ -14,7 +14,7 @@
 <meta property="og:description" content="Skincare coreano 100% original y legal. Pide por WhatsApp, entregas en Guayaquil.">
 <meta property="og:image" content="https://vaniteraec.com/vanitera-v2/productos/medicube-pdrn-serum.jpg">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23172D4D'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23F8F1EC' font-family='Georgia,serif'%3EV%3C/text%3E%3C/svg%3E">
-<link rel="preload" as="image" href="vanitera-v2/productos/serum-pdrn.webp">
+<link rel="preload" as="image" href="vanitera-v2/productos/serum-pdrn-v2.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Montserrat:wght@400;500;600&display=swap">
@@ -188,7 +188,7 @@ footer small{opacity:.7;font-size:.76rem}
   background:radial-gradient(120% 90% at 58% 42%,var(--c1) 0%,var(--c2) 100%);
   transition:--c1 1.1s var(--ease),--c2 1.1s var(--ease),--ac 1.1s var(--ease);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .show::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60% 45% at 55% 48%,rgba(255,255,255,.55),transparent 70%)}
-.grain{position:absolute;inset:-50%;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
+.grain{display:none;position:absolute;inset:-50%;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain 1.2s steps(6) infinite}
 @keyframes grain{to{transform:translate(4%,-3%)}}
 .bigword{position:absolute;z-index:-1;left:50%;top:50%;transform:translate(-50%,-56%);display:flex;white-space:nowrap;pointer-events:none;
   font-family:var(--sans);font-weight:800;font-size:clamp(7.5rem,31vw,27rem);line-height:.8;letter-spacing:-.04em;color:color-mix(in srgb,var(--ac) 17%,transparent)}
@@ -363,8 +363,10 @@ footer small{opacity:.7;font-size:.76rem}
 @media(max-width:959px){.th{width:38px;height:38px;padding:3px}.arr{width:36px;height:36px}.thumbs{gap:6px}.snav .swipehint{display:none}.txt .k{display:none}.prod{height:min(36svh,360px)}.show{padding-top:78px}.txt{gap:6px}}
 /* navidad */
 .snow{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-.sf{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;box-shadow:0 0 6px rgba(255,255,255,.9);animation:snow linear infinite}
-@keyframes snow{to{transform:translate(var(--sx,20px),105svh)}}
+.sf{position:absolute;top:-24px;color:#fff;line-height:1;text-shadow:0 0 6px rgba(255,255,255,.8);animation:snow linear infinite;will-change:transform}
+.sf.st{color:#fff6d8;animation-name:snow,tw}
+@keyframes snow{to{transform:translate(var(--sx,20px),105svh) rotate(var(--r,180deg))}}
+@keyframes tw{50%{opacity:.2}}
 .xmas{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:#b3263a;color:#fff;font-size:.64rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 20px -10px rgba(179,38,58,.8)}
 .xmas i{font-style:normal;display:inline-block;animation:sway 2.4s ease-in-out infinite}
 @keyframes sway{50%{transform:rotate(-14deg) scale(1.1)}}
@@ -461,6 +463,16 @@ footer small{opacity:.7;font-size:.76rem}
 .mus.on span{animation:sway 1.2s ease-in-out infinite;display:inline-block}
 @media(max-width:420px){.ig{display:none}}
 
+.pwrap img{will-change:transform}
+.smas{position:relative}
+.hmas .hat,.smas .hat{position:absolute;left:24%;top:-14%;width:58%;transform:rotate(-14deg);pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18));animation:hatb 4.2s ease-in-out infinite}
+@keyframes hatb{50%{transform:rotate(-14deg) translateY(-8px)}}
+.smas .hat{top:-6%}
+.pkhat{position:absolute;right:20px;bottom:46px;width:46px;transform:rotate(-12deg);pointer-events:none}
+.pkhat .hat{width:100%}
+
+@media(min-width:960px){.hmas{right:auto;left:-2%;bottom:-14%;width:108px}.hsay{right:auto;left:calc(-2% + 100px);bottom:-2%;border-radius:16px 16px 16px 4px}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}[data-r]{opacity:1;transform:none}}
 </style>
 </head>
@@ -486,7 +498,7 @@ footer small{opacity:.7;font-size:.76rem}
   <div class="fls" id="fls" aria-hidden="true"></div>
   <div class="snow" id="snow" aria-hidden="true"></div>
   <div class="show-grid wrap">
-    <div class="prod" id="prod"><span class="shadow"></span><div class="stage2" aria-hidden="true"><span class="ring2"></span><span class="disc"></span><span class="pod"></span></div><div class="pwrap" id="pwrap"><img id="pimg" src="vanitera-v2/productos/serum-pdrn.webp" alt="" width="750" height="1000" fetchpriority="high" draggable="false"></div><p class="hsay" id="hsay" aria-live="polite">¡Quedan pocas unidades! 🎄</p><button class="hmas" id="hmas" type="button" aria-label="Toca a la mascota de VANITERA"><img id="hmimg" src="vanitera-v2/mascota/saluda.png" alt="Mascota de VANITERA" width="351" height="440"></button></div>
+    <div class="prod" id="prod"><span class="shadow"></span><div class="stage2" aria-hidden="true"><span class="ring2"></span><span class="disc"></span><span class="pod"></span></div><div class="pwrap" id="pwrap"><img id="pimg" src="vanitera-v2/productos/serum-pdrn-v2.webp" alt="" width="750" height="1000" fetchpriority="high" draggable="false"></div><p class="hsay" id="hsay" aria-live="polite">¡Quedan pocas unidades! 🎄</p><button class="hmas" id="hmas" type="button" aria-label="Toca a la mascota de VANITERA"><img id="hmimg" src="vanitera-v2/mascota/saluda.png" alt="Mascota de VANITERA" width="351" height="440"></button></div>
     <div class="txt" id="txt" aria-live="polite">
       <span class="xmas" data-s><i>🎄</i>Edición Navidad · Quedan pocas</span>
       <span class="k" data-s><b id="tnum">01</b><i></i><span id="tkind">Sérum facial</span></span>
@@ -747,12 +759,12 @@ function tick(){
 /* ===== catálogo ===== */
 var IMG='vanitera-v2/productos/';
 var PR=[
- {id:'serum',brand:'Medicube',name:'PDRN Pink Peptide Serum',kind:'Sérum facial',strap:'Glow que se nota.',desc:'Sérum ligero con 10.000 ppm de PDRN de salmón, 5 péptidos y atelocolágeno. Deja la piel con aspecto jugoso, luminoso y firme.',chips:['PDRN de salmón 1%','5 péptidos','Glass skin'],price:37.90,size:'30 ml',img:'serum-pdrn',word:'PDRN',c1:'#F9D9DF',c2:'#EDA7B6',ac:'#B8456A',fl:'drop',ok:true,stock:3,comp:[['PDRN de salmón 1% (10.000 ppm)','ADN de salmón, el activo estrella del K-beauty para una piel con aspecto más jugoso, luminoso y elástico.'],['Complejo de 5 péptidos','Incluye palmitoyl tripeptide-1, tetrapeptide-7, cobre tripeptide-1 y acetyl hexapeptide-8. Ayudan a que la piel se vea más firme y suave.'],['Atelocolágeno','Colágeno de fácil absorción que aporta una sensación de piel rellena y lisa.'],['Niacinamida y adenosina','Unifican el aspecto del tono y suavizan la apariencia de líneas finas.'],['Vitamina B12','Le da su color rosa natural y aporta luminosidad.']],use:'Después del tónico, aplica 2 o 3 gotas en rostro y cuello. Da toquecitos hasta que se absorba y sella con tu crema. Mañana y noche.'},
- {id:'crema',brand:'Medicube',name:'PDRN Pink Collagen Capsule Cream',kind:'Crema hidratante',strap:'Cápsulas de jugosidad.',desc:'Crema en gel con cápsulas de colágeno, PDRN y niacinamida al 5%. Hidrata y deja un acabado fresco y radiante.',chips:['PDRN','Colágeno','Niacinamida 5%'],price:44.90,size:'55 g',img:'crema-pdrn',word:'GLOW',c1:'#FFE6DE',c2:'#F2A79A',ac:'#C4554A',fl:'pearl',ok:true,stock:3,comp:[['PDRN de salmón encapsulado','Las cápsulas rosadas protegen el PDRN hasta que se funden en tu piel.'],['Niacinamida 5%','Vitamina B3 que ayuda a unificar el tono y dar luminosidad.'],['Colágeno hidrolizado','Para una piel que se siente más firme y elástica.'],['Ceramida NP','Refuerza la barrera de la piel y sella la hidratación.'],['Ácido hialurónico (varios pesos)','Hidratación en distintas capas para un efecto jugoso.']],use:'Mezcla cápsulas y gel en el dorso de la mano: más gel si tu piel es grasa, más cápsulas si es seca. Aplica como último paso, mañana y noche.'},
- {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema hidratante y calmante con ceramidas, pantenol, niacinamida, tea tree y PDRN. Para todo tipo de piel, incluso la sensible.',chips:['12 activos','Ceramidas','PDRN vegetal'],price:36.90,size:'50 ml',img:'dralthea-345',word:'345',c1:'#EEF5F5',c2:'#ACCDD2',ac:'#2D6672',fl:'bubble',ok:true,stock:3,comp:[['3 activos para imperfecciones','Resveratrol, ácido tánico y niacinamida para una piel de aspecto más limpio y uniforme.'],['4 activos nutritivos','Betaglucano, ácido hialurónico hidrolizado, ceramida NP y PDRN de salvado de arroz.'],['5 activos calmantes','Té verde, tea tree, centella asiática, madecasósido y PDRN de centella.'],['Pantenol','Provitamina B5 que reconforta la piel sensible o estresada.']],use:'Aplica una capa ligera como último paso de tu rutina, mañana y noche. Ideal después de exponerte al sol o cuando tu piel se siente sensible.'},
- {id:'tage',brand:'TAGE',name:'Cica-Tree Shaking Glow Sun Fixer',kind:'Protector solar en bruma',strap:'Sol, sin miedo.',desc:'Bruma fijadora con SPF 50+ PA++++ y cica. Refresca y se reaplica fácil, incluso sobre el maquillaje.',chips:['SPF 50+ PA++++','Tea tree 44%','Cica'],price:26.90,size:'50 ml',img:'tage-sunfixer',word:'SPF',c1:'#FBE3D8',c2:'#DE9883',ac:'#8E2C2C',fl:'sun',ok:false,stock:3,comp:[['Agua de hoja de tea tree 44,4%','Base calmante que ayuda a controlar el brillo y refresca.'],['SPF 50+ PA++++','Protección solar de amplio espectro en formato bruma.'],['Fórmula de 3 fases','Aceite glow, polvo blur que matifica y agua calmante: se mezclan al agitar.'],['Centella, ceramidas y niacinamida','Calman, cuidan la barrera de la piel y aportan luminosidad.']],use:'Agita bien y rocía a 20 cm del rostro como último paso, incluso sobre el maquillaje. Reaplica durante el día.'},
- {id:'skin1004',brand:'SKIN1004',name:'Matrixyl 10% Boosting Shot Ampoule',kind:'Ampolla facial',strap:'Firmeza en un shot.',desc:'Ampolla con Matrixyl 3000 al 10%, Volufiline al 5% y microespículas para una piel de aspecto más firme, rellena y suave.',chips:['Matrixyl 3000 10%','Volufiline 5%','Centella'],price:37.90,size:'30 ml',img:'skin1004-matrixyl',word:'LIFT',c1:'#F1F5F8',c2:'#B4C8D8',ac:'#2F5470',fl:'leaf',ok:false,stock:3,comp:[['Matrixyl 3000 al 10%','Péptido patentado de Sederma (palmitoyl tripeptide-1 + tetrapeptide-7) que ayuda a suavizar la apariencia de líneas finas y mejora la elasticidad.'],['Volufiline 5%','Ingrediente patentado de Sederma, extracto de raíz de Anemarrhena asphodeloides rico en sarsasapogenina. Se usa para dar a la piel un aspecto más relleno y con volumen.'],['Microespículas de esponja','Espículas de 13 micras que ayudan a que los activos penetren mejor. Por eso se usa con un período de adaptación.'],['Centella de Madagascar, pantenol y ácido hialurónico','Calman e hidratan para una piel firme y jugosa.']],use:'Período de adaptación: empieza 2 veces por semana en la noche y sube poco a poco hasta 4 o 5. Puedes sentir un ligero hormigueo por las microespículas.'},
- {id:'ksecret',brand:'K-Secret',name:'Seoul 1988 Serum Retinal Liposome 2%',kind:'Sérum de noche',strap:'Tu ritual nocturno.',desc:'Sérum con retinal liposomado al 2% y ginseng negro para una piel de aspecto renovado y uniforme. Uso nocturno.',chips:['Retinal 2%','Ginseng negro 58%','Noche'],price:34.90,size:'30 ml',img:'ksecret-seoul1988',word:'1988',c1:'#F8F2E7',c2:'#D9C19B',ac:'#9E2A2B',fl:'gold',ok:false,stock:3,comp:[['Retinal liposomado 2%','Forma avanzada de vitamina A, encapsulada para liberarse de forma gradual y suave. Piel de aspecto renovado y textura más fina.'],['Extracto de ginseng negro 58%','Antioxidante y nutritivo para un glow saludable.'],['Niacinamida y vitamina C','Ayudan a revivir la piel apagada y unificar el tono.'],['Bakuchiol, vitamina E y 3 péptidos','Complementan el cuidado de la firmeza.']],use:'Solo de noche: 2 o 3 gotas sobre la piel limpia. Empieza 2 veces por semana y aumenta poco a poco. De día, protector solar siempre.'},
+ {id:'serum',brand:'Medicube',name:'PDRN Pink Peptide Serum',kind:'Sérum facial',strap:'Glow que se nota.',desc:'Sérum ligero con 10.000 ppm de PDRN de salmón, 5 péptidos y atelocolágeno. Deja la piel con aspecto jugoso, luminoso y firme.',chips:['PDRN de salmón 1%','5 péptidos','Glass skin'],price:37.90,size:'30 ml',img:'serum-pdrn-v2',word:'PDRN',c1:'#F9D9DF',c2:'#EDA7B6',ac:'#B8456A',fl:'drop',ok:true,stock:3,comp:[['PDRN de salmón 1% (10.000 ppm)','ADN de salmón, el activo estrella del K-beauty para una piel con aspecto más jugoso, luminoso y elástico.'],['Complejo de 5 péptidos','Incluye palmitoyl tripeptide-1, tetrapeptide-7, cobre tripeptide-1 y acetyl hexapeptide-8. Ayudan a que la piel se vea más firme y suave.'],['Atelocolágeno','Colágeno de fácil absorción que aporta una sensación de piel rellena y lisa.'],['Niacinamida y adenosina','Unifican el aspecto del tono y suavizan la apariencia de líneas finas.'],['Vitamina B12','Le da su color rosa natural y aporta luminosidad.']],use:'Después del tónico, aplica 2 o 3 gotas en rostro y cuello. Da toquecitos hasta que se absorba y sella con tu crema. Mañana y noche.'},
+ {id:'crema',brand:'Medicube',name:'PDRN Pink Collagen Capsule Cream',kind:'Crema hidratante',strap:'Cápsulas de jugosidad.',desc:'Crema en gel con cápsulas de colágeno, PDRN y niacinamida al 5%. Hidrata y deja un acabado fresco y radiante.',chips:['PDRN','Colágeno','Niacinamida 5%'],price:44.90,size:'55 g',img:'crema-pdrn-v2',word:'GLOW',c1:'#FFE6DE',c2:'#F2A79A',ac:'#C4554A',fl:'pearl',ok:true,stock:3,comp:[['PDRN de salmón encapsulado','Las cápsulas rosadas protegen el PDRN hasta que se funden en tu piel.'],['Niacinamida 5%','Vitamina B3 que ayuda a unificar el tono y dar luminosidad.'],['Colágeno hidrolizado','Para una piel que se siente más firme y elástica.'],['Ceramida NP','Refuerza la barrera de la piel y sella la hidratación.'],['Ácido hialurónico (varios pesos)','Hidratación en distintas capas para un efecto jugoso.']],use:'Mezcla cápsulas y gel en el dorso de la mano: más gel si tu piel es grasa, más cápsulas si es seca. Aplica como último paso, mañana y noche.'},
+ {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema hidratante y calmante con ceramidas, pantenol, niacinamida, tea tree y PDRN. Para todo tipo de piel, incluso la sensible.',chips:['12 activos','Ceramidas','PDRN vegetal'],price:36.90,size:'50 ml',img:'dralthea-345-v2',word:'345',c1:'#EEF5F5',c2:'#ACCDD2',ac:'#2D6672',fl:'bubble',ok:true,stock:3,comp:[['3 activos para imperfecciones','Resveratrol, ácido tánico y niacinamida para una piel de aspecto más limpio y uniforme.'],['4 activos nutritivos','Betaglucano, ácido hialurónico hidrolizado, ceramida NP y PDRN de salvado de arroz.'],['5 activos calmantes','Té verde, tea tree, centella asiática, madecasósido y PDRN de centella.'],['Pantenol','Provitamina B5 que reconforta la piel sensible o estresada.']],use:'Aplica una capa ligera como último paso de tu rutina, mañana y noche. Ideal después de exponerte al sol o cuando tu piel se siente sensible.'},
+ {id:'tage',brand:'TAGE',name:'Cica-Tree Shaking Glow Sun Fixer',kind:'Protector solar en bruma',strap:'Sol, sin miedo.',desc:'Bruma fijadora con SPF 50+ PA++++ y cica. Refresca y se reaplica fácil, incluso sobre el maquillaje.',chips:['SPF 50+ PA++++','Tea tree 44%','Cica'],price:26.90,size:'50 ml',img:'tage-sunfixer-v2',word:'SPF',c1:'#FBE3D8',c2:'#DE9883',ac:'#8E2C2C',fl:'sun',ok:false,stock:3,comp:[['Agua de hoja de tea tree 44,4%','Base calmante que ayuda a controlar el brillo y refresca.'],['SPF 50+ PA++++','Protección solar de amplio espectro en formato bruma.'],['Fórmula de 3 fases','Aceite glow, polvo blur que matifica y agua calmante: se mezclan al agitar.'],['Centella, ceramidas y niacinamida','Calman, cuidan la barrera de la piel y aportan luminosidad.']],use:'Agita bien y rocía a 20 cm del rostro como último paso, incluso sobre el maquillaje. Reaplica durante el día.'},
+ {id:'skin1004',brand:'SKIN1004',name:'Matrixyl 10% Boosting Shot Ampoule',kind:'Ampolla facial',strap:'Firmeza en un shot.',desc:'Ampolla con Matrixyl 3000 al 10%, Volufiline al 5% y microespículas para una piel de aspecto más firme, rellena y suave.',chips:['Matrixyl 3000 10%','Volufiline 5%','Centella'],price:37.90,size:'30 ml',img:'skin1004-matrixyl-v2',word:'LIFT',c1:'#F1F5F8',c2:'#B4C8D8',ac:'#2F5470',fl:'leaf',ok:false,stock:3,comp:[['Matrixyl 3000 al 10%','Péptido patentado de Sederma (palmitoyl tripeptide-1 + tetrapeptide-7) que ayuda a suavizar la apariencia de líneas finas y mejora la elasticidad.'],['Volufiline 5%','Ingrediente patentado de Sederma, extracto de raíz de Anemarrhena asphodeloides rico en sarsasapogenina. Se usa para dar a la piel un aspecto más relleno y con volumen.'],['Microespículas de esponja','Espículas de 13 micras que ayudan a que los activos penetren mejor. Por eso se usa con un período de adaptación.'],['Centella de Madagascar, pantenol y ácido hialurónico','Calman e hidratan para una piel firme y jugosa.']],use:'Período de adaptación: empieza 2 veces por semana en la noche y sube poco a poco hasta 4 o 5. Puedes sentir un ligero hormigueo por las microespículas.'},
+ {id:'ksecret',brand:'K-Secret',name:'Seoul 1988 Serum Retinal Liposome 2%',kind:'Sérum de noche',strap:'Tu ritual nocturno.',desc:'Sérum con retinal liposomado al 2% y ginseng negro para una piel de aspecto renovado y uniforme. Uso nocturno.',chips:['Retinal 2%','Ginseng negro 58%','Noche'],price:34.90,size:'30 ml',img:'ksecret-seoul1988-v2',word:'1988',c1:'#F8F2E7',c2:'#D9C19B',ac:'#9E2A2B',fl:'gold',ok:false,stock:3,comp:[['Retinal liposomado 2%','Forma avanzada de vitamina A, encapsulada para liberarse de forma gradual y suave. Piel de aspecto renovado y textura más fina.'],['Extracto de ginseng negro 58%','Antioxidante y nutritivo para un glow saludable.'],['Niacinamida y vitamina C','Ayudan a revivir la piel apagada y unificar el tono.'],['Bakuchiol, vitamina E y 3 péptidos','Complementan el cuidado de la firmeza.']],use:'Solo de noche: 2 o 3 gotas sobre la piel limpia. Empieza 2 veces por semana y aumenta poco a poco. De día, protector solar siempre.'},
 ];
 var byId={};PR.forEach(function(p){byId[p.id]=p});
 function money(n){return '$'+n.toFixed(2)}
@@ -773,13 +785,13 @@ var FLN={drop:9,pearl:11,sun:9,leaf:10,gold:14,bubble:10};
 function floaters(p){
   var box=$('fls');
   [].slice.call(box.children).forEach(function(f){if(RM){f.remove();return}var a=f.animate([{opacity:1,transform:f.style.transform},{opacity:0,transform:f.style.transform+' scale(.2) rotate(90deg)'}],{duration:450,easing:'ease-in',fill:'forwards'});a.onfinish=function(){f.remove()}});
-  var n=FLN[p.fl]||10,mob=innerWidth<700;if(mob)n=Math.round(n*.7);
+  var n=FLN[p.fl]||10,mob=innerWidth<700;if(mob)n=Math.round(n*.55);
   for(var i=0;i<n;i++){
     var f=document.createElement('span');f.className='fl f-'+p.fl;
     var x,y;do{x=Math.random()*100;y=8+Math.random()*80}while(x>38&&x<62&&y>25&&y<75);
     var sz=p.fl==='gold'?6+Math.random()*10:p.fl==='leaf'?18+Math.random()*26:p.fl==='sun'?20+Math.random()*40:10+Math.random()*(mob?22:34);
     var w=p.fl==='drop'?sz*.72:sz;
-    f.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'px;height:'+sz+'px;filter:blur('+(Math.random()<.25?2+Math.random()*3:0)+'px)';
+    f.style.cssText='left:'+x+'%;top:'+y+'%;width:'+w+'px;height:'+sz+'px';
     f.style.transform='translate(-50%,-50%) rotate('+(Math.random()*360|0)+'deg)';
     var ii=document.createElement('i');ii.style.cssText='--t:'+(4+Math.random()*5).toFixed(1)+'s;--dl:'+(-Math.random()*5).toFixed(1)+'s;--bx:'+((Math.random()-.5)*30|0)+'px;--by:'+(-10-Math.random()*26|0)+'px;--br:'+((Math.random()-.5)*40|0)+'deg';
     if(p.fl==='sun'&&Math.random()<.5){f.className='fl f-star';ii.innerHTML='<svg viewBox="0 0 24 24"><use href="#star"/></svg>'}
@@ -815,14 +827,14 @@ function go(i,dir,user){
     exits.forEach(function(a){a.cancel()});exits=[];
     img.src=IMG+p.img+'.webp';img.alt=p.brand+' '+p.name;fillText(p,i);
     if(!RM){
-      img.parentNode.animate([{transform:'translateX('+(55*dir)+'%) rotate('+(14*dir)+'deg) scale(.6)',opacity:0,filter:'blur(8px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:1000,easing:'cubic-bezier(.22,1.2,.36,1)'});
-      txt.forEach(function(t,k){t.animate([{transform:'translateY(26px)',opacity:0,filter:'blur(6px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:700,delay:120+k*70,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'})});
+      img.animate([{transform:'translateX('+(45*dir)+'%) rotate('+(12*dir)+'deg) scale(.6)',opacity:0},{transform:'none',opacity:1}],{duration:800,easing:'cubic-bezier(.22,1.2,.36,1)'});
+      txt.forEach(function(t,k){t.animate([{transform:'translateY(22px)',opacity:0},{transform:'none',opacity:1}],{duration:600,delay:100+k*55,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'})});
       $('panel').animate([{transform:'translateX(30px)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:250,easing:'cubic-bezier(.22,.8,.24,1)',fill:'backwards'});
     }
     setTimeout(function(){busy=false},RM?0:650);
   }
   if(user==='init'||RM){enter();return}
-  var out=img.parentNode.animate([{transform:'none',opacity:1},{transform:'translateX('+(-45*dir)+'%) rotate('+(-16*dir)+'deg) scale(.7)',opacity:0,filter:'blur(6px)'}],{duration:420,easing:'cubic-bezier(.6,0,.8,.4)',fill:'forwards'});
+  var out=img.animate([{transform:'none',opacity:1},{transform:'translateX('+(-40*dir)+'%) rotate('+(-14*dir)+'deg) scale(.7)',opacity:0}],{duration:360,easing:'cubic-bezier(.6,0,.8,.4)',fill:'forwards'});
   txt.forEach(function(t,k){exits.push(t.animate([{opacity:1},{opacity:0,transform:'translateY(-14px)'}],{duration:260,delay:k*25,fill:'forwards'}))});
   var pre=new Image();pre.src=IMG+p.img+'.webp';
   out.onfinish=function(){var done=function(){out.cancel();enter()};if(pre.complete)done();else{pre.onload=pre.onerror=done}};
@@ -930,8 +942,8 @@ var toastT;function toast(t){var el=$('toast');el.textContent=t;el.classList.add
 renderCart();
 go(0,1,'init');
 
-/* nieve */
-if(!RM){var sn=$('snow');for(var s=0;s<(innerWidth<700?22:38);s++){var f=document.createElement('i');f.className='sf';var z=2+Math.random()*5;f.style.cssText='left:'+(Math.random()*100)+'%;width:'+z+'px;height:'+z+'px;opacity:'+(.4+Math.random()*.5)+';--sx:'+((Math.random()-.5)*80|0)+'px;animation-duration:'+(7+Math.random()*9)+'s;animation-delay:'+(-Math.random()*16)+'s';sn.appendChild(f)}}
+/* copos y brillos */
+if(!RM){var sn=$('snow'),NS=innerWidth<700?12:20;for(var s=0;s<NS;s++){var f=document.createElement('i');var star=s%4===3;f.className=star?'sf st':'sf';f.textContent=star?'✦':'❄';var z=star?10+Math.random()*8:10+Math.random()*12;f.style.cssText='left:'+(Math.random()*100)+'%;font-size:'+z+'px;opacity:'+(.55+Math.random()*.4)+';--sx:'+((Math.random()-.5)*70|0)+'px;--r:'+((Math.random()-.5)*540|0)+'deg;animation-duration:'+(9+Math.random()*9)+'s;animation-delay:'+(-Math.random()*18)+'s';sn.appendChild(f)}}
 /* mascota del inicio */
 var HP=[['feliz','¡Quedan pocas unidades! 🎄'],['regalo','Regala glow esta Navidad 🎁'],['guino','100% original y legal ✨'],['corazon','Pago fácil por transferencia 💗'],['producto','Desliza y conoce más productos 👉'],['festeja','¡Agrégalo al carrito antes que se agote! 🛍️'],['serum','Un sérum, un paso a la vez'],['crema','Hidratación ante todo 💧'],['lentes','Protector solar, siempre ☀️'],['mejillas','Te ayudo a elegir por WhatsApp 💬']];
 var hm=$('hmas'),hmi=$('hmimg'),hs=$('hsay'),hk=0,hsT;
@@ -954,14 +966,20 @@ $('cmx').addEventListener('click',closeComp);cm.addEventListener('click',functio
 addEventListener('keydown',function(e){if(e.key==='Escape'&&cm.classList.contains('on'))closeComp()});
 $('cmadd').addEventListener('click',function(){var p=cmP;closeComp();addFrom($('cmadd'),p,1)});
 
-/* música navideña (Jingle Bells, dominio público) */
-var Q=.3,N={C3:130.81,F3:174.61,G3:196,A3:220,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99},EV=[],LEN=0;
+/* música navideña: cajita musical suave (Jingle Bells, dominio público) */
+var Q=.4,N={C4:261.63,F4:349.23,G4:392,A4:440,E4:329.63,C6:1046.5,D6:1174.66,E6:1318.51,F6:1396.91,G6:1567.98},EV=[],LEN=0,BUS=null;
+function bus(){if(BUS||!AC)return BUS;var g=AC.createGain();g.gain.value=.9;var d=AC.createDelay(1);d.delayTime.value=.33;var fb=AC.createGain();fb.gain.value=.32;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;g.connect(AC.destination);g.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(AC.destination);BUS=g;return g}
+function bell(f,st,d,v){if(MUTE||!AC)return;var b=bus(),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*4.01;
+  g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.008);g.gain.exponentialRampToValueAtTime(0.0001,st+d);
+  g2.gain.setValueAtTime(0.0001,st);g2.gain.exponentialRampToValueAtTime(v*.22,st+.005);g2.gain.exponentialRampToValueAtTime(0.0001,st+d*.35);
+  o.connect(g);o2.connect(g2);g.connect(b);g2.connect(b);o.start(st);o2.start(st);o.stop(st+d+.05);o2.stop(st+d+.05)}
 (function(){var M='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' '),t=0;
-  M.forEach(function(x){var n=x[0],d=parseFloat(x.slice(1));EV.push({t:t,f:N[n+'5'],d:d,v:.05,w:'triangle'});t+=d});
-  'C C C C F C G G C C C C F C G C'.split(' ').forEach(function(r,i){for(var k=0;k<2;k++)EV.push({t:i*4+k*2,f:N[r+'3'],d:1.6,v:.04,w:'sine'})});LEN=t+4})();
+  M.forEach(function(x){var n=x[0],d=parseFloat(x.slice(1));EV.push({t:t,f:N[n+'6'],d:Math.max(1.2,d*Q*2.2),v:.035});t+=d});
+  var R={C:[261.63,329.63,392],F:[349.23,440,523.25],G:[392,493.88,587.33]};
+  'C C C C F C G G C C C C F C G C'.split(' ').forEach(function(r,i){R[r].forEach(function(f,k){EV.push({t:i*4+k*.5,f:f,d:1.4,v:.018});EV.push({t:i*4+2+k*.5,f:f*2,d:1.1,v:.012})})});LEN=t+4})();
 var MU={on:false,start:0,i:0,loop:0,tm:null};EV.sort(function(a,b){return a.t-b.t});
 function musTick(){if(!MU.on||!AC)return;var now=AC.currentTime;
-  while(true){var e=EV[MU.i],at=MU.start+(MU.loop*LEN+e.t)*Q;if(at>now+1.5)break;if(at>now-.05){tone(e.f,at-now,e.d*Q*.95,e.w,e.v);tone(e.f*2,at-now,e.d*Q*.5,'sine',e.v*.25)}MU.i++;if(MU.i>=EV.length){MU.i=0;MU.loop++}}
+  while(true){var e=EV[MU.i],at=MU.start+(MU.loop*LEN+e.t)*Q;if(at>now+1.5)break;if(at>now-.05){bell(e.f,Math.max(at,now),e.d,e.v)}MU.i++;if(MU.i>=EV.length){MU.i=0;MU.loop++}}
   MU.tm=setTimeout(musTick,300)}
 function musStart(){if(MU.on||MUTE||document.hidden)return;var a=ac();if(!a)return;MU.on=true;MU.start=a.currentTime+.15;MU.i=0;MU.loop=0;musTick();$('mus').classList.add('on')}
 function musStop(){MU.on=false;clearTimeout(MU.tm);$('mus').classList.remove('on')}
@@ -969,6 +987,11 @@ window.vtMus=function(m){if(m)musStop();else musStart()};
 ['pointerdown','keydown'].forEach(function(ev){addEventListener(ev,function f(){removeEventListener(ev,f,true);setTimeout(musStart,60)},true)});
 document.addEventListener('visibilitychange',function(){if(document.hidden)musStop();else if(!MUTE&&MU.wasOn!==false)musStart()});
 $('mus').addEventListener('click',function(){if(MU.on){musStop();MU.wasOn=false}else{if(MUTE){$('snd').click()}MU.wasOn=true;musStart()}});
+
+/* gorrito navideño (superpuesto, no modifica la imagen) */
+var HAT='<svg class="hat" viewBox="0 0 120 100" aria-hidden="true"><path d="M18 78C30 40 52 14 86 14c14 0 22 10 18 26-3 12-10 20-12 30Z" fill="#c8243a"/><path d="M40 70C52 44 68 26 92 22" stroke="#e0485c" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/><rect x="8" y="66" width="96" height="22" rx="11" fill="#fff"/><circle cx="104" cy="40" r="12" fill="#fff"/></svg>';
+['hmas','smas'].forEach(function(id){var e=$(id);if(e)e.insertAdjacentHTML('beforeend',HAT)});
+var pk=document.querySelector('.peek');if(pk){var w=document.createElement('span');w.className='pkhat';w.innerHTML=HAT;pk.appendChild(w)}
 
 
 /* tarjetas de marcas */
