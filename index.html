@@ -809,7 +809,7 @@ function fillText(p,i){
   $('pstock').innerHTML=st;$('pstock').classList.toggle('off',!p.ok);
   $('pbrand').textContent=p.brand;$('psize').textContent=p.size;
   qty=1;updQty();
-  ['tadd','padd'].forEach(function(id){var b=$(id);b.classList.toggle('soon',!p.ok);b.textContent=p.ok?(id==='tadd'?'Cotizar':'Agregar a mi cotización'):'Avísame cuando llegue'});
+  ['tadd','padd'].forEach(function(id){var b=$(id);b.classList.toggle('soon',!p.ok);b.textContent=p.ok?(id==='tadd'?'Cotizar':'Agregar a mi cotización'):'Avísame cuando esté disponible'});
   $('cnt').textContent=String(i+1).padStart(2,'0')+' / '+String(SL.length).padStart(2,'0');
   [].forEach.call(thumbs.children,function(t,k){t.classList.toggle('on',k===i)});
 }
@@ -959,7 +959,7 @@ function openComp(p){cmP=p;cmOp=document.activeElement;
   $('cmimg').innerHTML='<img src="'+IMG+p.img+'-t.webp" alt="">';$('cmimg').style.cssText='--c1:'+p.c1+';--c2:'+p.c2;
   $('cmb').textContent=p.brand+' · '+p.size;$('cmn').textContent=p.name;$('cmp').textContent=money(p.price);
   $('cml').innerHTML=(p.comp||[]).map(function(c,i){return '<li style="--d:'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></li>'}).join('');
-  $('cmu').textContent=p.use||'';var b=$('cmadd');b.textContent=p.ok?'Agregar a mi cotización':'Avísame cuando llegue';b.classList.toggle('soon',!p.ok);
+  $('cmu').textContent=p.use||'';var b=$('cmadd');b.textContent=p.ok?'Agregar a mi cotización':'Avísame cuando esté disponible';b.classList.toggle('soon',!p.ok);
   cm.classList.add('on');cm.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';SND.open();setTimeout(function(){$('cmx').focus()},60)}
 function closeComp(){cm.classList.remove('on');cm.setAttribute('aria-hidden','true');document.body.style.overflow='';if(cmOp&&cmOp.focus)cmOp.focus()}
 $('cmx').addEventListener('click',closeComp);cm.addEventListener('click',function(e){if(e.target===cm)closeComp()});
