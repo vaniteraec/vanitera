@@ -461,7 +461,7 @@ footer small{opacity:.7;font-size:.76rem}
 .mus{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);font-size:1rem;transition:transform .3s var(--spring)}
 .mus.on{background:#b3263a;color:#fff;border-color:#b3263a}
 .mus.on span{animation:sway 1.2s ease-in-out infinite;display:inline-block}
-@media(max-width:420px){.ig{display:none}}
+
 
 .pwrap img{will-change:transform}
 .smas{position:relative}
@@ -487,7 +487,7 @@ footer small{opacity:.7;font-size:.76rem}
     <svg class="word" viewBox="0 0 100 13.51" role="img" aria-label="VANITERA"><use href="#word" width="100" height="13.51"/></svg>
   </a>
   <nav aria-label="Secciones"><a href="#tienda">Tienda</a><a href="#ingredientes">Ingredientes</a><a href="#marcas">Marcas</a><a href="#quiz">Quiz</a><a href="#contacto">Contacto</a></nav>
-  <div class="tools"><button class="mus" id="mus" type="button" aria-label="Música navideña"><span>🎵</span></button><button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sonido activado. Toca para silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a><button class="cartbtn" id="cartbtn" type="button" aria-label="Abrir mi cotización"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="n" id="cartn">0</span></button></div>
+  <div class="tools"><button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Sonido activado. Toca para silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4Z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><a class="ig" href="https://instagram.com/vaniteraec" target="_blank" rel="noopener noreferrer" aria-label="Instagram de VANITERA"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.9v.01"/></svg></a><button class="cartbtn" id="cartbtn" type="button" aria-label="Abrir mi cotización"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg><span class="n" id="cartn">0</span></button></div>
 </header>
 
 <main>
@@ -965,28 +965,6 @@ function closeComp(){cm.classList.remove('on');cm.setAttribute('aria-hidden','tr
 $('cmx').addEventListener('click',closeComp);cm.addEventListener('click',function(e){if(e.target===cm)closeComp()});
 addEventListener('keydown',function(e){if(e.key==='Escape'&&cm.classList.contains('on'))closeComp()});
 $('cmadd').addEventListener('click',function(){var p=cmP;closeComp();addFrom($('cmadd'),p,1)});
-
-/* música navideña: cajita musical suave (Jingle Bells, dominio público) */
-var Q=.4,N={C4:261.63,F4:349.23,G4:392,A4:440,E4:329.63,C6:1046.5,D6:1174.66,E6:1318.51,F6:1396.91,G6:1567.98},EV=[],LEN=0,BUS=null;
-function bus(){if(BUS||!AC)return BUS;var g=AC.createGain();g.gain.value=.9;var d=AC.createDelay(1);d.delayTime.value=.33;var fb=AC.createGain();fb.gain.value=.32;var lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;g.connect(AC.destination);g.connect(d);d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(AC.destination);BUS=g;return g}
-function bell(f,st,d,v){if(MUTE||!AC)return;var b=bus(),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain();o.type='sine';o2.type='sine';o.frequency.value=f;o2.frequency.value=f*4.01;
-  g.gain.setValueAtTime(0.0001,st);g.gain.exponentialRampToValueAtTime(v,st+.008);g.gain.exponentialRampToValueAtTime(0.0001,st+d);
-  g2.gain.setValueAtTime(0.0001,st);g2.gain.exponentialRampToValueAtTime(v*.22,st+.005);g2.gain.exponentialRampToValueAtTime(0.0001,st+d*.35);
-  o.connect(g);o2.connect(g2);g.connect(b);g2.connect(b);o.start(st);o2.start(st);o.stop(st+d+.05);o2.stop(st+d+.05)}
-(function(){var M='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4'.split(' '),t=0;
-  M.forEach(function(x){var n=x[0],d=parseFloat(x.slice(1));EV.push({t:t,f:N[n+'6'],d:Math.max(1.2,d*Q*2.2),v:.035});t+=d});
-  var R={C:[261.63,329.63,392],F:[349.23,440,523.25],G:[392,493.88,587.33]};
-  'C C C C F C G G C C C C F C G C'.split(' ').forEach(function(r,i){R[r].forEach(function(f,k){EV.push({t:i*4+k*.5,f:f,d:1.4,v:.018});EV.push({t:i*4+2+k*.5,f:f*2,d:1.1,v:.012})})});LEN=t+4})();
-var MU={on:false,start:0,i:0,loop:0,tm:null};EV.sort(function(a,b){return a.t-b.t});
-function musTick(){if(!MU.on||!AC)return;var now=AC.currentTime;
-  while(true){var e=EV[MU.i],at=MU.start+(MU.loop*LEN+e.t)*Q;if(at>now+1.5)break;if(at>now-.05){bell(e.f,Math.max(at,now),e.d,e.v)}MU.i++;if(MU.i>=EV.length){MU.i=0;MU.loop++}}
-  MU.tm=setTimeout(musTick,300)}
-function musStart(){if(MU.on||MUTE||document.hidden)return;var a=ac();if(!a)return;MU.on=true;MU.start=a.currentTime+.15;MU.i=0;MU.loop=0;musTick();$('mus').classList.add('on')}
-function musStop(){MU.on=false;clearTimeout(MU.tm);$('mus').classList.remove('on')}
-window.vtMus=function(m){if(m)musStop();else musStart()};
-['pointerdown','keydown'].forEach(function(ev){addEventListener(ev,function f(){removeEventListener(ev,f,true);setTimeout(musStart,60)},true)});
-document.addEventListener('visibilitychange',function(){if(document.hidden)musStop();else if(!MUTE&&MU.wasOn!==false)musStart()});
-$('mus').addEventListener('click',function(){if(MU.on){musStop();MU.wasOn=false}else{if(MUTE){$('snd').click()}MU.wasOn=true;musStart()}});
 
 /* gorrito navideño (superpuesto, no modifica la imagen) */
 var HAT='<svg class="hat" viewBox="0 0 120 100" aria-hidden="true"><path d="M18 78C30 40 52 14 86 14c14 0 22 10 18 26-3 12-10 20-12 30Z" fill="#c8243a"/><path d="M40 70C52 44 68 26 92 22" stroke="#e0485c" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/><rect x="8" y="66" width="96" height="22" rx="11" fill="#fff"/><circle cx="104" cy="40" r="12" fill="#fff"/></svg>';
