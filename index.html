@@ -392,6 +392,8 @@ footer small{opacity:.7;font-size:.76rem}
  .snav{padding:0 78px 0 14px;justify-items:start}
 }
 
+@media(max-width:959px){.th{width:34px;height:34px}.thumbs{gap:5px}.snav .arr{display:none}}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}[data-r]{opacity:1;transform:none}}
 </style>
 </head>
@@ -670,10 +672,10 @@ var IMG='vanitera-v2/productos/';
 var PR=[
  {id:'serum',brand:'Medicube',name:'PDRN Pink Peptide Serum',kind:'Sérum facial',strap:'Glow que se nota.',desc:'Sérum ligero con PDRN y un complejo de 5 péptidos. Deja la piel con aspecto jugoso, luminoso y descansado.',chips:['PDRN','5 péptidos','Glass skin'],price:37.90,size:'30 ml',img:'serum-pdrn',word:'PDRN',c1:'#F9D9DF',c2:'#EDA7B6',ac:'#B8456A',fl:'drop',ok:true,stock:3},
  {id:'crema',brand:'Medicube',name:'PDRN Pink Collagen Capsule Cream',kind:'Crema hidratante',strap:'Cápsulas de jugosidad.',desc:'Crema en gel con cápsulas de colágeno, PDRN y niacinamida al 5%. Hidrata y deja un acabado fresco y radiante.',chips:['PDRN','Colágeno','Niacinamida 5%'],price:44.90,size:'55 g',img:'crema-pdrn',word:'GLOW',c1:'#FFE6DE',c2:'#F2A79A',ac:'#C4554A',fl:'pearl',ok:true,stock:3},
+ {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema hidratante y calmante con ceramidas, pantenol, niacinamida, tea tree y PDRN. Para todo tipo de piel, incluso la sensible.',chips:['Ceramidas','Pantenol','Tea tree'],price:36.90,size:'50 ml',img:'dralthea-345',word:'345',c1:'#EEF5F5',c2:'#ACCDD2',ac:'#2D6672',fl:'bubble',ok:true,stock:3},
  {id:'tage',brand:'TAGE',name:'Cica-Tree Shaking Glow Sun Fixer',kind:'Protector solar en bruma',strap:'Sol, sin miedo.',desc:'Bruma fijadora con SPF 50+ PA++++ y cica. Refresca y se reaplica fácil, incluso sobre el maquillaje.',chips:['SPF 50+','PA++++','Cica'],price:26.90,size:'50 ml',img:'tage-sunfixer',word:'SPF',c1:'#FBE3D8',c2:'#DE9883',ac:'#8E2C2C',fl:'sun',ok:false,stock:3},
  {id:'skin1004',brand:'SKIN1004',name:'Matrixyl 10% Boosting Shot Ampoule',kind:'Ampolla facial',strap:'Firmeza en un shot.',desc:'Ampolla con Matrixyl al 10%, centella de Madagascar y ácido hialurónico para una piel de aspecto más firme y suave.',chips:['Matrixyl 10%','Centella','Hialurónico'],price:37.90,size:'30 ml',img:'skin1004-matrixyl',word:'LIFT',c1:'#F1F5F8',c2:'#B4C8D8',ac:'#2F5470',fl:'leaf',ok:false,stock:3},
  {id:'ksecret',brand:'K-Secret',name:'Seoul 1988 Serum Retinal Liposome 2%',kind:'Sérum de noche',strap:'Tu ritual nocturno.',desc:'Sérum con retinal liposomado al 2% y ginseng negro para una piel de aspecto renovado y uniforme. Uso nocturno.',chips:['Retinal 2%','Ginseng negro','Noche'],price:34.90,size:'30 ml',img:'ksecret-seoul1988',word:'1988',c1:'#F8F2E7',c2:'#D9C19B',ac:'#9E2A2B',fl:'gold',ok:false,stock:3},
- {id:'althea',brand:'Dr. Althea',name:'345 Relief Cream',kind:'Crema calmante',strap:'Calma en cada capa.',desc:'Crema reconfortante para pieles sensibles o estresadas. Hidrata y deja la piel suave y en equilibrio.',chips:['Calmante','Piel sensible','Hidratación'],price:36.90,size:'50 ml',img:null,word:'345',c1:'#EDF4F4',c2:'#B2D0D4',ac:'#2D6672',fl:'bubble',ok:true,stock:3}
 ];
 var byId={};PR.forEach(function(p){byId[p.id]=p});
 function money(n){return '$'+n.toFixed(2)}
