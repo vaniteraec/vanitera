@@ -394,6 +394,38 @@ footer small{opacity:.7;font-size:.76rem}
 
 @media(max-width:959px){.th{width:34px;height:34px}.thumbs{gap:5px}.snav .arr{display:none}}
 
+/* escenario del producto */
+.stage2{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.disc{position:absolute;left:50%;top:44%;width:min(78%,calc(var(--ph,300px)*.82));aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+ background:radial-gradient(circle at 34% 28%,#fff 0,color-mix(in srgb,var(--ac) 14%,#fff) 38%,color-mix(in srgb,var(--ac) 34%,var(--c2)) 100%);
+ box-shadow:inset -18px -26px 50px color-mix(in srgb,var(--ac) 28%,transparent),0 40px 80px -40px color-mix(in srgb,var(--ac) 70%,transparent);transition:background 1s var(--ease)}
+.ring2{position:absolute;left:50%;top:44%;width:min(92%,calc(var(--ph,300px)*.98));aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed color-mix(in srgb,var(--ac) 45%,transparent);animation:spin2 50s linear infinite}
+.ring2::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 0 12px #fff}
+@keyframes spin2{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.pod{position:absolute;left:50%;bottom:3%;width:min(62%,calc(var(--ph,300px)*.75));height:calc(var(--ph,300px)*.13);transform:translateX(-50%)}
+.pod::before{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;border-radius:0 0 50% 50%/0 0 40% 40%;background:linear-gradient(90deg,color-mix(in srgb,var(--ac) 30%,#fff),#fff 45%,color-mix(in srgb,var(--ac) 22%,#fff));box-shadow:0 24px 30px -18px rgba(23,45,77,.45)}
+.pod::after{content:"";position:absolute;left:0;right:0;top:0;height:60%;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#fff,color-mix(in srgb,var(--ac) 12%,#fff) 70%);box-shadow:inset 0 -3px 8px color-mix(in srgb,var(--ac) 25%,transparent)}
+.prod .shadow{display:none}
+.prod{--ph:min(44svh,420px)}
+.pwrap{height:84%;align-items:flex-end;padding-bottom:calc(var(--ph,300px)*.07);margin-top:auto}
+.pwrap img{filter:drop-shadow(0 18px 16px rgba(23,45,77,.3))}
+@media(max-width:959px){.prod{--ph:min(36svh,360px);margin-top:10px}.hmas,.hsay{display:none}}
+@media(min-width:960px){.prod{--ph:min(68svh,620px)}}
+/* tarjetas */
+.pc .vis img{position:relative;z-index:2;max-height:66%;margin-bottom:12%}
+.pc .vis .disc{top:44%;width:66%}
+.pc .vis .pod{--ph:240px;bottom:7%;width:58%;height:30px}
+/* mascota en la tienda */
+.shead{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px}
+.smas{position:relative;width:clamp(86px,24vw,150px);cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 14px 14px rgba(23,45,77,.25))}
+.smas img{width:100%;height:auto;animation:float 4.2s ease-in-out infinite}
+.smas.pop img{animation:pop .6s var(--spring)}
+.ssay{position:absolute;right:70%;top:-14px;width:max-content;max-width:44vw;padding:8px 12px;border-radius:16px 16px 4px 16px;background:#b3263a;color:#fff;font-size:.72rem;font-weight:600;box-shadow:0 12px 20px -10px rgba(179,38,58,.7);transition:opacity .25s,transform .35s var(--spring)}
+.ssay.swap{opacity:0;transform:translateY(6px) scale(.94)}
+
+@media(min-width:960px){.hmas{right:-9%;bottom:-8%;width:118px}.hsay{right:-12%;bottom:22%;max-width:170px}}
+.ssay{top:-34px;right:30%}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}html{scroll-behavior:auto}[data-r]{opacity:1;transform:none}}
 </style>
 </head>
@@ -419,7 +451,7 @@ footer small{opacity:.7;font-size:.76rem}
   <div class="fls" id="fls" aria-hidden="true"></div>
   <div class="snow" id="snow" aria-hidden="true"></div>
   <div class="show-grid wrap">
-    <div class="prod" id="prod"><span class="shadow"></span><div class="pwrap" id="pwrap"><img id="pimg" src="vanitera-v2/productos/serum-pdrn.webp" alt="" width="750" height="1000" fetchpriority="high" draggable="false"></div><p class="hsay" id="hsay" aria-live="polite">¡Quedan pocas unidades! 🎄</p><button class="hmas" id="hmas" type="button" aria-label="Toca a la mascota de VANITERA"><img id="hmimg" src="vanitera-v2/mascota/saluda.png" alt="Mascota de VANITERA" width="351" height="440"></button></div>
+    <div class="prod" id="prod"><span class="shadow"></span><div class="stage2" aria-hidden="true"><span class="ring2"></span><span class="disc"></span><span class="pod"></span></div><div class="pwrap" id="pwrap"><img id="pimg" src="vanitera-v2/productos/serum-pdrn.webp" alt="" width="750" height="1000" fetchpriority="high" draggable="false"></div><p class="hsay" id="hsay" aria-live="polite">¡Quedan pocas unidades! 🎄</p><button class="hmas" id="hmas" type="button" aria-label="Toca a la mascota de VANITERA"><img id="hmimg" src="vanitera-v2/mascota/saluda.png" alt="Mascota de VANITERA" width="351" height="440"></button></div>
     <div class="txt" id="txt" aria-live="polite">
       <span class="xmas" data-s><i>🎄</i>Edición Navidad · Quedan pocas</span>
       <span class="k" data-s><b id="tnum">01</b><i></i><span id="tkind">Sérum facial</span></span>
@@ -450,8 +482,9 @@ footer small{opacity:.7;font-size:.76rem}
 <!-- TIENDA -->
 <section class="sec shop" id="tienda">
   <div class="wrap">
-    <span class="eyebrow" data-r>Tienda VANITERA · Edición Navidad</span>
-    <h2 class="title" data-r style="--d:1">Skincare coreano, <em>original y legal</em></h2>
+    <div class="shead"><div><span class="eyebrow" data-r>Tienda VANITERA · Edición Navidad</span>
+    <h2 class="title" data-r style="--d:1">Skincare coreano, <em>original y legal</em></h2></div>
+    <button class="smas" id="smas" type="button" aria-label="Toca a la mascota de VANITERA" data-r style="--d:2"><span class="ssay" id="ssay" aria-live="polite">¡Quedan pocas! 🎄</span><img id="smimg" src="vanitera-v2/mascota/producto.png" alt="Mascota de VANITERA" width="440" height="440" loading="lazy"></button></div>
     <p class="lead" data-r style="--d:2">Productos 100% originales, traídos directo de Corea. Agrégalos al carrito y te armamos el pedido por WhatsApp.</p>
     <div class="shopinfo" data-r style="--d:3">
       <span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>100% originales</span>
@@ -783,7 +816,7 @@ var grid=$('grid');
 PR.forEach(function(p,i){
   var a=document.createElement('article');a.className='pc';a.setAttribute('data-r','');a.style.cssText='--c1:'+p.c1+';--c2:'+p.c2+';--ac:'+p.ac+';--d:'+(i%3);
   var vis=p.img?'<img src="'+IMG+p.img+'.webp" alt="'+p.brand+' '+p.name+'" loading="lazy" draggable="false">':'<div class="typo"><small>'+p.brand+'</small><b>345</b><small>Relief Cream</small></div>';
-  a.innerHTML='<div class="vis"><span class="wm" aria-hidden="true">'+p.word+'</span>'+vis+'<span class="tag'+(p.ok?' hot':' soon')+'">'+(p.ok?'¡Últimas '+p.stock+'!':'Muy pronto')+'</span></div>'+
+  a.innerHTML='<div class="vis"><span class="wm" aria-hidden="true">'+p.word+'</span><span class="disc" aria-hidden="true"></span><span class="pod" aria-hidden="true"></span>'+vis+'<span class="tag'+(p.ok?' hot':' soon')+'">'+(p.ok?'¡Últimas '+p.stock+'!':'Muy pronto')+'</span></div>'+
    '<div class="bd"><span class="br">'+p.brand+' · '+p.size+'</span><h3>'+p.name+'</h3><p>'+p.strap+' '+p.chips.join(' · ')+'</p>'+
    (p.ok?'<span class="left" data-left="'+p.id+'"></span>':'')+'<div class="ft"><span class="pr">'+money(p.price)+'</span><button class="btn mini'+(p.ok?'':' btn--ghost')+'" type="button" data-snd="x">'+(p.ok?'Agregar':'Avísame')+'</button></div></div>';
   a.querySelector('button').addEventListener('click',function(){addFrom(this,p,1)});
@@ -859,6 +892,9 @@ var HP=[['feliz','¡Quedan pocas unidades! 🎄'],['regalo','Regala glow esta Na
 var hm=$('hmas'),hmi=$('hmimg'),hs=$('hsay'),hk=0,hsT;
 function hsay(t){hs.classList.add('swap');clearTimeout(hsT);hsT=setTimeout(function(){hs.textContent=t;hs.classList.remove('swap')},170)}
 hm.addEventListener('click',function(e){hk++;SND.pop(hk);var p=HP[hk%HP.length];hmi.src=P+p[0]+'.png';hsay(p[1]);hm.classList.remove('pop');void hm.offsetWidth;hm.classList.add('pop');spark(e.clientX,e.clientY,10,COLS);if(hk%10===0){confetti();SND.win()}});
+
+var sm=$('smas'),smi=$('smimg'),ss=$('ssay'),sk=0,ssT;
+sm.addEventListener('click',function(e){sk++;SND.pop(sk);var p=HP[sk%HP.length];smi.src=P+p[0]+'.png';ss.classList.add('swap');clearTimeout(ssT);ssT=setTimeout(function(){ss.textContent=p[1];ss.classList.remove('swap')},170);sm.classList.remove('pop');void sm.offsetWidth;sm.classList.add('pop');spark(e.clientX,e.clientY,10,COLS)});
 
 
 /* tarjetas de marcas */
